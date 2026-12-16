@@ -1,0 +1,14 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# 빌드 결과물
+/bin/*
+!/bin/*.gdextension
+!/bin/*.uid
+/build/*
+!/build/.gdignore
+/native/godot-cpp/
+*.obj
+*.o
+.sconsign.dblite
