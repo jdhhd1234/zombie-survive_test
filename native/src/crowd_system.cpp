@@ -139,7 +139,14 @@ void CrowdSystem::setTacticsEnabled(bool enabled)
     combat.setTacticsEnabled(enabled);
 }
 
-void CrowdSystem::updateRender(godot::Camera3D* camera, float viewportHeight)
+void CrowdSystem::setUnitClips(int kind, const godot::PackedFloat32Array& table)
+{
+    ERR_FAIL_COND(kind < 0 || kind >= UNIT_KIND_COUNT);
+    ERR_FAIL_COND_MSG(table.size() != POSE_COUNT * CLIP_FIELDS, "set_unit_clips() needs POSE_COUNT * 4 values.");
+    animator.setClips(kind, table);
+}
+
+void CrowdSystem::updateRender(godot::Camera3D* camera, float viewportHeight, float delta)
 {
     ERR_FAIL_NULL(camera);
 
@@ -153,7 +160,8 @@ void CrowdSystem::updateRender(godot::Camera3D* camera, float viewportHeight)
     lodData.lod.resize(crowd.x.size(), LOD_HIDDEN);
 
     selector.selectLods(rules, lodData);
-    writer.write(crowd, lodData.lod);
+    animator.advance(crowd, delta);
+    writer.write(crowd, lodData.lod, animator.getFrames());
 }
 
 godot::PackedFloat32Array CrowdSystem::getBuffer(int kind, int lod) const
@@ -207,13 +215,24 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_group_phase", "group"), &CrowdSystem::getGroupPhase);
     ClassDB::bind_method(D_METHOD("set_radio_enabled", "enabled"), &CrowdSystem::setRadioEnabled);
     ClassDB::bind_method(D_METHOD("set_tactics_enabled", "enabled"), &CrowdSystem::setTacticsEnabled);
-    ClassDB::bind_method(D_METHOD("update_render", "camera", "viewport_height"), &CrowdSystem::updateRender);
+    ClassDB::bind_method(D_METHOD("set_unit_clips", "kind", "table"), &CrowdSystem::setUnitClips);
+    ClassDB::bind_method(D_METHOD("update_render", "camera", "viewport_height", "delta"), &CrowdSystem::updateRender);
     ClassDB::bind_method(D_METHOD("get_buffer", "kind", "lod"), &CrowdSystem::getBuffer);
     ClassDB::bind_method(D_METHOD("get_visible_count", "kind", "lod"), &CrowdSystem::getVisibleCount);
     ClassDB::bind_method(D_METHOD("get_capacity", "kind", "lod"), &CrowdSystem::getCapacity);
 
     BIND_CONSTANT(UNIT_KIND_COUNT);
     BIND_CONSTANT(LOD_COUNT);
+    BIND_CONSTANT(POSE_COUNT);
+    BIND_CONSTANT(CLIP_FIELDS);
+    BIND_CONSTANT(POSE_IDLE);
+    BIND_CONSTANT(POSE_MOVE);
+    BIND_CONSTANT(POSE_FIRE);
+    BIND_CONSTANT(POSE_FIRE_MOVE);
+    BIND_CONSTANT(POSE_RELOAD);
+    BIND_CONSTANT(POSE_WOUNDED);
+    BIND_CONSTANT(POSE_WORK);
+    BIND_CONSTANT(POSE_ATTACK);
     BIND_CONSTANT(SQUAD_ADVANCE);
     BIND_CONSTANT(SQUAD_FIX);
     BIND_CONSTANT(SQUAD_FLANK);

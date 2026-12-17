@@ -1,0 +1,343 @@
+{
+  "status": "PASS",
+  "blender": "5.2.2 LTS",
+  "lods": [
+    {
+      "file": "units/infantry_lod0.glb",
+      "triangles": 1856,
+      "budget": 4200,
+      "status": "PASS",
+      "surfaces": 1,
+      "materials": 1,
+      "base_color_px": [
+        256,
+        96
+      ],
+      "gltf_min_m": [
+        -0.36533182859420776,
+        0.0,
+        -0.25999999046325684
+      ],
+      "gltf_max_m": [
+        0.36533182859420776,
+        1.7999999523162842,
+        0.6940000057220459
+      ],
+      "gltf_size_m": [
+        0.7306636571884155,
+        1.7999999523162842,
+        0.9539999961853027
+      ],
+      "influence_range": [
+        1,
+        2
+      ],
+      "weight_sum_max_error": 0.0,
+      "same_joint_order_hierarchy_bind_as_stage2": true
+    },
+    {
+      "file": "units/infantry_lod1.glb",
+      "triangles": 520,
+      "budget": 1200,
+      "status": "PASS",
+      "surfaces": 1,
+      "materials": 1,
+      "base_color_px": [
+        256,
+        96
+      ],
+      "gltf_min_m": [
+        -0.3631485104560852,
+        0.0,
+        -0.27950000762939453
+      ],
+      "gltf_max_m": [
+        0.3631485104560852,
+        1.7999999523162842,
+        0.6911189556121826
+      ],
+      "gltf_size_m": [
+        0.7262970209121704,
+        1.7999999523162842,
+        0.9706189632415771
+      ],
+      "influence_range": [
+        1,
+        2
+      ],
+      "weight_sum_max_error": 0.0,
+      "same_joint_order_hierarchy_bind_as_stage2": true
+    },
+    {
+      "file": "units/infantry_lod2.glb",
+      "triangles": 228,
+      "budget": 350,
+      "status": "PASS",
+      "surfaces": 1,
+      "materials": 1,
+      "base_color_px": [
+        256,
+        96
+      ],
+      "gltf_min_m": [
+        -0.37812644243240356,
+        0.0,
+        -0.2355000078678131
+      ],
+      "gltf_max_m": [
+        0.37812644243240356,
+        1.7999999523162842,
+        0.6907874941825867
+      ],
+      "gltf_size_m": [
+        0.7562528848648071,
+        1.7999999523162842,
+        0.9262875318527222
+      ],
+      "influence_range": [
+        1,
+        1
+      ],
+      "weight_sum_max_error": 0.0,
+      "same_joint_order_hierarchy_bind_as_stage2": true
+    },
+    {
+      "file": "units/infantry_lod3.glb",
+      "triangles": 80,
+      "budget": 80,
+      "status": "PASS",
+      "surfaces": 1,
+      "materials": 1,
+      "base_color_px": [
+        256,
+        96
+      ],
+      "gltf_min_m": [
+        -0.3972975015640259,
+        0.0,
+        -0.2459999918937683
+      ],
+      "gltf_max_m": [
+        0.3972975015640259,
+        1.7999999523162842,
+        0.6859999895095825
+      ],
+      "gltf_size_m": [
+        0.7945950031280518,
+        1.7999999523162842,
+        0.9319999814033508
+      ],
+      "influence_range": [
+        1,
+        1
+      ],
+      "weight_sum_max_error": 0.0,
+      "same_joint_order_hierarchy_bind_as_stage2": true
+    }
+  ],
+  "stage2_clips_exact_track_match": [
+    "idle_stand",
+    "move_fwd",
+    "fire_stand"
+  ],
+  "joint_order": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "hand.L",
+    "upper_arm.R",
+    "forearm.R",
+    "hand.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "blender_clip_playback": {
+    "fire_walk": {
+      "status": "PASS",
+      "duration_s": 0.7,
+      "reads": 3,
+      "reference_speed_m_s": 2.5,
+      "stance_speed_range_m_s": [
+        2.4999895691871643,
+        2.5000210851430893
+      ],
+      "root_drift_m": 0.0,
+      "min_ground_height_m": -5.589556053564593e-07,
+      "planted_ankle_max_error_m": 6.659030914318853e-07,
+      "source_mesh_max_error_m": 1.3709068298339844e-06,
+      "first_to_last_vertex_delta_m": 0.09111364930868149,
+      "maximum_step_vertex_delta_m": 0.1784251183271408
+    },
+    "reload_stand": {
+      "status": "PASS",
+      "duration_s": 3.0,
+      "reads": 1,
+      "reference_speed_m_s": 0.0,
+      "stance_speed_range_m_s": [
+        -1.2964010238647461e-05,
+        1.430511474609375e-05
+      ],
+      "root_drift_m": 0.0,
+      "min_ground_height_m": -6.051720902178204e-07,
+      "planted_ankle_max_error_m": 5.019903182995611e-07,
+      "source_mesh_max_error_m": 1.2288716106922948e-06,
+      "first_to_last_vertex_delta_m": 4.332241871907172e-07,
+      "maximum_step_vertex_delta_m": 0.047453623265028
+    },
+    "wounded_walk": {
+      "status": "PASS",
+      "duration_s": 0.8333333333333334,
+      "reads": 3,
+      "reference_speed_m_s": 2.0,
+      "stance_speed_range_m_s": [
+        1.9999904930591583,
+        2.0000098273158073
+      ],
+      "root_drift_m": 0.0,
+      "min_ground_height_m": -3.9848580968282477e-07,
+      "planted_ankle_max_error_m": 7.255077362072759e-07,
+      "source_mesh_max_error_m": 1.006683419291221e-06,
+      "first_to_last_vertex_delta_m": 0.06876416504383087,
+      "maximum_step_vertex_delta_m": 0.15373314917087555
+    }
+  },
+  "baker_expected_frames_by_clip": {
+    "idle_stand": 60,
+    "move_fwd": 18,
+    "fire_stand": 15,
+    "fire_walk": 21,
+    "reload_stand": 91,
+    "wounded_walk": 25
+  },
+  "baker_expected_frames_total": 230,
+  "source_samples_total": 235,
+  "camera": {
+    "projection": "perspective",
+    "vertical_fov_deg": 75,
+    "pitch_deg": 55,
+    "azimuth_deg": 35,
+    "source_gate_px": [
+      10240,
+      5760
+    ],
+    "center_crop_px": [
+      1920,
+      1080
+    ]
+  },
+  "captures": [
+    {
+      "lod": 0,
+      "file": "stage3_lod0_120px.png",
+      "distance_m": 43.19890856742859,
+      "projected_height_px": 119.99988555908203,
+      "reference_box_px": [
+        [
+          634.908447265625,
+          468.8353729248047
+        ],
+        [
+          703.7661743164062,
+          588.8352584838867
+        ]
+      ],
+      "single_units": 1,
+      "group_units": 9
+    },
+    {
+      "lod": 1,
+      "file": "stage3_lod1_64px.png",
+      "distance_m": 79.89063858985901,
+      "projected_height_px": 63.999996185302734,
+      "reference_box_px": [
+        [
+          785.5624389648438,
+          502.0477294921875
+        ],
+        [
+          822.6846313476562,
+          566.0477256774902
+        ]
+      ],
+      "single_units": 1,
+      "group_units": 9
+    },
+    {
+      "lod": 2,
+      "file": "stage3_lod2_32px.png",
+      "distance_m": 159.8926079273224,
+      "projected_height_px": 32.000083923339844,
+      "reference_box_px": [
+        [
+          873.3303833007812,
+          520.956916809082
+        ],
+        [
+          891.4053344726562,
+          552.9570007324219
+        ]
+      ],
+      "single_units": 1,
+      "group_units": 9
+    },
+    {
+      "lod": 3,
+      "file": "stage3_lod3_14px.png",
+      "distance_m": 367.8061783313751,
+      "projected_height_px": 13.99984359741211,
+      "reference_box_px": [
+        [
+          922.862548828125,
+          531.6349411010742
+        ],
+        [
+          930.6231689453125,
+          545.6347846984863
+        ]
+      ],
+      "single_units": 1,
+      "group_units": 9
+    }
+  ],
+  "motion_sheet_rows": [
+    {
+      "clip": "fire_walk",
+      "frames": [
+        0,
+        5,
+        8,
+        14,
+        21
+      ]
+    },
+    {
+      "clip": "reload_stand",
+      "frames": [
+        0,
+        19,
+        37,
+        58,
+        90
+      ]
+    },
+    {
+      "clip": "wounded_walk",
+      "frames": [
+        0,
+        6,
+        12,
+        18,
+        25
+      ]
+    }
+  ]
+}

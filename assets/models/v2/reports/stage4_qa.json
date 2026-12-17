@@ -1,0 +1,1085 @@
+{
+  "status": "PASS",
+  "units": [
+    {
+      "unit": "zombie",
+      "check_glb": [
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/zombie_lod0.glb",
+          "unique_mesh_triangles": 636,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [
+            {
+              "name": "bite",
+              "index": 0,
+              "duration_s": 1.2000000476837158,
+              "channels": 54
+            },
+            {
+              "name": "idle_sway",
+              "index": 1,
+              "duration_s": 2.0,
+              "channels": 54
+            },
+            {
+              "name": "move_fwd",
+              "index": 2,
+              "duration_s": 0.6000000238418579,
+              "channels": 54
+            }
+          ],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/zombie_lod1.glb",
+          "unique_mesh_triangles": 464,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/zombie_lod2.glb",
+          "unique_mesh_triangles": 220,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/zombie_lod3.glb",
+          "unique_mesh_triangles": 76,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        }
+      ],
+      "blender": {
+        "status": "PASS",
+        "unit": "zombie",
+        "blender": "5.2.2 LTS",
+        "lods": [
+          {
+            "file": "zombie_lod0.glb",
+            "triangles": 636,
+            "budget": 4200,
+            "bounds_gltf_m": {
+              "min": [
+                -0.4003028869628906,
+                0.0,
+                -0.1445000022649765
+              ],
+              "max": [
+                0.39230287075042725,
+                1.7999999523162842,
+                0.39336511492729187
+              ],
+              "size": [
+                0.7926057577133179,
+                1.7999999523162842,
+                0.5378651022911072
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              2
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "zombie_lod1.glb",
+            "triangles": 464,
+            "budget": 1200,
+            "bounds_gltf_m": {
+              "min": [
+                -0.35800302028656006,
+                0.0,
+                -0.1445000022649765
+              ],
+              "max": [
+                0.35800302028656006,
+                1.7999999523162842,
+                0.39234092831611633
+              ],
+              "size": [
+                0.7160060405731201,
+                1.7999999523162842,
+                0.5368409156799316
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              2
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "zombie_lod2.glb",
+            "triangles": 220,
+            "budget": 350,
+            "bounds_gltf_m": {
+              "min": [
+                -0.3778943717479706,
+                0.0,
+                -0.1445000022649765
+              ],
+              "max": [
+                0.3778943717479706,
+                1.7999999523162842,
+                0.36966389417648315
+              ],
+              "size": [
+                0.7557887434959412,
+                1.7999999523162842,
+                0.5141639113426208
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              1
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "zombie_lod3.glb",
+            "triangles": 76,
+            "budget": 80,
+            "bounds_gltf_m": {
+              "min": [
+                -0.3889915347099304,
+                0.0,
+                -0.13899999856948853
+              ],
+              "max": [
+                0.3889915347099304,
+                1.7999999523162842,
+                0.38751959800720215
+              ],
+              "size": [
+                0.7779830694198608,
+                1.7999999523162842,
+                0.5265195965766907
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              1
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          }
+        ],
+        "clips": {
+          "idle_sway": {
+            "status": "PASS",
+            "length_s": 2.0,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -6.914744403729856e-07,
+            "stance_speed_range_m_s": [
+              -1.385807991027832e-05,
+              1.0728836059570312e-05
+            ],
+            "target_speed_m_s": 0.0,
+            "pose_max_source_error_m": 9.766798712007585e-07,
+            "loop_boundary_delta_m": 0.012622080743312836
+          },
+          "move_fwd": {
+            "status": "PASS",
+            "length_s": 0.6,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -4.0004877632782154e-07,
+            "stance_speed_range_m_s": [
+              3.5999929904937744,
+              3.6000140011310577
+            ],
+            "target_speed_m_s": 3.6,
+            "pose_max_source_error_m": 1.1184373533978942e-06,
+            "loop_boundary_delta_m": 0.14647699892520905
+          },
+          "bite": {
+            "status": "PASS",
+            "length_s": 1.2,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -6.688917437713826e-07,
+            "stance_speed_range_m_s": [
+              -1.0728836059570312e-05,
+              1.0281801223754883e-05
+            ],
+            "target_speed_m_s": 0.0,
+            "pose_max_source_error_m": 7.748603820800781e-07,
+            "loop_boundary_delta_m": 0.020960520952939987
+          }
+        },
+        "joint_order": [
+          "root",
+          "pelvis",
+          "spine",
+          "chest",
+          "neck",
+          "head",
+          "upper_arm.L",
+          "forearm.L",
+          "hand.L",
+          "upper_arm.R",
+          "forearm.R",
+          "hand.R",
+          "thigh.L",
+          "shin.L",
+          "foot.L",
+          "thigh.R",
+          "shin.R",
+          "foot.R"
+        ],
+        "expected_baker_frames": 114,
+        "authored_samples_including_endpoints": 117
+      }
+    },
+    {
+      "unit": "engineer",
+      "check_glb": [
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/engineer_lod0.glb",
+          "unique_mesh_triangles": 1988,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [
+            {
+              "name": "fire_stand",
+              "index": 0,
+              "duration_s": 0.5,
+              "channels": 54
+            },
+            {
+              "name": "fire_walk",
+              "index": 1,
+              "duration_s": 0.699999988079071,
+              "channels": 54
+            },
+            {
+              "name": "idle_stand",
+              "index": 2,
+              "duration_s": 2.0,
+              "channels": 54
+            },
+            {
+              "name": "move_fwd",
+              "index": 3,
+              "duration_s": 0.6000000238418579,
+              "channels": 54
+            },
+            {
+              "name": "reload_stand",
+              "index": 4,
+              "duration_s": 3.0,
+              "channels": 54
+            },
+            {
+              "name": "repair",
+              "index": 5,
+              "duration_s": 2.0,
+              "channels": 54
+            },
+            {
+              "name": "wounded_walk",
+              "index": 6,
+              "duration_s": 0.8333333134651184,
+              "channels": 54
+            }
+          ],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/engineer_lod1.glb",
+          "unique_mesh_triangles": 628,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/engineer_lod2.glb",
+          "unique_mesh_triangles": 312,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/engineer_lod3.glb",
+          "unique_mesh_triangles": 80,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        }
+      ],
+      "blender": {
+        "status": "PASS",
+        "unit": "engineer",
+        "blender": "5.2.2 LTS",
+        "lods": [
+          {
+            "file": "engineer_lod0.glb",
+            "triangles": 1988,
+            "budget": 4200,
+            "bounds_gltf_m": {
+              "min": [
+                -0.4938613772392273,
+                0.0,
+                -0.25999999046325684
+              ],
+              "max": [
+                0.41724246740341187,
+                1.7999999523162842,
+                0.6940000057220459
+              ],
+              "size": [
+                0.9111038446426392,
+                1.7999999523162842,
+                0.9539999961853027
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              2
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "engineer_lod1.glb",
+            "triangles": 628,
+            "budget": 1200,
+            "bounds_gltf_m": {
+              "min": [
+                -0.4938613772392273,
+                0.0,
+                -0.27950000762939453
+              ],
+              "max": [
+                0.41724246740341187,
+                1.7999999523162842,
+                0.6911189556121826
+              ],
+              "size": [
+                0.9111038446426392,
+                1.7999999523162842,
+                0.9706189632415771
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              2
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "engineer_lod2.glb",
+            "triangles": 312,
+            "budget": 350,
+            "bounds_gltf_m": {
+              "min": [
+                -0.4938613772392273,
+                0.0,
+                -0.25712740421295166
+              ],
+              "max": [
+                0.41724246740341187,
+                1.7999999523162842,
+                0.6907874941825867
+              ],
+              "size": [
+                0.9111038446426392,
+                1.7999999523162842,
+                0.9479148983955383
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              1
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "engineer_lod3.glb",
+            "triangles": 80,
+            "budget": 80,
+            "bounds_gltf_m": {
+              "min": [
+                -0.4098602533340454,
+                0.0,
+                -0.33153706789016724
+              ],
+              "max": [
+                0.38100001215934753,
+                1.7999999523162842,
+                0.6859999895095825
+              ],
+              "size": [
+                0.7908602952957153,
+                1.7999999523162842,
+                1.0175371170043945
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              1
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          }
+        ],
+        "clips": {
+          "idle_stand": {
+            "status": "PASS",
+            "length_s": 2.0,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -6.138926664789324e-07,
+            "stance_speed_range_m_s": [
+              -1.2069940567016602e-05,
+              9.387731552124023e-06
+            ],
+            "target_speed_m_s": 0.0,
+            "pose_max_source_error_m": 1.33354990339285e-06,
+            "loop_boundary_delta_m": 0.002624755958095193
+          },
+          "move_fwd": {
+            "status": "PASS",
+            "length_s": 0.6,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -5.648024625770631e-07,
+            "stance_speed_range_m_s": [
+              5.9999991953372955,
+              6.000021547079086
+            ],
+            "target_speed_m_s": 6.0,
+            "pose_max_source_error_m": 1.1357187759131193e-06,
+            "loop_boundary_delta_m": 0.1139916405081749
+          },
+          "fire_stand": {
+            "status": "PASS",
+            "length_s": 0.5,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -5.786280325992266e-07,
+            "stance_speed_range_m_s": [
+              -1.0728836059570312e-05,
+              8.046627044677734e-06
+            ],
+            "target_speed_m_s": 0.0,
+            "pose_max_source_error_m": 1.4196044730852009e-06,
+            "loop_boundary_delta_m": 0.008132973685860634
+          },
+          "fire_walk": {
+            "status": "PASS",
+            "length_s": 0.7,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -5.589556053564593e-07,
+            "stance_speed_range_m_s": [
+              2.4999895691871643,
+              2.5000210851430893
+            ],
+            "target_speed_m_s": 2.5,
+            "pose_max_source_error_m": 1.3709068298339844e-06,
+            "loop_boundary_delta_m": 0.09111364930868149
+          },
+          "reload_stand": {
+            "status": "PASS",
+            "length_s": 3.0,
+            "loop": false,
+            "reads": 1,
+            "root_max_m": 0.0,
+            "ground_min_m": -6.051720902178204e-07,
+            "stance_speed_range_m_s": [
+              -1.2964010238647461e-05,
+              1.430511474609375e-05
+            ],
+            "target_speed_m_s": 0.0,
+            "pose_max_source_error_m": 1.2288716106922948e-06,
+            "loop_boundary_delta_m": 4.332241871907172e-07
+          },
+          "wounded_walk": {
+            "status": "PASS",
+            "length_s": 0.8333333333333334,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -3.9848580968282477e-07,
+            "stance_speed_range_m_s": [
+              1.9999904930591583,
+              2.0000098273158073
+            ],
+            "target_speed_m_s": 2.0,
+            "pose_max_source_error_m": 1.006683419291221e-06,
+            "loop_boundary_delta_m": 0.06876416504383087
+          },
+          "repair": {
+            "status": "PASS",
+            "length_s": 2.0,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -5.12320184498094e-07,
+            "stance_speed_range_m_s": [
+              -1.475214958190918e-05,
+              1.1175870895385742e-05
+            ],
+            "target_speed_m_s": 0.0,
+            "pose_max_source_error_m": 9.866324717222597e-07,
+            "loop_boundary_delta_m": 0.007405715528875589
+          }
+        },
+        "joint_order": [
+          "root",
+          "pelvis",
+          "spine",
+          "chest",
+          "neck",
+          "head",
+          "upper_arm.L",
+          "forearm.L",
+          "hand.L",
+          "upper_arm.R",
+          "forearm.R",
+          "hand.R",
+          "thigh.L",
+          "shin.L",
+          "foot.L",
+          "thigh.R",
+          "shin.R",
+          "foot.R"
+        ],
+        "expected_baker_frames": 290,
+        "authored_samples_including_endpoints": 296
+      }
+    },
+    {
+      "unit": "civilian",
+      "check_glb": [
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/civilian_lod0.glb",
+          "unique_mesh_triangles": 736,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [
+            {
+              "name": "idle_stand",
+              "index": 0,
+              "duration_s": 2.0,
+              "channels": 54
+            },
+            {
+              "name": "move_fwd",
+              "index": 1,
+              "duration_s": 0.6666666865348816,
+              "channels": 54
+            }
+          ],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/civilian_lod1.glb",
+          "unique_mesh_triangles": 516,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/civilian_lod2.glb",
+          "unique_mesh_triangles": 272,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        },
+        {
+          "status": "PASS",
+          "path": "assets/models/v2/units/civilian_lod3.glb",
+          "unique_mesh_triangles": 80,
+          "mesh_definitions": 1,
+          "skinned_mesh_nodes": 1,
+          "clips": [],
+          "external_resources": [],
+          "warnings": [],
+          "failures": []
+        }
+      ],
+      "blender": {
+        "status": "PASS",
+        "unit": "civilian",
+        "blender": "5.2.2 LTS",
+        "lods": [
+          {
+            "file": "civilian_lod0.glb",
+            "triangles": 736,
+            "budget": 4200,
+            "bounds_gltf_m": {
+              "min": [
+                -0.35800302028656006,
+                0.0,
+                -0.36900001764297485
+              ],
+              "max": [
+                0.35800302028656006,
+                1.7999999523162842,
+                0.39336511492729187
+              ],
+              "size": [
+                0.7160060405731201,
+                1.7999999523162842,
+                0.7623651027679443
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              2
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "civilian_lod1.glb",
+            "triangles": 516,
+            "budget": 1200,
+            "bounds_gltf_m": {
+              "min": [
+                -0.35800302028656006,
+                0.0,
+                -0.36900001764297485
+              ],
+              "max": [
+                0.35800302028656006,
+                1.7999999523162842,
+                0.39234092831611633
+              ],
+              "size": [
+                0.7160060405731201,
+                1.7999999523162842,
+                0.7613409757614136
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              2
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "civilian_lod2.glb",
+            "triangles": 272,
+            "budget": 350,
+            "bounds_gltf_m": {
+              "min": [
+                -0.3778943717479706,
+                0.0,
+                -0.36900001764297485
+              ],
+              "max": [
+                0.3778943717479706,
+                1.7999999523162842,
+                0.3911644220352173
+              ],
+              "size": [
+                0.7557887434959412,
+                1.7999999523162842,
+                0.7601644396781921
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              1
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          },
+          {
+            "file": "civilian_lod3.glb",
+            "triangles": 80,
+            "budget": 80,
+            "bounds_gltf_m": {
+              "min": [
+                -0.3438768684864044,
+                0.0,
+                -0.36250001192092896
+              ],
+              "max": [
+                0.3438768684864044,
+                1.7999999523162842,
+                0.2225058376789093
+              ],
+              "size": [
+                0.6877537369728088,
+                1.7999999523162842,
+                0.5850058794021606
+              ]
+            },
+            "materials": 1,
+            "surfaces": 1,
+            "texture_px": [
+              256,
+              96
+            ],
+            "influences": [
+              1,
+              1
+            ],
+            "max_weight_sum_error": 0.0,
+            "same_rig_bind_as_infantry": true
+          }
+        ],
+        "clips": {
+          "idle_stand": {
+            "status": "PASS",
+            "length_s": 2.0,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -4.6138390530359175e-07,
+            "stance_speed_range_m_s": [
+              -7.82310962677002e-06,
+              9.834766387939453e-06
+            ],
+            "target_speed_m_s": 0.0,
+            "pose_max_source_error_m": 7.998190199032251e-07,
+            "loop_boundary_delta_m": 0.00276570045389235
+          },
+          "move_fwd": {
+            "status": "PASS",
+            "length_s": 0.6666666666666666,
+            "loop": true,
+            "reads": 3,
+            "root_max_m": 0.0,
+            "ground_min_m": -3.2954221751424484e-07,
+            "stance_speed_range_m_s": [
+              3.9999935030937195,
+              4.0000169724226
+            ],
+            "target_speed_m_s": 4.0,
+            "pose_max_source_error_m": 1.1673421340674395e-06,
+            "loop_boundary_delta_m": 0.11409704387187958
+          }
+        },
+        "joint_order": [
+          "root",
+          "pelvis",
+          "spine",
+          "chest",
+          "neck",
+          "head",
+          "upper_arm.L",
+          "forearm.L",
+          "hand.L",
+          "upper_arm.R",
+          "forearm.R",
+          "hand.R",
+          "thigh.L",
+          "shin.L",
+          "foot.L",
+          "thigh.R",
+          "shin.R",
+          "foot.R"
+        ],
+        "expected_baker_frames": 80,
+        "authored_samples_including_endpoints": 82
+      }
+    }
+  ],
+  "comparison": {
+    "file": "stage4_lineup.png",
+    "perspective": true,
+    "pitch_deg": 55,
+    "vertical_fov_deg": 75,
+    "azimuth_deg": 35,
+    "samples": [
+      {
+        "unit": "infantry",
+        "lod": 2,
+        "source": "infantry_32.png",
+        "height_px": 32.000083923339844,
+        "projected_box_px": [
+          [
+            948.3941650390625,
+            520.956916809082
+          ],
+          [
+            966.417236328125,
+            552.9570007324219
+          ]
+        ],
+        "distance_m": 159.8926079273224,
+        "pose": [
+          "idle_stand",
+          0
+        ]
+      },
+      {
+        "unit": "engineer",
+        "lod": 2,
+        "source": "engineer_32.png",
+        "height_px": 31.99991226196289,
+        "projected_box_px": [
+          [
+            949.9310302734375,
+            519.2512893676758
+          ],
+          [
+            969.56298828125,
+            551.2512016296387
+          ]
+        ],
+        "distance_m": 184.16457533836365,
+        "pose": [
+          "idle_stand",
+          0
+        ]
+      },
+      {
+        "unit": "zombie",
+        "lod": 2,
+        "source": "zombie_32.png",
+        "height_px": 32.0002555847168,
+        "projected_box_px": [
+          [
+            944.6279907226562,
+            525.9114074707031
+          ],
+          [
+            969.43115234375,
+            557.9116630554199
+          ]
+        ],
+        "distance_m": 124.63198065757751,
+        "pose": [
+          "idle_sway",
+          13
+        ]
+      },
+      {
+        "unit": "civilian",
+        "lod": 2,
+        "source": "civilian_32.png",
+        "height_px": 31.999740600585938,
+        "projected_box_px": [
+          [
+            951.01806640625,
+            519.517707824707
+          ],
+          [
+            970.621337890625,
+            551.517448425293
+          ]
+        ],
+        "distance_m": 160.55814623832703,
+        "pose": [
+          "idle_stand",
+          12
+        ]
+      },
+      {
+        "unit": "infantry",
+        "lod": 3,
+        "source": "infantry_14.png",
+        "height_px": 13.99984359741211,
+        "projected_box_px": [
+          [
+            955.3948974609375,
+            531.6349411010742
+          ],
+          [
+            963.145751953125,
+            545.6347846984863
+          ]
+        ],
+        "distance_m": 367.8061783313751,
+        "pose": [
+          "idle_stand",
+          0
+        ]
+      },
+      {
+        "unit": "engineer",
+        "lod": 3,
+        "source": "engineer_14.png",
+        "height_px": 14.000015258789062,
+        "projected_box_px": [
+          [
+            955.8389282226562,
+            531.0928344726562
+          ],
+          [
+            963.6822509765625,
+            545.0928497314453
+          ]
+        ],
+        "distance_m": 406.9749581813812,
+        "pose": [
+          "idle_stand",
+          0
+        ]
+      },
+      {
+        "unit": "zombie",
+        "lod": 3,
+        "source": "zombie_14.png",
+        "height_px": 13.99984359741211,
+        "projected_box_px": [
+          [
+            953.53759765625,
+            533.946533203125
+          ],
+          [
+            964.3463134765625,
+            547.9463768005371
+          ]
+        ],
+        "distance_m": 274.3709933757782,
+        "pose": [
+          "idle_sway",
+          13
+        ]
+      },
+      {
+        "unit": "civilian",
+        "lod": 3,
+        "source": "civilian_14.png",
+        "height_px": 13.99984359741211,
+        "projected_box_px": [
+          [
+            956.617431640625,
+            530.8744812011719
+          ],
+          [
+            964.3487548828125,
+            544.874324798584
+          ]
+        ],
+        "distance_m": 368.74202847480774,
+        "pose": [
+          "idle_stand",
+          12
+        ]
+      }
+    ]
+  }
+}

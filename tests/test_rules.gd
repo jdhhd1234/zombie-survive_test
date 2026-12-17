@@ -8,7 +8,8 @@ const DUEL := preload("res://tests/ai_duel.gd")
 var _failures: int = 0
 
 
-func _initialize() -> void:
+func _process(_delta: float) -> bool:
+    # 카메라 전역 변환이 필요한 검사가 있어 트리가 돈 뒤에 실행한다.
     _test_spawn()
     _test_zone_recapture()
     _test_reaction_time()
@@ -19,12 +20,14 @@ func _initialize() -> void:
     _test_repair_needs_control()
     _test_daily_food()
     _test_outcomes()
+    _test_unit_poses()
     if _failures > 0:
         print("FAILED: %d" % _failures)
         quit(1)
     else:
         print("ALL PASSED")
         quit(0)
+    return true
 
 
 func _check(condition: bool, text: String) -> void:
@@ -230,3 +233,43 @@ func _test_outcomes() -> void:
     DailyRules.new().end_day(world.state, world.zones, world.squads,
             world.crowd)
     _check(world.state.outcome == "lose", "losing every soldier loses")
+
+
+func _test_unit_poses() -> void:
+    # 동작 자리마다 프레임 구간을 따로 주고, 버퍼의 프레임이 어느 구간에 있는지 본다.
+    var table := PackedFloat32Array()
+    table.resize(CrowdSystem.POSE_COUNT * CrowdSystem.CLIP_FIELDS)
+    for pose in CrowdSystem.POSE_COUNT:
+        table[pose * CrowdSystem.CLIP_FIELDS] = pose * 100
+        table[pose * CrowdSystem.CLIP_FIELDS + 1] = 10
+        table[pose * CrowdSystem.CLIP_FIELDS + 3] = 1
+    table[CrowdSystem.POSE_MOVE * CrowdSystem.CLIP_FIELDS + 2] = 6.0
+    table[CrowdSystem.POSE_WORK * CrowdSystem.CLIP_FIELDS + 1] = 0
+
+    var crowd := CrowdSystem.new()
+    crowd.configure_lods(
+            PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0]),
+            PackedInt32Array([100, 0, 0, 0, 0]))
+    crowd.set_unit_clips(Balance.KIND_INFANTRY, table)
+    crowd.set_formation(0, Balance.SOLDIER_SPEED, Balance.SQUAD_SPACING,
+            false)
+    crowd.add_units(Balance.KIND_INFANTRY, 0, Vector3(0, 0, -30), 4)
+    var camera := Camera3D.new()
+    root.add_child(camera)
+
+    _check(_pose_of(crowd, camera) == CrowdSystem.POSE_IDLE,
+            "standing soldiers play idle")
+    crowd.set_group_target(0, Vector3(20, 0, -30))
+    crowd.update(Balance.SIM_STEP)
+    _check(_pose_of(crowd, camera) == CrowdSystem.POSE_MOVE,
+            "marching soldiers play move")
+    camera.free()
+
+
+func _pose_of(crowd: CrowdSystem, camera: Camera3D) -> int:
+    crowd.update_render(camera, 720.0, 0.1)
+    var buffer := crowd.get_buffer(Balance.KIND_INFANTRY, 0)
+    if crowd.get_visible_count(Balance.KIND_INFANTRY, 0) == 0:
+        return -1
+    # 인스턴스 하나는 float 16개이고 12번째가 프레임 A다.
+    return int(buffer[12]) / 100

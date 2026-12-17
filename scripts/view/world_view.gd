@@ -7,6 +7,17 @@ const CONTROLLED := Color(0.2, 0.75, 0.3, 0.18)
 const BASE := Color(0.2, 0.45, 0.9, 0.18)
 const ROAD := Color(0.24, 0.24, 0.25)
 
+# 2차 개편으로 추가한 장식 에셋. 파일이 없으면 배치하지 않는다.
+const DECOR: Array[String] = [
+    "props/base_gate", "props/watchtower", "props/gabion_wall",
+    "props/gabion_corner", "props/sandbag_corner", "props/military_tent",
+    "props/crate_stack", "props/barrel_cluster", "props/concrete_barrier",
+    "props/chainlink_fence", "props/street_lamp", "props/traffic_light",
+    "props/debris_pile", "props/tree_dead", "vehicles/military_truck",
+    "vehicles/patrol_vehicle", "vehicles/wrecked_bus",
+    "vehicles/wrecked_police_car",
+]
+
 var _overlays: Array[StandardMaterial3D] = []
 var _labels: Array[Label3D] = []
 var _placements: Dictionary = {}
@@ -21,7 +32,12 @@ func build(zones: Array[Zone], library: AssetLibrary) -> void:
         _plan_buildings(zone)
     _plan_base_walls()
     _plan_road_props()
+    _plan_base_props()
+    _plan_city_props(zones)
     for model in _placements:
+        # 기존 에셋은 파일이 없어도 대체 도형으로 그리고, 장식은 있을 때만 그린다.
+        if model in DECOR and not library.has_model(model):
+            continue
         _add_models(library, model, _placements[model])
 
 
@@ -140,6 +156,68 @@ func _plan_road_props() -> void:
             side = 3.0
         _place("props/wrecked_car", Vector3(x, 0, side),
                 90.0 + 15.0 * (i % 5) - 30.0)
+
+
+func _plan_base_props() -> void:
+    # 동쪽 정문: 문 양옆의 빈칸을 방벽으로 채운다.
+    _place("props/base_gate", Vector3(58, 0, 0), 90.0)
+    for z in [-10.5, -7.5, 7.5, 10.5]:
+        _place("props/gabion_wall", Vector3(58, 0, z), 90.0)
+    for z in [-12.5, 12.5]:
+        _place("props/sandbag_corner", Vector3(66, 0, z), 0.0)
+    for x in [-55.0, 55.0]:
+        for z in [-55.0, 55.0]:
+            _place("props/watchtower", Vector3(x, 0, z), 0.0)
+    for x in [-22.0, 0.0, 22.0]:
+        _place("props/military_tent", Vector3(x, 0, 32), 0.0)
+    for x in [34.0, 40.0, 46.0]:
+        _place("props/crate_stack", Vector3(x, 0, 20), 0.0)
+    _place("props/barrel_cluster", Vector3(30, 0, -16), 0.0)
+    _place("props/barrel_cluster", Vector3(-30, 0, 18), 0.0)
+    _place("vehicles/military_truck", Vector3(16, 0, 2), 90.0)
+    _place("vehicles/military_truck", Vector3(16, 0, 12), 90.0)
+    _place("vehicles/patrol_vehicle", Vector3(44, 0, -18), 90.0)
+    # 도시로 나가는 길의 검문소
+    _place("props/concrete_barrier", Vector3(70, 0, -3.5), 90.0)
+    _place("props/concrete_barrier", Vector3(74, 0, 3.5), 90.0)
+
+
+func _plan_city_props(zones: Array[Zone]) -> void:
+    for i in 13:
+        var x := 88.0 + i * 33.0
+        var side := 7.0
+        if i % 2 == 0:
+            side = -7.0
+        _place("props/street_lamp", Vector3(x, 0, side), 0.0)
+    for x in [135.0, 245.0, 355.0, 465.0]:
+        _place("props/traffic_light", Vector3(x + 7, 0, 7), 180.0)
+        _place("props/traffic_light", Vector3(x - 7, 0, -7), 0.0)
+    _place("vehicles/wrecked_bus", Vector3(300, 0, -1), 80.0)
+    _place("vehicles/wrecked_police_car", Vector3(240, 0, 6), 35.0)
+    _place("vehicles/wrecked_police_car", Vector3(362, 0, -6), 200.0)
+    for at in [Vector3(185, 0, 7), Vector3(330, 0, -8), Vector3(420, 0, 6)]:
+        _place("props/debris_pile", at, 0.0)
+    for zone in zones:
+        _plan_zone_props(zone)
+
+
+func _plan_zone_props(zone: Zone) -> void:
+    var c := zone.center()
+    if zone.id == 1 or zone.id == 4:
+        # 주택 사이 빈터에 마른 나무를 둔다.
+        for offset in [Vector3(-16, 0, -16), Vector3(16, 0, 16),
+                Vector3(16, 0, -16), Vector3(-16, 0, 16)]:
+            _place("props/tree_dead", c + offset, 37.0 * zone.id)
+    if zone.id == 5 or zone.id == 6:
+        # 시설 둘레의 울타리. 한 칸이 4m다.
+        for i in 11:
+            var along := -20.0 + i * 4.0
+            _place("props/chainlink_fence", c + Vector3(along, 0, -18), 0.0)
+            _place("props/chainlink_fence", c + Vector3(along, 0, 18), 0.0)
+        for i in 9:
+            var along := -16.0 + i * 4.0
+            _place("props/chainlink_fence", c + Vector3(-22, 0, along), 90.0)
+            _place("props/chainlink_fence", c + Vector3(22, 0, along), 90.0)
 
 
 func _place(model: String, at: Vector3, yaw_degrees: float) -> void:

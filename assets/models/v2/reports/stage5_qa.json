@@ -1,0 +1,1096 @@
+{
+  "status": "PASS",
+  "count": 31,
+  "assets": [
+    {
+      "name": "props/concrete_barrier",
+      "priority": 1,
+      "budget": 200,
+      "nominal_width_depth_height_m": [
+        3,
+        0.6,
+        0.9
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/concrete_barrier.glb",
+        "unique_mesh_triangles": 116,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 116,
+      "size_gltf_xyz_m": [
+        3.0,
+        0.9,
+        0.6
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1,
+      "matching_x_end_profiles": true
+    },
+    {
+      "name": "props/gabion_wall",
+      "priority": 1,
+      "budget": 300,
+      "nominal_width_depth_height_m": [
+        3,
+        1,
+        2
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/gabion_wall.glb",
+        "unique_mesh_triangles": 228,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 228,
+      "size_gltf_xyz_m": [
+        3.0,
+        2.0,
+        1.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1,
+      "matching_x_end_profiles": true
+    },
+    {
+      "name": "props/gabion_corner",
+      "priority": 1,
+      "budget": 150,
+      "nominal_width_depth_height_m": [
+        1,
+        1,
+        2
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/gabion_corner.glb",
+        "unique_mesh_triangles": 132,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 132,
+      "size_gltf_xyz_m": [
+        1.0,
+        2.0,
+        1.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1,
+      "matching_x_end_profiles": true
+    },
+    {
+      "name": "props/sandbag_corner",
+      "priority": 1,
+      "budget": 300,
+      "nominal_width_depth_height_m": [
+        2,
+        2,
+        1
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/sandbag_corner.glb",
+        "unique_mesh_triangles": 196,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 196,
+      "size_gltf_xyz_m": [
+        2,
+        1,
+        2
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/base_gate",
+      "priority": 1,
+      "budget": 800,
+      "nominal_width_depth_height_m": [
+        8,
+        1,
+        4
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/base_gate.glb",
+        "unique_mesh_triangles": 300,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 300,
+      "size_gltf_xyz_m": [
+        8.0,
+        4.0,
+        1.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1,
+      "clear_width_below_3_30m": 6
+    },
+    {
+      "name": "props/watchtower",
+      "priority": 1,
+      "budget": 900,
+      "nominal_width_depth_height_m": [
+        3,
+        3,
+        7
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/watchtower.glb",
+        "unique_mesh_triangles": 580,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 580,
+      "size_gltf_xyz_m": [
+        3.0,
+        7.0,
+        3.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/chainlink_fence",
+      "priority": 1,
+      "budget": 200,
+      "nominal_width_depth_height_m": [
+        4,
+        0.1,
+        2.2
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/chainlink_fence.glb",
+        "unique_mesh_triangles": 128,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 128,
+      "size_gltf_xyz_m": [
+        4.0,
+        2.2,
+        0.1
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1,
+      "matching_x_end_profiles": true
+    },
+    {
+      "name": "buildings/command_post",
+      "priority": 2,
+      "budget": 3000,
+      "nominal_width_depth_height_m": [
+        16,
+        12,
+        6
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/command_post.glb",
+        "unique_mesh_triangles": 996,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 996,
+      "size_gltf_xyz_m": [
+        16,
+        6,
+        12
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/barracks",
+      "priority": 2,
+      "budget": 2000,
+      "nominal_width_depth_height_m": [
+        24,
+        10,
+        5
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/barracks.glb",
+        "unique_mesh_triangles": 988,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 988,
+      "size_gltf_xyz_m": [
+        24,
+        5,
+        10
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/field_hospital",
+      "priority": 2,
+      "budget": 2000,
+      "nominal_width_depth_height_m": [
+        16,
+        10,
+        5
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/field_hospital.glb",
+        "unique_mesh_triangles": 688,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 688,
+      "size_gltf_xyz_m": [
+        16,
+        5,
+        10
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/supply_depot",
+      "priority": 2,
+      "budget": 2500,
+      "nominal_width_depth_height_m": [
+        20,
+        14,
+        6
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/supply_depot.glb",
+        "unique_mesh_triangles": 1184,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 1184,
+      "size_gltf_xyz_m": [
+        20,
+        6,
+        14
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/power_plant",
+      "priority": 2,
+      "budget": 4000,
+      "nominal_width_depth_height_m": [
+        30,
+        24,
+        18
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/power_plant.glb",
+        "unique_mesh_triangles": 3048,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 3048,
+      "size_gltf_xyz_m": [
+        30,
+        18,
+        24
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/water_plant",
+      "priority": 2,
+      "budget": 4000,
+      "nominal_width_depth_height_m": [
+        30,
+        24,
+        10
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/water_plant.glb",
+        "unique_mesh_triangles": 2504,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 2504,
+      "size_gltf_xyz_m": [
+        30,
+        10,
+        24
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/wall_segment",
+      "priority": 2,
+      "budget": 200,
+      "nominal_width_depth_height_m": [
+        6,
+        0.6,
+        3
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/wall_segment.glb",
+        "unique_mesh_triangles": 92,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 92,
+      "size_gltf_xyz_m": [
+        6.0,
+        3.0,
+        0.6
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1,
+      "matching_x_end_profiles": true
+    },
+    {
+      "name": "props/sandbags",
+      "priority": 2,
+      "budget": 300,
+      "nominal_width_depth_height_m": [
+        3,
+        1,
+        1
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/sandbags.glb",
+        "unique_mesh_triangles": 196,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 196,
+      "size_gltf_xyz_m": [
+        3.0,
+        1.0,
+        1.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "vehicles/military_truck",
+      "priority": 3,
+      "budget": 2500,
+      "nominal_width_depth_height_m": [
+        2.5,
+        8,
+        3.2
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/vehicles/military_truck.glb",
+        "unique_mesh_triangles": 948,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 948,
+      "size_gltf_xyz_m": [
+        2.5,
+        3.2,
+        8.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "vehicles/patrol_vehicle",
+      "priority": 3,
+      "budget": 2500,
+      "nominal_width_depth_height_m": [
+        2.4,
+        5.5,
+        2.4
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/vehicles/patrol_vehicle.glb",
+        "unique_mesh_triangles": 832,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 832,
+      "size_gltf_xyz_m": [
+        2.4,
+        2.4,
+        5.5
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "vehicles/wrecked_bus",
+      "priority": 3,
+      "budget": 1500,
+      "nominal_width_depth_height_m": [
+        2.6,
+        12,
+        3.2
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/vehicles/wrecked_bus.glb",
+        "unique_mesh_triangles": 672,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 672,
+      "size_gltf_xyz_m": [
+        2.6,
+        3.2,
+        12.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "vehicles/wrecked_police_car",
+      "priority": 3,
+      "budget": 800,
+      "nominal_width_depth_height_m": [
+        1.9,
+        4.8,
+        1.6
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/vehicles/wrecked_police_car.glb",
+        "unique_mesh_triangles": 552,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 552,
+      "size_gltf_xyz_m": [
+        1.9,
+        1.6,
+        4.8
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/wrecked_car",
+      "priority": 3,
+      "budget": 600,
+      "nominal_width_depth_height_m": [
+        1.8,
+        4.5,
+        1.5
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/wrecked_car.glb",
+        "unique_mesh_triangles": 456,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 456,
+      "size_gltf_xyz_m": [
+        1.8,
+        1.5,
+        4.5
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/debris_pile",
+      "priority": 3,
+      "budget": 400,
+      "nominal_width_depth_height_m": [
+        4,
+        3,
+        1
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/debris_pile.glb",
+        "unique_mesh_triangles": 372,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 372,
+      "size_gltf_xyz_m": [
+        4.0,
+        1.0,
+        3.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/street_lamp",
+      "priority": 3,
+      "budget": 150,
+      "nominal_width_depth_height_m": [
+        0.6,
+        0.6,
+        6
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/street_lamp.glb",
+        "unique_mesh_triangles": 116,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 116,
+      "size_gltf_xyz_m": [
+        0.6,
+        6.0,
+        0.6
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/traffic_light",
+      "priority": 3,
+      "budget": 200,
+      "nominal_width_depth_height_m": [
+        0.6,
+        3,
+        5
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/traffic_light.glb",
+        "unique_mesh_triangles": 200,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 200,
+      "size_gltf_xyz_m": [
+        0.6,
+        5.0,
+        3.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/crate_stack",
+      "priority": 3,
+      "budget": 200,
+      "nominal_width_depth_height_m": [
+        2,
+        2,
+        1.5
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/crate_stack.glb",
+        "unique_mesh_triangles": 156,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 156,
+      "size_gltf_xyz_m": [
+        2.0,
+        1.5,
+        2.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/barrel_cluster",
+      "priority": 3,
+      "budget": 300,
+      "nominal_width_depth_height_m": [
+        1.5,
+        1.5,
+        1.2
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/barrel_cluster.glb",
+        "unique_mesh_triangles": 288,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 288,
+      "size_gltf_xyz_m": [
+        1.5,
+        1.2,
+        1.5
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/military_tent",
+      "priority": 3,
+      "budget": 600,
+      "nominal_width_depth_height_m": [
+        6,
+        5,
+        3
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/military_tent.glb",
+        "unique_mesh_triangles": 396,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 396,
+      "size_gltf_xyz_m": [
+        6.0,
+        3.0,
+        5.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "props/tree_dead",
+      "priority": 3,
+      "budget": 400,
+      "nominal_width_depth_height_m": [
+        4,
+        4,
+        7
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/props/tree_dead.glb",
+        "unique_mesh_triangles": 400,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 400,
+      "size_gltf_xyz_m": [
+        4,
+        7,
+        4
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/house_a",
+      "priority": 4,
+      "budget": 1000,
+      "nominal_width_depth_height_m": [
+        10,
+        8,
+        6
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/house_a.glb",
+        "unique_mesh_triangles": 348,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 348,
+      "size_gltf_xyz_m": [
+        10,
+        6,
+        8
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/house_b",
+      "priority": 4,
+      "budget": 1000,
+      "nominal_width_depth_height_m": [
+        12,
+        9,
+        7
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/house_b.glb",
+        "unique_mesh_triangles": 408,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 408,
+      "size_gltf_xyz_m": [
+        12.0,
+        7.0,
+        9.0
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/shop",
+      "priority": 4,
+      "budget": 1500,
+      "nominal_width_depth_height_m": [
+        18,
+        12,
+        6
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/shop.glb",
+        "unique_mesh_triangles": 1112,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 1112,
+      "size_gltf_xyz_m": [
+        18,
+        6,
+        12
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    },
+    {
+      "name": "buildings/office",
+      "priority": 4,
+      "budget": 2000,
+      "nominal_width_depth_height_m": [
+        16,
+        16,
+        20
+      ],
+      "checker": {
+        "status": "PASS",
+        "path": "assets/models/v2/buildings/office.glb",
+        "unique_mesh_triangles": 1616,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 0,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "blender_reimport": "PASS",
+      "tris": 1616,
+      "size_gltf_xyz_m": [
+        16,
+        20,
+        16
+      ],
+      "texture_px": [
+        512,
+        256
+      ],
+      "mat": 1,
+      "surface": 1
+    }
+  ],
+  "captures": [
+    {
+      "priority": 1,
+      "path": "stage5_priority_1.png",
+      "angle_deg": 55,
+      "vertical_fov_deg": 75,
+      "infantry_scale_reference_m": 1.8
+    },
+    {
+      "priority": 2,
+      "path": "stage5_priority_2.png",
+      "angle_deg": 55,
+      "vertical_fov_deg": 75,
+      "infantry_scale_reference_m": 1.8
+    },
+    {
+      "priority": 3,
+      "path": "stage5_priority_3.png",
+      "angle_deg": 55,
+      "vertical_fov_deg": 75,
+      "infantry_scale_reference_m": 1.8
+    },
+    {
+      "priority": 4,
+      "path": "stage5_priority_4.png",
+      "angle_deg": 55,
+      "vertical_fov_deg": 75,
+      "infantry_scale_reference_m": 1.8
+    }
+  ]
+}

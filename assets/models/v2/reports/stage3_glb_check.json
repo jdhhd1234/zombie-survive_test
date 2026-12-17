@@ -1,0 +1,113 @@
+[
+    {
+        "status":  "PASS",
+        "path":  "assets/models/v2/units/infantry_lod0.glb",
+        "unique_mesh_triangles":  1856,
+        "mesh_definitions":  1,
+        "skinned_mesh_nodes":  1,
+        "clips":  [
+                      {
+                          "name":  "fire_stand",
+                          "index":  0,
+                          "duration_s":  0.5,
+                          "channels":  54
+                      },
+                      {
+                          "name":  "fire_walk",
+                          "index":  1,
+                          "duration_s":  0.699999988079071,
+                          "channels":  54
+                      },
+                      {
+                          "name":  "idle_stand",
+                          "index":  2,
+                          "duration_s":  2.0,
+                          "channels":  54
+                      },
+                      {
+                          "name":  "move_fwd",
+                          "index":  3,
+                          "duration_s":  0.6000000238418579,
+                          "channels":  54
+                      },
+                      {
+                          "name":  "reload_stand",
+                          "index":  4,
+                          "duration_s":  3.0,
+                          "channels":  54
+                      },
+                      {
+                          "name":  "wounded_walk",
+                          "index":  5,
+                          "duration_s":  0.8333333134651184,
+                          "channels":  54
+                      }
+                  ],
+        "external_resources":  [
+
+                               ],
+        "warnings":  [
+
+                     ],
+        "failures":  [
+
+                     ]
+    },
+    {
+        "status":  "PASS",
+        "path":  "assets/models/v2/units/infantry_lod1.glb",
+        "unique_mesh_triangles":  520,
+        "mesh_definitions":  1,
+        "skinned_mesh_nodes":  1,
+        "clips":  [
+
+                  ],
+        "external_resources":  [
+
+                               ],
+        "warnings":  [
+
+                     ],
+        "failures":  [
+
+                     ]
+    },
+    {
+        "status":  "PASS",
+        "path":  "assets/models/v2/units/infantry_lod2.glb",
+        "unique_mesh_triangles":  228,
+        "mesh_definitions":  1,
+        "skinned_mesh_nodes":  1,
+        "clips":  [
+
+                  ],
+        "external_resources":  [
+
+                               ],
+        "warnings":  [
+
+                     ],
+        "failures":  [
+
+                     ]
+    },
+    {
+        "status":  "PASS",
+        "path":  "assets/models/v2/units/infantry_lod3.glb",
+        "unique_mesh_triangles":  80,
+        "mesh_definitions":  1,
+        "skinned_mesh_nodes":  1,
+        "clips":  [
+
+                  ],
+        "external_resources":  [
+
+                               ],
+        "warnings":  [
+
+                     ],
+        "failures":  [
+
+                     ]
+    }
+]

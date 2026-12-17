@@ -2,9 +2,9 @@
 
 #include <cmath>
 
-constexpr int FLOATS_PER_INSTANCE = 12;
+constexpr int FLOATS_PER_INSTANCE = 16;
 
-void CrowdBufferWriter::write(const CrowdData& crowd, const std::vector<std::uint8_t>& lods)
+void CrowdBufferWriter::write(const CrowdData& crowd, const std::vector<std::uint8_t>& lods, const std::vector<AnimFrame>& frames)
 {
     for (auto& row : counts)
     {
@@ -54,6 +54,11 @@ void CrowdBufferWriter::write(const CrowdData& crowd, const std::vector<std::uin
         out[9] = 0.0f;
         out[10] = c;
         out[11] = crowd.z[i];
+        // custom data = (프레임 A, 프레임 B, 보간 비율, 색조 번호). 색조는 아직 쓰지 않는다.
+        out[12] = frames[i].frameA;
+        out[13] = frames[i].frameB;
+        out[14] = frames[i].blend;
+        out[15] = 0.0f;
         out += FLOATS_PER_INSTANCE;
     }
 }

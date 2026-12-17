@@ -9,6 +9,7 @@
 constexpr int UNIT_KIND_COUNT = 4;
 constexpr std::uint8_t UNIT_KIND_ENGINEER = 1;
 constexpr std::uint8_t UNIT_KIND_ZOMBIE = 2;
+constexpr std::uint8_t UNIT_KIND_CIVILIAN = 3;
 
 // 개별 유닛 데이터. 모든 배열에서 같은 인덱스가 같은 유닛이다.
 struct CrowdData
@@ -26,6 +27,11 @@ struct CrowdData
     std::vector<float> moveX;
     std::vector<float> moveZ;
     std::vector<float> moveSpeed;
+
+    // 화면 표시용. pace는 지난 이동 단계의 실제 속도(m/s), anim*은 재생 중인 동작과 프레임 위치다.
+    std::vector<float> pace;
+    std::vector<std::uint8_t> animPose;
+    std::vector<float> animPhase;
 
     // 전투와 판단 상태(native/src/ai). 민간인은 쓰지 않는다.
     AgentData agent;

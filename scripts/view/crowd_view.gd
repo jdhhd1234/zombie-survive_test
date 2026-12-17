@@ -9,9 +9,14 @@ var _multimeshes: Array[MultiMesh] = []
 func setup(crowd: CrowdSystem, library: AssetLibrary) -> void:
     _crowd = crowd
     for kind in CrowdSystem.UNIT_KIND_COUNT:
+        var clips := library.unit_clips(kind)
+        if not clips.is_empty():
+            crowd.set_unit_clips(kind, clips)
         for lod in CrowdSystem.LOD_COUNT:
             var multimesh := MultiMesh.new()
             multimesh.transform_format = MultiMesh.TRANSFORM_3D
+            # custom data = 애니메이션 프레임 (unit_skin.gdshaderinc)
+            multimesh.use_custom_data = true
             multimesh.mesh = library.unit_mesh(kind, lod)
             var instance := MultiMeshInstance3D.new()
             instance.multimesh = multimesh
@@ -24,11 +29,12 @@ func setup(crowd: CrowdSystem, library: AssetLibrary) -> void:
             _multimeshes.append(multimesh)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
     var camera := get_viewport().get_camera_3d()
     if _crowd == null or camera == null:
         return
-    _crowd.update_render(camera, get_viewport().get_visible_rect().size.y)
+    _crowd.update_render(
+            camera, get_viewport().get_visible_rect().size.y, delta)
 
     var index := 0
     for kind in CrowdSystem.UNIT_KIND_COUNT:

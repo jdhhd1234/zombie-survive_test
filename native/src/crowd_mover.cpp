@@ -35,6 +35,9 @@ void CrowdMover::addUnits(CrowdData& crowd, GroupData& groups, int kind, int gro
         crowd.moveX.push_back(0.0f);
         crowd.moveZ.push_back(0.0f);
         crowd.moveSpeed.push_back(0.0f);
+        crowd.pace.push_back(0.0f);
+        crowd.animPose.push_back(0);
+        crowd.animPhase.push_back(0.0f);
         agents.push(crowd.agent, kind, crowd.nextUid);
         ++crowd.nextUid;
     }
@@ -139,12 +142,14 @@ void CrowdMover::update(CrowdData& crowd, const GroupData& groups, float delta)
         const float dx = goalX - crowd.x[i];
         const float dz = goalZ - crowd.z[i];
         const float distance = std::sqrt(dx * dx + dz * dz);
-        if (distance < 0.05f || speed <= 0.0f)
+        crowd.pace[i] = 0.0f;
+        if (distance < 0.05f || speed <= 0.0f || delta <= 0.0f)
         {
             continue;
         }
 
         const float step = std::min(distance, speed * delta);
+        crowd.pace[i] = step / delta;
         crowd.x[i] += dx / distance * step;
         crowd.z[i] += dz / distance * step;
         crowd.heading[i] = std::atan2(dx, dz);
@@ -272,6 +277,9 @@ void CrowdMover::eraseAt(CrowdData& crowd, std::size_t index)
     moveLastTo(crowd.moveX, index);
     moveLastTo(crowd.moveZ, index);
     moveLastTo(crowd.moveSpeed, index);
+    moveLastTo(crowd.pace, index);
+    moveLastTo(crowd.animPose, index);
+    moveLastTo(crowd.animPhase, index);
     agents.moveLast(crowd.agent, index);
 }
 

@@ -3,6 +3,8 @@ extends RefCounted
 ## glb 에셋을 메시 하나로 읽는다. 파일이 없으면 임시 도형을 돌려준다.
 
 const MODEL_ROOT: String = "res://assets/models/"
+# tools/bake_units.gd가 만든 애니메이션 메시. 있으면 정적 메시 대신 쓴다.
+const BAKED_ROOT: String = "res://assets/models/v2/units/baked/"
 const FONT_PATH: String = "res://assets/fonts/NanumGothic-Regular.ttf"
 const UNIT_NAMES: Array[String] = [
     "infantry", "engineer", "zombie", "civilian",
@@ -31,6 +33,8 @@ const MODEL_SIZES: Dictionary = {
     "props/sandbags": Vector3(3, 1, 1),
     "props/wrecked_car": Vector3(4.5, 1.5, 1.8),
 }
+# 2차 개편 에셋은 v2 아래에 있다. 같은 이름이면 v2를 먼저 쓴다.
+const V2_ROOT: String = "res://assets/models/v2/"
 
 var font: Font = load(FONT_PATH)
 var _cache: Dictionary = {}
@@ -39,6 +43,9 @@ var _cache: Dictionary = {}
 func unit_mesh(kind: int, lod: int) -> Mesh:
     # shortcut: LOD 4(임포스터) 자리에 LOD 3 메시를 쓴다. 임포스터를 만들면 교체.
     var file_lod := mini(lod, UNIT_LOD_FILES - 1)
+    var baked := _baked_mesh(kind, file_lod)
+    if baked != null:
+        return baked
     var path := "%sunits/%s_lod%d.glb" % [
         MODEL_ROOT, UNIT_NAMES[kind], file_lod]
     var mesh := _load_mesh(path)
@@ -47,15 +54,38 @@ func unit_mesh(kind: int, lod: int) -> Mesh:
     return mesh
 
 
+## CrowdSystem.set_unit_clips에 넘길 표. 구운 메시가 없으면 빈 배열이다.
+func unit_clips(kind: int) -> PackedFloat32Array:
+    var baked := _baked_mesh(kind, 0)
+    if baked == null or not baked.has_meta("clips"):
+        return PackedFloat32Array()
+    return baked.get_meta("clips")
+
+
 func model_mesh(model: String) -> Mesh:
-    var mesh := _load_mesh(MODEL_ROOT + model + ".glb")
+    var mesh := _load_mesh(V2_ROOT + model + ".glb")
+    if mesh == null:
+        mesh = _load_mesh(MODEL_ROOT + model + ".glb")
     if mesh == null:
         mesh = _box(MODEL_SIZES.get(model, Vector3.ONE * 4.0))
     return mesh
 
 
+## 새로 추가한 장식 에셋처럼 대체 도형을 쓰면 안 되는 것을 거를 때 쓴다.
+func has_model(model: String) -> bool:
+    return (ResourceLoader.exists(V2_ROOT + model + ".glb")
+            or ResourceLoader.exists(MODEL_ROOT + model + ".glb"))
+
+
 func model_size(model: String) -> Vector3:
     return MODEL_SIZES.get(model, Vector3.ONE * 4.0)
+
+
+func _baked_mesh(kind: int, lod: int) -> Mesh:
+    var path := "%s%s_lod%d.res" % [BAKED_ROOT, UNIT_NAMES[kind], lod]
+    if not ResourceLoader.exists(path):
+        return null
+    return load(path)
 
 
 func _load_mesh(path: String) -> Mesh:

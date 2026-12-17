@@ -3,6 +3,7 @@
 #include "crowd_buffer_writer.hpp"
 #include "crowd_culler.hpp"
 #include "crowd_mover.hpp"
+#include "unit_animator.hpp"
 #include "ai/squad_combat.hpp"
 #include "unit_lod.hpp"
 
@@ -44,7 +45,9 @@ public:
     void setRadioEnabled(bool enabled);
     void setTacticsEnabled(bool enabled);
 
-    void updateRender(godot::Camera3D* camera, float viewportHeight);
+    // table: 동작 자리(POSE_*)마다 시작 프레임, 프레임 수, 기준 속도, 반복 여부.
+    void setUnitClips(int kind, const godot::PackedFloat32Array& table);
+    void updateRender(godot::Camera3D* camera, float viewportHeight, float delta);
     godot::PackedFloat32Array getBuffer(int kind, int lod) const;
     int getVisibleCount(int kind, int lod) const;
     int getCapacity(int kind, int lod) const;
@@ -61,6 +64,7 @@ private:
     SquadCombat combat;
     CrowdCuller culler;
     LodSelector selector;
+    UnitAnimator animator;
     CrowdBufferWriter writer;
     UnitLodData lodData;
     std::array<LodRule, LOD_COUNT> rules{};

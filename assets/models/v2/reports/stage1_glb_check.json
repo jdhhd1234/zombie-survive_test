@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "path": "assets\\models\\v2\\units\\infantry_lod0.glb",
+  "unique_mesh_triangles": 1856,
+  "mesh_definitions": 1,
+  "skinned_mesh_nodes": 1,
+  "clips": [
+    {
+      "name": "fire_stand",
+      "index": 0,
+      "duration_s": 0.5,
+      "channels": 54
+    },
+    {
+      "name": "idle_stand",
+      "index": 1,
+      "duration_s": 2.0,
+      "channels": 54
+    },
+    {
+      "name": "move_fwd",
+      "index": 2,
+      "duration_s": 0.6000000238418579,
+      "channels": 54
+    }
+  ],
+  "external_resources": [],
+  "warnings": [],
+  "failures": []
+}
