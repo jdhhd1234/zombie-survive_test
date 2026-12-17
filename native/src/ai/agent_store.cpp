@@ -1,6 +1,7 @@
 #include "agent_store.hpp"
 #include "combat_tuning.hpp"
 #include "crowd_data.hpp"
+#include "tactics_data.hpp"
 
 void AgentStore::push(AgentData& agent, int kind, std::uint32_t uid)
 {
@@ -16,44 +17,24 @@ void AgentStore::push(AgentData& agent, int kind, std::uint32_t uid)
     agent.cooldown.push_back(0.0f);
     agent.reload.push_back(0.0f);
     agent.rounds.push_back(MAGAZINE_SIZE);
-    agent.stress.push_back(0.0f);
     agent.stagger.push_back(0.0f);
-    agent.panic.push_back(0);
     agent.aggro.push_back(0);
 
-    pushSlots(agent.linkUid, LINK_SLOTS, NO_UID);
-    pushSlots(agent.linkAge, LINK_SLOTS, 0.0f);
-    agent.radio.push_back(0);
+    agent.state.push_back(SOLDIER_IN_POSITION);
+    agent.role.push_back(ROLE_FOLLOW);
+    agent.rank.push_back(0);
+    agent.reaction.push_back(REACTION_MIN + (REACTION_MAX - REACTION_MIN) * hashUnit(uid, 1u));
+    agent.discipline.push_back(DISCIPLINE_MIN + (DISCIPLINE_MAX - DISCIPLINE_MIN) * hashUnit(uid, 2u));
+    agent.despair.push_back(0.0f);
+    agent.broken.push_back(0);
 
-    pushSlots(agent.contactUid, CONTACT_SLOTS, NO_UID);
-    pushSlots(agent.contactX, CONTACT_SLOTS, 0.0f);
-    pushSlots(agent.contactZ, CONTACT_SLOTS, 0.0f);
-    pushSlots(agent.contactAge, CONTACT_SLOTS, 0.0f);
-    pushSlots(agent.contactHops, CONTACT_SLOTS, std::uint8_t{ 0 });
-
-    agent.intentUid.push_back(NO_UID);
-    agent.intentDamage.push_back(0.0f);
-    pushSlots(agent.relaySource, RELAY_SLOTS, NO_UID);
-    pushSlots(agent.relayUid, RELAY_SLOTS, NO_UID);
-    pushSlots(agent.relayDamage, RELAY_SLOTS, 0.0f);
-
-    agent.helpX.push_back(0.0f);
-    agent.helpZ.push_back(0.0f);
-    agent.helpHops.push_back(0);
-
-    agent.wantCover.push_back(0);
-    agent.coverFor.push_back(NO_UID);
-
-    agent.newsId.push_back(0);
-    agent.newsHops.push_back(0);
-
-    agent.orderId.push_back(0);
-    agent.orderMission.push_back(0);
-    agent.orderX.push_back(0.0f);
-    agent.orderZ.push_back(0.0f);
-    agent.orderScale.push_back(1.0f);
-    agent.orderDepth.push_back(1.0f);
-    agent.orderBearing.push_back(0.0f);
+    pushSlots(agent.memUid, MEMORY_SLOTS, NO_UID);
+    pushSlots(agent.memX, MEMORY_SLOTS, 0.0f);
+    pushSlots(agent.memZ, MEMORY_SLOTS, 0.0f);
+    pushSlots(agent.memSince, MEMORY_SLOTS, 0.0f);
+    pushSlots(agent.memKnown, MEMORY_SLOTS, 0.0f);
+    pushSlots(agent.memReport, MEMORY_SLOTS, 0.0f);
+    pushSlots(agent.memVisible, MEMORY_SLOTS, std::uint8_t{ 0 });
 }
 
 void AgentStore::moveLast(AgentData& agent, std::size_t index)
@@ -63,42 +44,31 @@ void AgentStore::moveLast(AgentData& agent, std::size_t index)
     moveLastTo(agent.cooldown, index);
     moveLastTo(agent.reload, index);
     moveLastTo(agent.rounds, index);
-    moveLastTo(agent.stress, index);
     moveLastTo(agent.stagger, index);
-    moveLastTo(agent.panic, index);
     moveLastTo(agent.aggro, index);
 
-    moveLastSlots(agent.linkUid, index, LINK_SLOTS);
-    moveLastSlots(agent.linkAge, index, LINK_SLOTS);
-    moveLastTo(agent.radio, index);
+    moveLastTo(agent.state, index);
+    moveLastTo(agent.role, index);
+    moveLastTo(agent.rank, index);
+    moveLastTo(agent.reaction, index);
+    moveLastTo(agent.discipline, index);
+    moveLastTo(agent.despair, index);
+    moveLastTo(agent.broken, index);
 
-    moveLastSlots(agent.contactUid, index, CONTACT_SLOTS);
-    moveLastSlots(agent.contactX, index, CONTACT_SLOTS);
-    moveLastSlots(agent.contactZ, index, CONTACT_SLOTS);
-    moveLastSlots(agent.contactAge, index, CONTACT_SLOTS);
-    moveLastSlots(agent.contactHops, index, CONTACT_SLOTS);
+    moveLastSlots(agent.memUid, index, MEMORY_SLOTS);
+    moveLastSlots(agent.memX, index, MEMORY_SLOTS);
+    moveLastSlots(agent.memZ, index, MEMORY_SLOTS);
+    moveLastSlots(agent.memSince, index, MEMORY_SLOTS);
+    moveLastSlots(agent.memKnown, index, MEMORY_SLOTS);
+    moveLastSlots(agent.memReport, index, MEMORY_SLOTS);
+    moveLastSlots(agent.memVisible, index, MEMORY_SLOTS);
+}
 
-    moveLastTo(agent.intentUid, index);
-    moveLastTo(agent.intentDamage, index);
-    moveLastSlots(agent.relaySource, index, RELAY_SLOTS);
-    moveLastSlots(agent.relayUid, index, RELAY_SLOTS);
-    moveLastSlots(agent.relayDamage, index, RELAY_SLOTS);
-
-    moveLastTo(agent.helpX, index);
-    moveLastTo(agent.helpZ, index);
-    moveLastTo(agent.helpHops, index);
-
-    moveLastTo(agent.wantCover, index);
-    moveLastTo(agent.coverFor, index);
-
-    moveLastTo(agent.newsId, index);
-    moveLastTo(agent.newsHops, index);
-
-    moveLastTo(agent.orderId, index);
-    moveLastTo(agent.orderMission, index);
-    moveLastTo(agent.orderX, index);
-    moveLastTo(agent.orderZ, index);
-    moveLastTo(agent.orderScale, index);
-    moveLastTo(agent.orderDepth, index);
-    moveLastTo(agent.orderBearing, index);
+float AgentStore::hashUnit(std::uint32_t uid, std::uint32_t salt) const
+{
+    std::uint32_t h = uid * 2654435761u ^ salt * 2246822519u;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    return static_cast<float>(h & 0xFFFFu) / 65535.0f;
 }

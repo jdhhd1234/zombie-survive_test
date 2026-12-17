@@ -11,6 +11,9 @@ public:
     void moveLast(AgentData& agent, std::size_t index);
 
 private:
+    // uid로 정하는 0~1 값. 병사마다 다르지만 같은 병사는 언제나 같다.
+    float hashUnit(std::uint32_t uid, std::uint32_t salt) const;
+
     template <typename T>
     void pushSlots(std::vector<T>& values, int slots, T value)
     {

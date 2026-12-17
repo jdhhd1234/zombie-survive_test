@@ -36,11 +36,17 @@ int CrowdSystem::removeUnits(int group, int count)
 void CrowdSystem::setGroupTarget(int group, const godot::Vector3& target)
 {
     ERR_FAIL_COND(group < 0);
+    setGroupOrder(group, target, 0.0f);
+}
+
+void CrowdSystem::setGroupOrder(int group, const godot::Vector3& target, float radius)
+{
+    ERR_FAIL_COND(group < 0);
     mover.setTarget(groups, group, target.x, target.z);
     // 새 명령을 받으면 전투로 빈 자리를 메워 대열을 다시 짠다.
     mover.regroup(crowd, groups, group);
-    // 플레이어 명령은 분대 지휘 AI에게 간다. 병사는 브리핑으로 같은 목표를 받는다.
-    combat.brief(crowd, groups, group);
+    // 플레이어 명령은 분대 AI에게 간다. 분대가 작전 상태와 역할을 정하고 병사가 따른다.
+    combat.brief(crowd, group, target.x, target.z, radius);
 }
 
 godot::Vector3 CrowdSystem::getGroupCenter(int group) const
@@ -105,47 +111,32 @@ int CrowdSystem::getCombatShots(int group) const
 
 int CrowdSystem::getGroupPanic(int group) const
 {
-    return combat.getPanicking(group);
+    return combat.getBroken(group);
 }
 
-float CrowdSystem::getGroupLinks(int group) const
+int CrowdSystem::getGroupContacts(int group) const
 {
-    return combat.getLinks(group);
+    return combat.getContacts(group);
 }
 
-int CrowdSystem::getGroupNetworks(int group) const
+int CrowdSystem::getGroupTactic(int group) const
 {
-    return combat.getNetworks(group);
+    return combat.getTactic(group);
 }
 
-bool CrowdSystem::getGroupHasRadio(int group) const
+int CrowdSystem::getGroupPhase(int group) const
 {
-    return combat.getHasRadio(group);
+    return combat.getPhase(group);
 }
 
-float CrowdSystem::getGroupKnowledge(int group) const
+void CrowdSystem::setRadioEnabled(bool enabled)
 {
-    return combat.getKnowledge(group);
+    combat.setRadioEnabled(enabled);
 }
 
-void CrowdSystem::setNetworkEnabled(bool enabled)
+void CrowdSystem::setTacticsEnabled(bool enabled)
 {
-    combat.setNetworkEnabled(enabled);
-}
-
-void CrowdSystem::setCommandEnabled(bool enabled)
-{
-    combat.setCommandEnabled(enabled);
-}
-
-int CrowdSystem::getGroupMission(int group) const
-{
-    return combat.getMission(group);
-}
-
-float CrowdSystem::getGroupOrderReach(int group) const
-{
-    return combat.getOrderReach(group);
+    combat.setTacticsEnabled(enabled);
 }
 
 void CrowdSystem::updateRender(godot::Camera3D* camera, float viewportHeight)
@@ -198,6 +189,7 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("add_units", "kind", "group", "center", "count"), &CrowdSystem::addUnits);
     ClassDB::bind_method(D_METHOD("remove_units", "group", "count"), &CrowdSystem::removeUnits);
     ClassDB::bind_method(D_METHOD("set_group_target", "group", "target"), &CrowdSystem::setGroupTarget);
+    ClassDB::bind_method(D_METHOD("set_group_order", "group", "target", "radius"), &CrowdSystem::setGroupOrder);
     ClassDB::bind_method(D_METHOD("get_group_center", "group"), &CrowdSystem::getGroupCenter);
     ClassDB::bind_method(D_METHOD("get_group_size", "group"), &CrowdSystem::getGroupSize);
     ClassDB::bind_method(D_METHOD("is_group_moving", "group"), &CrowdSystem::isGroupMoving);
@@ -210,14 +202,11 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_combat_deaths", "group"), &CrowdSystem::getCombatDeaths);
     ClassDB::bind_method(D_METHOD("get_combat_shots", "group"), &CrowdSystem::getCombatShots);
     ClassDB::bind_method(D_METHOD("get_group_panic", "group"), &CrowdSystem::getGroupPanic);
-    ClassDB::bind_method(D_METHOD("get_group_links", "group"), &CrowdSystem::getGroupLinks);
-    ClassDB::bind_method(D_METHOD("get_group_networks", "group"), &CrowdSystem::getGroupNetworks);
-    ClassDB::bind_method(D_METHOD("get_group_has_radio", "group"), &CrowdSystem::getGroupHasRadio);
-    ClassDB::bind_method(D_METHOD("get_group_knowledge", "group"), &CrowdSystem::getGroupKnowledge);
-    ClassDB::bind_method(D_METHOD("set_network_enabled", "enabled"), &CrowdSystem::setNetworkEnabled);
-    ClassDB::bind_method(D_METHOD("set_command_enabled", "enabled"), &CrowdSystem::setCommandEnabled);
-    ClassDB::bind_method(D_METHOD("get_group_mission", "group"), &CrowdSystem::getGroupMission);
-    ClassDB::bind_method(D_METHOD("get_group_order_reach", "group"), &CrowdSystem::getGroupOrderReach);
+    ClassDB::bind_method(D_METHOD("get_group_contacts", "group"), &CrowdSystem::getGroupContacts);
+    ClassDB::bind_method(D_METHOD("get_group_tactic", "group"), &CrowdSystem::getGroupTactic);
+    ClassDB::bind_method(D_METHOD("get_group_phase", "group"), &CrowdSystem::getGroupPhase);
+    ClassDB::bind_method(D_METHOD("set_radio_enabled", "enabled"), &CrowdSystem::setRadioEnabled);
+    ClassDB::bind_method(D_METHOD("set_tactics_enabled", "enabled"), &CrowdSystem::setTacticsEnabled);
     ClassDB::bind_method(D_METHOD("update_render", "camera", "viewport_height"), &CrowdSystem::updateRender);
     ClassDB::bind_method(D_METHOD("get_buffer", "kind", "lod"), &CrowdSystem::getBuffer);
     ClassDB::bind_method(D_METHOD("get_visible_count", "kind", "lod"), &CrowdSystem::getVisibleCount);
@@ -225,7 +214,14 @@ void CrowdSystem::_bind_methods()
 
     BIND_CONSTANT(UNIT_KIND_COUNT);
     BIND_CONSTANT(LOD_COUNT);
-    BIND_CONSTANT(MISSION_ADVANCE);
-    BIND_CONSTANT(MISSION_HOLD);
-    BIND_CONSTANT(MISSION_WITHDRAW);
+    BIND_CONSTANT(SQUAD_ADVANCE);
+    BIND_CONSTANT(SQUAD_FIX);
+    BIND_CONSTANT(SQUAD_FLANK);
+    BIND_CONSTANT(SQUAD_ASSAULT);
+    BIND_CONSTANT(SQUAD_RECOVER);
+    BIND_CONSTANT(PHASE_ADVANCE);
+    BIND_CONSTANT(PHASE_TAKE);
+    BIND_CONSTANT(PHASE_CLEAR);
+    BIND_CONSTANT(PHASE_HOLD);
+    BIND_CONSTANT(PHASE_DONE);
 }

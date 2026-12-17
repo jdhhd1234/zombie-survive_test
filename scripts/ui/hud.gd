@@ -89,27 +89,43 @@ func _squad_text(squad: Squad, _hovered: Zone) -> String:
         where = "전멸"
     var text := "%s (%s) %d명  %s  %s  피로 %d%%  %s" % [
         squad.display_name, squad.kind_name(), squad.soldiers, where,
-        _mission_text(squad), int(squad.fatigue * 100.0),
-        _network_text(squad)]
+        _order_text(squad), int(squad.fatigue * 100.0),
+        _contact_text(squad)]
     if squad.panicking > 0:
-        text += "  공황 %d" % squad.panicking
+        text += "  무너짐 %d" % squad.panicking
     return text
 
 
-func _mission_text(squad: Squad) -> String:
-    if squad.mission == CrowdSystem.MISSION_HOLD:
-        return "전개"
-    if squad.mission == CrowdSystem.MISSION_WITHDRAW:
-        return "후퇴"
+func _order_text(squad: Squad) -> String:
+    return "%s@%s" % [_tactic_text(squad), _phase_text(squad)]
+
+
+func _tactic_text(squad: Squad) -> String:
+    if squad.tactic == CrowdSystem.SQUAD_FIX:
+        return "견제"
+    if squad.tactic == CrowdSystem.SQUAD_FLANK:
+        return "측면"
+    if squad.tactic == CrowdSystem.SQUAD_ASSAULT:
+        return "돌격"
+    if squad.tactic == CrowdSystem.SQUAD_RECOVER:
+        return "수습"
     return "전진"
 
 
-func _network_text(squad: Squad) -> String:
-    var radio := "X"
-    if squad.has_radio:
-        radio = "O"
-    return "연결 %.1f  망 %d  무전 %s" % [
-        squad.links, squad.networks, radio]
+func _phase_text(squad: Squad) -> String:
+    if squad.phase == CrowdSystem.PHASE_ADVANCE:
+        return "진출"
+    if squad.phase == CrowdSystem.PHASE_TAKE:
+        return "장악"
+    if squad.phase == CrowdSystem.PHASE_CLEAR:
+        return "소탕"
+    if squad.phase == CrowdSystem.PHASE_HOLD:
+        return "확보"
+    return "도착"
+
+
+func _contact_text(squad: Squad) -> String:
+    return "접촉 %d" % squad.contacts
 
 
 func _info_text(squads: Array[Squad], selected: int, hovered: Zone) -> String:
@@ -119,13 +135,12 @@ func _info_text(squads: Array[Squad], selected: int, hovered: Zone) -> String:
         lines.append("선택: %s %s분대" % [squad.display_name, squad.kind_name()])
         lines.append("병력 %d명, 치료 중 %d명, 피로 %d%%" % [
             squad.soldiers, squad.infected, int(squad.fatigue * 100.0)])
-        lines.append("%s, 공황 %d명" % [
-            _network_text(squad), squad.panicking])
-        lines.append("지휘 임무: %s, 명령을 받은 병사 %d%%" % [
-            _mission_text(squad), int(squad.order_reach * 100.0)])
-        lines.append("지휘 AI는 무전으로 보고를 받고 전진, 전개, 후퇴를 정한다.")
-        lines.append("연결된 병사는 동료가 본 좀비를 쏘고, 표적을 나누고,")
-        lines.append("지원 요청과 엄호를 주고받는다. 무전기는 분대를 잇는다.")
+        lines.append("작전 %s, 명령 단계 %s, %s, 무너짐 %d명" % [
+            _tactic_text(squad), _phase_text(squad), _contact_text(squad),
+            squad.panicking])
+        lines.append("병사가 본 좀비는 무전으로 분대에 보고된다.")
+        lines.append("분대는 보고로 견제, 측면, 돌격, 수습을 정한다.")
+        lines.append("구역 안을 찍으면 확보 명령: 진출, 장악, 소탕, 확보.")
         if squad.kind == Balance.KIND_ENGINEER:
             lines.append("탈환한 구역의 시설을 복구할 수 있다.")
         lines.append("")

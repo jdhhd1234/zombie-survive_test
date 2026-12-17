@@ -169,7 +169,7 @@ bool CrowdMover::isMoving(const CrowdData& crowd, const GroupData& groups, int g
         {
             continue;
         }
-        // 자기 목표점을 따르는 유닛(지휘 명령을 받은 병사 등)은 그 목표점으로 판단한다.
+        // 자기 목표점을 따르는 유닛(분대가 자리를 맡긴 병사 등)은 그 목표점으로 판단한다.
         float goalX = groups.targetX[group] + crowd.offsetX[i];
         float goalZ = groups.targetZ[group] + crowd.offsetZ[i];
         if (crowd.moveSpeed[i] > 0.0f)

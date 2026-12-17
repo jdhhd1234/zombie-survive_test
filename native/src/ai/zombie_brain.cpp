@@ -68,5 +68,5 @@ void ZombieBrain::bite(CrowdData& crowd, std::size_t zombie, int target)
     }
     crowd.agent.cooldown[zombie] = BITE_INTERVAL;
     crowd.agent.hp[target] -= BITE_DAMAGE;
-    crowd.agent.stress[target] += STRESS_PER_BITE;
+    crowd.agent.despair[target] = std::min(DESPAIR_MAX, crowd.agent.despair[target] + DESPAIR_PER_BITE);
 }

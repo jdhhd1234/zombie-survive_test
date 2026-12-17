@@ -10,12 +10,10 @@ var infected: int = 0
 var fatigue: float = 0.0
 var zone_id: int = -1
 var moving: bool = false
-var links: float = 0.0  # 병사 한 명이 대화하는 동료 수의 평균
-var networks: int = 0  # 분대원이 나뉘어 있는 연결망 수
-var has_radio: bool = false
-var mission: int = 0  # 분대 지휘 AI의 임무(CrowdSystem.MISSION_*)
-var order_reach: float = 1.0  # 지금 임무를 전해 받은 병사 비율
-var panicking: int = 0
+var tactic: int = 0  # 분대 작전 상태(CrowdSystem.SQUAD_*)
+var phase: int = 0  # 명령 진행 단계(CrowdSystem.PHASE_*)
+var contacts: int = 0  # 분대가 보고받아 아는 좀비 수
+var panicking: int = 0  # 무너져 달아나는 병사 수
 
 
 func _init(

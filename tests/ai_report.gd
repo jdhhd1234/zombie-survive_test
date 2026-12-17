@@ -1,14 +1,13 @@
 extends SceneTree
-## 같은 수의 병사를 배치, 연결, 지휘만 바꿔 싸우게 한다.
-## 실행: godot --headless --path . --script res://tests/network_report.gd
-## 좀비 배율 바꾸기: ... --script res://tests/network_report.gd -- 2
+## 같은 수의 병사를 배치, 분대 보고, 분대 작전만 바꿔 싸우게 한다.
+## 실행: godot --headless --path . --script res://tests/ai_report.gd
+## 좀비 배율 바꾸기: ... --script res://tests/ai_report.gd -- 2
 
-const DUEL := preload("res://tests/network_duel.gd")
+const DUEL := preload("res://tests/ai_duel.gd")
 const SIZES: Array[int] = [4, 8, 16, 32]
 const DEFAULT_RATIO: int = 2
 const SEEDS: int = 8
-const WIDE_LINKED: float = 10.0  # 이웃끼리 목소리가 닿는다
-const WIDE_CUT: float = 14.0  # 이웃끼리 목소리가 닿지 않는다
+const WIDE: float = 10.0
 
 
 var _ratio: int = DEFAULT_RATIO
@@ -20,17 +19,17 @@ func _initialize() -> void:
         _ratio = maxi(1, args[0].to_int())
     print("병사 n명 vs 좀비 %d·n마리, 시드 %d개 평균. 생존율 / 처치÷병사"
             % [_ratio, SEEDS])
-    print("n  | 흩어짐      | 통신끔      | 지휘끔      | 지휘켬"
-            + "      | 10m 지휘켬  | 14m 지휘켬")
+    print("n  | 흩어짐      | 보고끔      | 작전끔      | 모두켬"
+            + "      | 10m 작전끔  | 10m 모두켬")
     var tight := Balance.SQUAD_SPACING
-    # 간격, 통신, 흩어짐, 지휘
+    # 간격, 분대 보고, 흩어짐, 분대 작전
     var cases := [
         [tight, false, true, false],
-        [tight, false, false, false],
+        [tight, false, false, true],
         [tight, true, false, false],
         [tight, true, false, true],
-        [WIDE_LINKED, true, false, true],
-        [WIDE_CUT, true, false, true],
+        [WIDE, true, false, false],
+        [WIDE, true, false, true],
     ]
     for size in SIZES:
         var cells: PackedStringArray = []

@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --path . --script res://tests/test_rules.gd
 
 const MAIN := preload("res://scripts/main.gd")
-const DUEL := preload("res://tests/network_duel.gd")
+const DUEL := preload("res://tests/ai_duel.gd")
 
 var _failures: int = 0
 
@@ -11,10 +11,11 @@ var _failures: int = 0
 func _initialize() -> void:
     _test_spawn()
     _test_zone_recapture()
-    _test_network()
-    _test_radio_pickup()
-    _test_command()
-    _test_blind_command()
+    _test_reaction_time()
+    _test_contact_report()
+    _test_squad_engages()
+    _test_tactics()
+    _test_secure_order()
     _test_repair_needs_control()
     _test_daily_food()
     _test_outcomes()
@@ -97,52 +98,65 @@ func _test_zone_recapture() -> void:
             "squad size matches the crowd after combat deaths")
 
 
-func _test_network() -> void:
-    # 같은 밀도, 같은 병력이라도 서로 말이 통해야 더 강하다.
-    var off_alive := 0
-    var off_kills := 0
-    var on_alive := 0
-    var on_kills := 0
-    for seed_value in range(1, 5):
-        var off := DUEL.run(16, 2, Balance.SQUAD_SPACING, false, seed_value)
-        var on := DUEL.run(16, 2, Balance.SQUAD_SPACING, true, seed_value)
-        off_alive += off.survivors
-        off_kills += off.kills
-        on_alive += on.survivors
-        on_kills += on.kills
-    _check(on_alive > off_alive + 8,
-            "a talking squad loses fewer soldiers (%d vs %d alive)"
-            % [on_alive, off_alive])
-    _check(on_kills > off_kills,
-            "a talking squad kills more zombies (%d vs %d)"
-            % [on_kills, off_kills])
-
-
-func _test_radio_pickup() -> void:
-    # 무전병이 쓰러지면 잠시 무전이 끊겼다가 다른 병사가 무전기를 줍는다.
+func _duel_crowd(zombies: int, distance: float) -> CrowdSystem:
     var crowd := CrowdSystem.new()
-    crowd.set_formation(0, 0.0, Balance.SQUAD_SPACING, false)
-    crowd.add_units(Balance.KIND_INFANTRY, 0, Vector3.ZERO, 8)
+    crowd.set_formation(0, Balance.SOLDIER_SPEED, Balance.SQUAD_SPACING, false)
+    crowd.add_units(Balance.KIND_INFANTRY, 0, Vector3.ZERO, 16)
+    crowd.set_formation(100, 0.0, Balance.CROWD_SPACING, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3(distance, 0, 0), zombies)
+    return crowd
+
+
+func _step(crowd: CrowdSystem) -> void:
+    crowd.update(Balance.SIM_STEP)
     crowd.update_combat(Balance.SIM_STEP, true)
-    _check(crowd.get_group_has_radio(0), "a new squad gets a radio")
-    var removed := 0
-    while crowd.get_group_has_radio(0) and removed < 7:
-        crowd.remove_units(0, 1)
-        removed += 1
-        crowd.update_combat(Balance.SIM_STEP, true)
-    _check(not crowd.get_group_has_radio(0),
-            "the radio goes silent when its carrier is gone")
-    var silent := 0.0
-    while not crowd.get_group_has_radio(0) and silent < 10.0:
-        crowd.update_combat(Balance.SIM_STEP, true)
-        silent += Balance.SIM_STEP
-    _check(silent > 3.5 and silent < 4.5,
-            "another soldier picks the radio up after ~4 s (%.1f s)"
-            % silent)
 
 
-func _test_command() -> void:
-    # 빽빽한 분대는 지휘 AI가 멈춰 횡대로 벌려 세우면 덜 잃는다.
+func _test_reaction_time() -> void:
+    # 처음 본 좀비는 반응시간(0.2초 이상)이 지나야 쏜다.
+    var crowd := _duel_crowd(1, 10.0)
+    _step(crowd)
+    _check(crowd.get_combat_shots(0) == 0,
+            "soldiers do not fire before their reaction time")
+    var shots := 0
+    for step in 10:
+        _step(crowd)
+        shots += crowd.get_combat_shots(0)
+    _check(shots > 0, "soldiers fire once they have reacted")
+
+
+func _test_contact_report() -> void:
+    # 병사가 본 좀비는 무전 지연 뒤에야 분대가 안다. 무전을 끄면 모른다.
+    for radio in [true, false]:
+        var crowd := _duel_crowd(4, 14.0)
+        crowd.set_radio_enabled(radio)
+        _step(crowd)
+        _check(crowd.get_group_contacts(0) == 0,
+                "a report is not shared at once")
+        for step in 12:
+            _step(crowd)
+        if radio:
+            _check(crowd.get_group_contacts(0) > 0,
+                    "the squad learns contacts by radio")
+        else:
+            _check(crowd.get_group_contacts(0) == 0,
+                    "without radio the squad knows nothing")
+
+
+func _test_squad_engages() -> void:
+    # 전진하던 분대는 보고받은 좀비가 가까워지면 멈춰 견제한다.
+    var crowd := _duel_crowd(32, 40.0)
+    crowd.set_group_target(0, Vector3(40, 0, 0))
+    var tactics := {}
+    for step in 200:
+        _step(crowd)
+        tactics[crowd.get_group_tactic(0)] = true
+    _check(tactics.has(CrowdSystem.SQUAD_FIX),
+            "a squad that meets a horde fixes it with fire")
+
+
+func _test_tactics() -> void:
+    # 분대 작전이 있으면 같은 병력이 덜 잃는다.
     var off_alive := 0
     var on_alive := 0
     for seed_value in range(1, 9):
@@ -151,34 +165,23 @@ func _test_command() -> void:
         on_alive += DUEL.run(16, 2, Balance.SQUAD_SPACING, true,
                 seed_value, false, true).survivors
     _check(on_alive > off_alive,
-            "a commanded squad loses fewer soldiers (%d vs %d alive)"
+            "squad tactics save soldiers (%d vs %d alive)"
             % [on_alive, off_alive])
 
 
-func _test_blind_command() -> void:
-    # 지휘 AI는 무전망으로 올라온 보고만 본다. 통신이 끊기면 임무를 바꾸지 못한다.
-    for network in [true, false]:
-        var crowd := CrowdSystem.new()
-        crowd.set_network_enabled(network)
-        crowd.set_formation(0, Balance.SOLDIER_SPEED,
-                Balance.SQUAD_SPACING, false)
-        crowd.add_units(Balance.KIND_INFANTRY, 0, Vector3.ZERO, 16)
-        crowd.set_formation(100, 0.0, Balance.CROWD_SPACING, true)
-        crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3(30, 0, 0), 32)
-        crowd.set_group_target(0, Vector3(30, 0, 0))
-        var changed := false
-        for step in 100:
-            crowd.update(Balance.SIM_STEP)
-            crowd.update_combat(Balance.SIM_STEP, true)
-            if step == 0:
-                _check(crowd.get_group_order_reach(0) == 1.0,
-                        "a briefing reaches the whole squad at once")
-            if crowd.get_group_mission(0) != CrowdSystem.MISSION_ADVANCE:
-                changed = true
-        if network:
-            _check(changed, "the commander halts a squad facing a horde")
-        else:
-            _check(not changed, "a commander without reports cannot act")
+func _test_secure_order() -> void:
+    # 확보 명령: 진출 → 장악 → 소탕 → 확보.
+    var crowd := _duel_crowd(6, 30.0)
+    crowd.set_group_order(0, Vector3(30, 0, 0), 30.0)
+    var phases := {}
+    for step in 900:
+        _step(crowd)
+        phases[crowd.get_group_phase(0)] = true
+    _check(phases.has(CrowdSystem.PHASE_TAKE), "a secure order takes the area")
+    _check(phases.has(CrowdSystem.PHASE_CLEAR),
+            "a quiet area is swept")
+    _check(crowd.get_group_phase(0) == CrowdSystem.PHASE_HOLD,
+            "a swept area is held")
 
 
 func _test_repair_needs_control() -> void:

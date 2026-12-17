@@ -21,6 +21,8 @@ public:
     void addUnits(int kind, int group, const godot::Vector3& center, int count);
     int removeUnits(int group, int count);
     void setGroupTarget(int group, const godot::Vector3& target);
+    // 지역 확보 명령: 분대가 target 주변 radius 안의 좀비를 찾아 정리하고 지킨다.
+    void setGroupOrder(int group, const godot::Vector3& target, float radius);
     godot::Vector3 getGroupCenter(int group) const;
     int getGroupSize(int group) const;
     bool isGroupMoving(int group) const;
@@ -36,14 +38,11 @@ public:
     int getCombatDeaths(int group) const;
     int getCombatShots(int group) const;
     int getGroupPanic(int group) const;
-    float getGroupLinks(int group) const;
-    int getGroupNetworks(int group) const;
-    bool getGroupHasRadio(int group) const;
-    float getGroupKnowledge(int group) const;
-    void setNetworkEnabled(bool enabled);
-    void setCommandEnabled(bool enabled);
-    int getGroupMission(int group) const;
-    float getGroupOrderReach(int group) const;
+    int getGroupContacts(int group) const;
+    int getGroupTactic(int group) const;
+    int getGroupPhase(int group) const;
+    void setRadioEnabled(bool enabled);
+    void setTacticsEnabled(bool enabled);
 
     void updateRender(godot::Camera3D* camera, float viewportHeight);
     godot::PackedFloat32Array getBuffer(int kind, int lod) const;

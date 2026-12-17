@@ -83,11 +83,9 @@ func _apply_combat(
         if fired > 0:
             squad.fatigue = minf(
                     1.0, squad.fatigue + Balance.FATIGUE_GAIN * delta)
-        squad.links = crowd.get_group_links(squad.id)
-        squad.networks = crowd.get_group_networks(squad.id)
-        squad.has_radio = crowd.get_group_has_radio(squad.id)
-        squad.mission = crowd.get_group_mission(squad.id)
-        squad.order_reach = crowd.get_group_order_reach(squad.id)
+        squad.tactic = crowd.get_group_tactic(squad.id)
+        squad.phase = crowd.get_group_phase(squad.id)
+        squad.contacts = crowd.get_group_contacts(squad.id)
         squad.panicking = crowd.get_group_panic(squad.id)
         var fallen := crowd.get_combat_deaths(squad.id)
         if fallen > 0:
