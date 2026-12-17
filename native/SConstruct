@@ -12,6 +12,7 @@ if env.get("is_msvc", False):
 
 library = env.SharedLibrary(
     "../bin/libzunion{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
-    source=Glob("src/*.cpp"),
+    # 게임 AI(병사와 좀비의 판단, 주변 파악)는 src/ai에 둔다.
+    source=Glob("src/*.cpp") + Glob("src/ai/*.cpp"),
 )
 Default(library)

@@ -1,4 +1,5 @@
 #include "crowd_mover.hpp"
+#include "ai/combat_tuning.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -22,14 +23,17 @@ void CrowdMover::addUnits(CrowdData& crowd, GroupData& groups, int kind, int gro
         crowd.x.push_back(centerX);
         crowd.z.push_back(centerZ);
         // 흩어진 무리는 방향도 제각각이고, 대열은 도시 쪽(+X)을 본다.
-        const float heading = groups.scatter[group] != 0
-            ? hashUnit(group, static_cast<int>(first) + i) * 6.2831853f
-            : 1.5707963f;
+        float heading = 1.5707963f;
+        if (groups.scatter[group] != 0)
+        {
+            heading = hashUnit(group, static_cast<int>(first) + i) * 6.2831853f;
+        }
         crowd.heading.push_back(heading);
         crowd.offsetX.push_back(0.0f);
         crowd.offsetZ.push_back(0.0f);
         crowd.kind.push_back(static_cast<std::uint8_t>(kind));
         crowd.group.push_back(group);
+        pushCombatState(crowd, kind);
     }
 
     arrange(crowd, groups, group);
@@ -81,23 +85,63 @@ void CrowdMover::setFormation(GroupData& groups, int group, float speed, float s
     ensureGroup(groups, group);
     groups.speed[group] = speed;
     groups.spacing[group] = spacing;
-    groups.scatter[group] = scatter ? 1 : 0;
+    groups.scatter[group] = static_cast<std::uint8_t>(scatter);
+}
+
+void CrowdMover::setSkill(GroupData& groups, int group, float skill)
+{
+    if (group < 0)
+    {
+        return;
+    }
+    ensureGroup(groups, group);
+    groups.skill[group] = skill;
+}
+
+void CrowdMover::regroup(CrowdData& crowd, const GroupData& groups, int group)
+{
+    if (group >= 0 && group < static_cast<int>(groups.targetX.size()))
+    {
+        arrange(crowd, groups, group);
+    }
+}
+
+void CrowdMover::removeDead(CrowdData& crowd)
+{
+    for (std::size_t i = crowd.x.size(); i > 0; --i)
+    {
+        const bool fights = crowd.kind[i - 1] <= UNIT_KIND_ZOMBIE;
+        if (fights && crowd.hp[i - 1] <= 0.0f)
+        {
+            eraseAt(crowd, i - 1);
+        }
+    }
 }
 
 void CrowdMover::update(CrowdData& crowd, const GroupData& groups, float delta)
 {
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
+        // 추격이나 도주 중인 유닛은 대열 자리 대신 자기 목표점으로 간다.
         const int group = crowd.group[i];
-        const float dx = groups.targetX[group] + crowd.offsetX[i] - crowd.x[i];
-        const float dz = groups.targetZ[group] + crowd.offsetZ[i] - crowd.z[i];
+        float goalX = groups.targetX[group] + crowd.offsetX[i];
+        float goalZ = groups.targetZ[group] + crowd.offsetZ[i];
+        float speed = groups.speed[group];
+        if (crowd.moveSpeed[i] > 0.0f)
+        {
+            goalX = crowd.moveX[i];
+            goalZ = crowd.moveZ[i];
+            speed = crowd.moveSpeed[i];
+        }
+        const float dx = goalX - crowd.x[i];
+        const float dz = goalZ - crowd.z[i];
         const float distance = std::sqrt(dx * dx + dz * dz);
-        if (distance < 0.05f || groups.speed[group] <= 0.0f)
+        if (distance < 0.05f || speed <= 0.0f)
         {
             continue;
         }
 
-        const float step = std::min(distance, groups.speed[group] * delta);
+        const float step = std::min(distance, speed * delta);
         crowd.x[i] += dx / distance * step;
         crowd.z[i] += dz / distance * step;
         crowd.heading[i] = std::atan2(dx, dz);
@@ -168,6 +212,7 @@ void CrowdMover::ensureGroup(GroupData& groups, int group)
     groups.speed.resize(needed, 0.0f);
     groups.spacing.resize(needed, 1.5f);
     groups.scatter.resize(needed, 0);
+    groups.skill.resize(needed, 1.0f);
 }
 
 void CrowdMover::arrange(CrowdData& crowd, const GroupData& groups, int group)
@@ -206,23 +251,46 @@ void CrowdMover::arrange(CrowdData& crowd, const GroupData& groups, int group)
 
 void CrowdMover::eraseAt(CrowdData& crowd, std::size_t index)
 {
-    // 순서는 의미가 없으므로 마지막 유닛을 빈자리로 옮긴다.
-    const std::size_t last = crowd.x.size() - 1;
-    crowd.x[index] = crowd.x[last];
-    crowd.z[index] = crowd.z[last];
-    crowd.heading[index] = crowd.heading[last];
-    crowd.offsetX[index] = crowd.offsetX[last];
-    crowd.offsetZ[index] = crowd.offsetZ[last];
-    crowd.kind[index] = crowd.kind[last];
-    crowd.group[index] = crowd.group[last];
+    moveLastTo(crowd.x, index);
+    moveLastTo(crowd.z, index);
+    moveLastTo(crowd.heading, index);
+    moveLastTo(crowd.offsetX, index);
+    moveLastTo(crowd.offsetZ, index);
+    moveLastTo(crowd.kind, index);
+    moveLastTo(crowd.group, index);
+    moveLastTo(crowd.moveX, index);
+    moveLastTo(crowd.moveZ, index);
+    moveLastTo(crowd.moveSpeed, index);
+    moveLastTo(crowd.hp, index);
+    moveLastTo(crowd.cooldown, index);
+    moveLastTo(crowd.reload, index);
+    moveLastTo(crowd.rounds, index);
+    moveLastTo(crowd.stress, index);
+    moveLastTo(crowd.stagger, index);
+    moveLastTo(crowd.panic, index);
+    moveLastTo(crowd.aggro, index);
+}
 
-    crowd.x.pop_back();
-    crowd.z.pop_back();
-    crowd.heading.pop_back();
-    crowd.offsetX.pop_back();
-    crowd.offsetZ.pop_back();
-    crowd.kind.pop_back();
-    crowd.group.pop_back();
+void CrowdMover::pushCombatState(CrowdData& crowd, int kind)
+{
+    crowd.moveX.push_back(0.0f);
+    crowd.moveZ.push_back(0.0f);
+    crowd.moveSpeed.push_back(0.0f);
+    if (kind == UNIT_KIND_ZOMBIE)
+    {
+        crowd.hp.push_back(ZOMBIE_HP);
+    }
+    else
+    {
+        crowd.hp.push_back(SOLDIER_HP);
+    }
+    crowd.cooldown.push_back(0.0f);
+    crowd.reload.push_back(0.0f);
+    crowd.rounds.push_back(MAGAZINE_SIZE);
+    crowd.stress.push_back(0.0f);
+    crowd.stagger.push_back(0.0f);
+    crowd.panic.push_back(0);
+    crowd.aggro.push_back(0);
 }
 
 float CrowdMover::hashUnit(int a, int b) const

@@ -31,6 +31,7 @@ func _ready() -> void:
     zones = Scenario.create_zones()
     squads = Scenario.create_squads()
     crowd = CrowdSystem.new()
+    crowd.set_combat_seed(20261216)
     crowd.configure_lods(
             PackedFloat32Array(Balance.LOD_MIN_PIXELS),
             PackedInt32Array(Balance.LOD_CAPACITIES))
@@ -107,7 +108,10 @@ func _unhandled_input(event: InputEvent) -> void:
         return
     match key.physical_keycode:
         KEY_SPACE:
-            _set_speed(1.0 if speed == 0.0 else 0.0)
+            if speed == 0.0:
+                _set_speed(1.0)
+            else:
+                _set_speed(0.0)
         KEY_1:
             _set_speed(1.0)
         KEY_2:
@@ -134,7 +138,10 @@ func _select_at(point: Vector3) -> void:
 
 
 func _select_squad(squad_id: int) -> void:
-    selected = -1 if selected == squad_id else squad_id
+    if selected == squad_id:
+        selected = -1
+    else:
+        selected = squad_id
 
 
 func _order_move(point: Vector3) -> void:

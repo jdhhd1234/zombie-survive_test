@@ -10,6 +10,8 @@ var infected: int = 0
 var fatigue: float = 0.0
 var zone_id: int = -1
 var moving: bool = false
+var cohesion: float = 0.0  # 병사 한 명 곁에 있는 동료 수의 평균
+var panicking: int = 0
 
 
 func _init(

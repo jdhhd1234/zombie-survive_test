@@ -7,7 +7,11 @@ int LodSelector::findWantedLod(const std::array<LodRule, LOD_COUNT>& rules, floa
     for (int lod = 0; lod < LOD_COUNT - 1; ++lod)
     {
         // 경계에서 LOD가 떨리지 않도록 올라갈 때와 내려갈 때의 기준을 다르게 둔다.
-        const float hysteresis = previousLod <= lod ? 0.85f : 1.15f;
+        float hysteresis = 1.15f;
+        if (previousLod <= lod)
+        {
+            hysteresis = 0.85f;
+        }
         if (pixels >= rules[lod].minPixels * hysteresis)
         {
             return lod;

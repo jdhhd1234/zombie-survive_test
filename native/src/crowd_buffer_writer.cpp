@@ -81,7 +81,10 @@ void CrowdBufferWriter::reserve(int kind, int lod, int count)
     {
         return;
     }
-    capacity = capacity == 0 ? 64 : capacity;
+    if (capacity == 0)
+    {
+        capacity = 64;
+    }
     while (capacity < count)
     {
         capacity *= 2;

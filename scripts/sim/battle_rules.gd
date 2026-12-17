@@ -1,6 +1,6 @@
 class_name BattleRules
 extends RefCounted
-## 일정 간격으로 실행되는 규칙: 분대 위치 판정, 전투, 구조, 시설 복구.
+## 일정 간격으로 실행되는 규칙: 분대 위치 판정, 전투 결과 반영, 구조, 시설 복구.
 
 
 func step(
@@ -11,12 +11,19 @@ func step(
         delta: float,
 ) -> void:
     _locate_squads(zones, squads, crowd)
+    _set_skills(state, squads, crowd)
+    crowd.update_combat(delta, state.ammo > 0.0)
+    _apply_combat(state, zones, squads, crowd, delta)
+
     for zone in zones:
+        if zone.zombies == 0 and not zone.controlled:
+            _secure(state, zone, crowd)
         var present := _squads_in(zone, squads)
         if present.is_empty():
             continue
         if zone.zombies > 0:
-            _fight(state, zone, present, crowd, delta)
+            # 구역에 들어와 자리 잡은 분대는 숨을 수 없다. 남은 좀비가 모두 몰려온다.
+            crowd.alert_group(Balance.ZOMBIE_GROUP_BASE + zone.id)
         else:
             _repair(state, zone, present, delta)
             _scavenge(state, zone, present, delta)
@@ -49,68 +56,55 @@ func _squads_in(zone: Zone, squads: Array[Squad]) -> Array[Squad]:
     return present
 
 
-func _fight(
+## 분대 전체에 걸리는 조건(병과, 피로, 사기)을 사격 실력으로 넘긴다.
+## 병사 개인의 판단과 결속 효과는 C++ 전투에서 계산한다.
+func _set_skills(
+        state: GameState, squads: Array[Squad], crowd: CrowdSystem
+) -> void:
+    var morale := 0.5 + state.morale / 200.0
+    for squad in squads:
+        var skill := (1.0 - 0.5 * squad.fatigue) * morale
+        if squad.kind == Balance.KIND_ENGINEER:
+            skill *= Balance.ENGINEER_SKILL
+        crowd.set_group_skill(squad.id, skill)
+
+
+func _apply_combat(
         state: GameState,
-        zone: Zone,
-        present: Array[Squad],
+        zones: Array[Zone],
+        squads: Array[Squad],
         crowd: CrowdSystem,
         delta: float,
 ) -> void:
-    var fire := 0.0
-    for squad in present:
-        var weight := 1.0
-        if squad.kind == Balance.KIND_ENGINEER:
-            weight = Balance.ENGINEER_FIRE
-        fire += squad.soldiers * weight * (1.0 - 0.5 * squad.fatigue)
-        squad.fatigue = minf(1.0, squad.fatigue + Balance.FATIGUE_GAIN * delta)
-    fire *= 0.5 + state.morale / 200.0
+    var shots := 0
+    for squad in squads:
+        var fired := crowd.get_combat_shots(squad.id)
+        shots += fired
+        if fired > 0:
+            squad.fatigue = minf(
+                    1.0, squad.fatigue + Balance.FATIGUE_GAIN * delta)
+        squad.cohesion = crowd.get_group_cohesion(squad.id)
+        squad.panicking = crowd.get_group_panic(squad.id)
+        var fallen := crowd.get_combat_deaths(squad.id)
+        if fallen > 0:
+            _take_losses(state, squad, fallen)
+    state.ammo = maxf(0.0, state.ammo - shots * Balance.AMMO_PER_SHOT)
 
-    var kills := fire * Balance.KILL_RATE * delta
-    if state.ammo <= 0.0:
-        kills *= Balance.MELEE_FACTOR
-    else:
-        state.ammo = maxf(0.0, state.ammo - kills * Balance.AMMO_PER_KILL)
-
-    # 좀비가 많을수록, 화력이 약할수록 피해가 커진다.
-    var pressure := zone.zombies / (zone.zombies + fire * 2.0)
-    zone.loss_progress += zone.zombies * Balance.LOSS_RATE * pressure * delta
-    zone.kill_progress += kills
-
-    var killed := mini(int(zone.kill_progress), zone.zombies)
-    zone.kill_progress -= killed
-    zone.zombies -= killed
-    crowd.remove_units(Balance.ZOMBIE_GROUP_BASE + zone.id, killed)
-
-    var losses := int(zone.loss_progress)
-    zone.loss_progress -= losses
-    for i in losses:
-        _take_loss(state, present, crowd)
-
-    if zone.zombies == 0:
-        _secure(state, zone, crowd)
+    for zone in zones:
+        var killed := crowd.get_combat_deaths(
+                Balance.ZOMBIE_GROUP_BASE + zone.id)
+        zone.zombies = maxi(0, zone.zombies - killed)
 
 
-func _take_loss(
-        state: GameState, present: Array[Squad], crowd: CrowdSystem
-) -> void:
-    var target: Squad = null
-    for squad in present:
-        if target == null or squad.soldiers > target.soldiers:
-            target = squad
-    if target == null or target.soldiers == 0:
-        return
-    target.soldiers -= 1
-    crowd.remove_units(target.id, 1)
-    if state.rng.randf() < Balance.BITE_CHANCE:
-        target.infected += 1
-    else:
-        state.losses_today += 1
+func _take_losses(state: GameState, squad: Squad, count: int) -> void:
+    squad.soldiers = maxi(0, squad.soldiers - count)
+    var bitten := state.roll(count, Balance.BITE_CHANCE)
+    squad.infected += bitten
+    state.losses_today += count - bitten
 
 
 func _secure(state: GameState, zone: Zone, crowd: CrowdSystem) -> void:
     zone.controlled = true
-    zone.kill_progress = 0.0
-    zone.loss_progress = 0.0
     if zone.id == Scenario.BASE_ZONE:
         state.notify("기지 안의 감염자를 모두 제압했다.")
         return

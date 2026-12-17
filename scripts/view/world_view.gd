@@ -27,7 +27,9 @@ func build(zones: Array[Zone], library: AssetLibrary) -> void:
 
 func refresh(zones: Array[Zone]) -> void:
     for zone in zones:
-        var color := CONTROLLED if zone.controlled else INFESTED
+        var color := INFESTED
+        if zone.controlled:
+            color = CONTROLLED
         if zone.id == Scenario.BASE_ZONE and zone.controlled:
             color = BASE
         _overlays[zone.id].albedo_color = color
@@ -133,7 +135,9 @@ func _plan_base_walls() -> void:
 func _plan_road_props() -> void:
     for i in 12:
         var x := 80.0 + i * 33.0
-        var side := 3.0 if i % 2 == 0 else -3.0
+        var side := -3.0
+        if i % 2 == 0:
+            side = 3.0
         _place("props/wrecked_car", Vector3(x, 0, side),
                 90.0 + 15.0 * (i % 5) - 30.0)
 

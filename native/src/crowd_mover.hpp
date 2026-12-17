@@ -10,6 +10,10 @@ public:
     int removeUnits(CrowdData& crowd, GroupData& groups, int group, int count);
     void setTarget(GroupData& groups, int group, float x, float z);
     void setFormation(GroupData& groups, int group, float speed, float spacing, bool scatter);
+    void setSkill(GroupData& groups, int group, float skill);
+    void regroup(CrowdData& crowd, const GroupData& groups, int group);
+    // 전투에서 hp가 0 이하가 된 병사와 좀비를 지운다. 남은 동료는 빈자리를 그대로 둔다.
+    void removeDead(CrowdData& crowd);
     void update(CrowdData& crowd, const GroupData& groups, float delta);
 
     int countGroup(const CrowdData& crowd, int group) const;
@@ -20,5 +24,14 @@ private:
     void ensureGroup(GroupData& groups, int group);
     void arrange(CrowdData& crowd, const GroupData& groups, int group);
     void eraseAt(CrowdData& crowd, std::size_t index);
+    void pushCombatState(CrowdData& crowd, int kind);
+
+    // 순서는 의미가 없으므로 마지막 값을 빈자리로 옮긴다.
+    template <typename T>
+    void moveLastTo(std::vector<T>& values, std::size_t index)
+    {
+        values[index] = values.back();
+        values.pop_back();
+    }
     float hashUnit(int a, int b) const;
 };

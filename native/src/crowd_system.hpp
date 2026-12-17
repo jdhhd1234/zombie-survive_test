@@ -3,13 +3,14 @@
 #include "crowd_buffer_writer.hpp"
 #include "crowd_culler.hpp"
 #include "crowd_mover.hpp"
+#include "ai/squad_combat.hpp"
 #include "unit_lod.hpp"
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 
-// 모든 개별 유닛(병사, 좀비, 민간인)의 이동과 화면 표시를 GDScript에 연결한다.
-// 계산은 CrowdMover, CrowdCuller, LodSelector, CrowdBufferWriter가 맡는다.
+// 모든 개별 유닛(병사, 좀비, 민간인)의 이동, 전투, 화면 표시를 GDScript에 연결한다.
+// 계산은 CrowdMover, SquadCombat, CrowdCuller, LodSelector, CrowdBufferWriter가 맡는다.
 class CrowdSystem : public godot::RefCounted
 {
     GDCLASS(CrowdSystem, godot::RefCounted)
@@ -26,6 +27,17 @@ public:
     int getUnitCount() const;
 
     void update(float delta);
+
+    // 전투 한 단계를 진행하고 죽은 유닛을 지운다. 결과는 get_combat_*로 읽는다.
+    void updateCombat(float delta, bool hasAmmo);
+    void setGroupSkill(int group, float skill);
+    void alertGroup(int group);
+    void setCombatSeed(int seed);
+    int getCombatDeaths(int group) const;
+    int getCombatShots(int group) const;
+    float getGroupCohesion(int group) const;
+    int getGroupPanic(int group) const;
+
     void updateRender(godot::Camera3D* camera, float viewportHeight);
     godot::PackedFloat32Array getBuffer(int kind, int lod) const;
     int getVisibleCount(int kind, int lod) const;
@@ -40,6 +52,7 @@ private:
     CrowdData crowd;
     GroupData groups;
     CrowdMover mover;
+    SquadCombat combat;
     CrowdCuller culler;
     LodSelector selector;
     CrowdBufferWriter writer;

@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --headless --path . --script res://tests/test_rules.gd
 
 const MAIN := preload("res://scripts/main.gd")
+const DUEL := preload("res://tests/cohesion_duel.gd")
 
 var _failures: int = 0
 
@@ -10,11 +11,16 @@ var _failures: int = 0
 func _initialize() -> void:
     _test_spawn()
     _test_zone_recapture()
+    _test_cohesion()
     _test_repair_needs_control()
     _test_daily_food()
     _test_outcomes()
-    print("FAILED: %d" % _failures if _failures > 0 else "ALL PASSED")
-    quit(1 if _failures > 0 else 0)
+    if _failures > 0:
+        print("FAILED: %d" % _failures)
+        quit(1)
+    else:
+        print("ALL PASSED")
+        quit(0)
 
 
 func _check(condition: bool, text: String) -> void:
@@ -67,7 +73,8 @@ func _test_zone_recapture() -> void:
     var world := _world()
     var zone: Zone = world.zones[1]
     for squad_id in [0, 1, 2]:
-        world.crowd.set_group_target(squad_id, zone.center())
+        world.crowd.set_group_target(squad_id,
+                zone.center() + Vector3(0.0, 0.0, (squad_id - 1) * 14.0))
     _run(world, 200.0)
 
     var state: GameState = world.state
@@ -76,20 +83,55 @@ func _test_zone_recapture() -> void:
             "killed zombies are removed from the crowd")
     _check(state.civilians > 0, "survivors are rescued")
     _check(state.ammo < Balance.START_AMMO, "fighting uses ammo")
-    _check(world.squads[0].soldiers < Scenario.SQUAD_SIZE
-            or world.squads[1].soldiers < Scenario.SQUAD_SIZE,
-            "fighting costs soldiers")
+
+    # 혼자 큰 무리에 뛰어든 분대는 피해를 입는다.
+    world = _world()
+    world.crowd.set_group_target(0, world.zones[1].center())
+    _run(world, 120.0)
+    _check(world.squads[0].soldiers < Scenario.SQUAD_SIZE,
+            "a lone squad charging a big horde takes losses")
+    _check(world.crowd.get_group_size(0) == world.squads[0].soldiers,
+            "squad size matches the crowd after combat deaths")
+
+
+func _test_cohesion() -> void:
+    # 같은 병사 수, 같은 좀비 수라도 뭉쳐 싸우면 훨씬 강해야 한다.
+    var lone_alive := 0
+    var lone_kills := 0
+    var group_alive := 0
+    var group_kills := 0
+    for seed_value in range(1, 5):
+        var lone := DUEL.run(16, 3, true, seed_value)
+        var group := DUEL.run(16, 3, false, seed_value)
+        lone_alive += lone.survivors
+        lone_kills += lone.kills
+        group_alive += group.survivors
+        group_kills += group.kills
+    _check(group_kills >= lone_kills * 2,
+            "a packed squad kills at least twice as many zombies (%d vs %d)"
+            % [group_kills, lone_kills])
+    _check(group_alive > lone_alive + 10,
+            "a packed squad loses fewer soldiers (%d vs %d alive)"
+            % [group_alive, lone_alive])
 
 
 func _test_repair_needs_control() -> void:
     var world := _world()
     var plant: Zone = world.zones[5]
     world.crowd.set_group_target(8, plant.center())
-    _run(world, 40.0)
-    _check(plant.repair == 0.0, "engineers cannot repair an infested zone")
+    var repaired_while_infested := false
+    for i in 400:
+        _run(world, Balance.SIM_STEP)
+        if plant.zombies > 0 and plant.repair > 0.0:
+            repaired_while_infested = true
+    _check(not repaired_while_infested,
+            "engineers cannot repair an infested zone")
 
-    plant.zombies = 0
-    world.crowd.remove_units(Balance.ZOMBIE_GROUP_BASE + 5, 9999)
+    # 기지에서 발전소로 가는 직선 경로가 남부 주택가를 지나므로 함께 비운다.
+    for zone_id in [4, 5]:
+        world.zones[zone_id].zombies = 0
+        world.crowd.remove_units(Balance.ZOMBIE_GROUP_BASE + zone_id, 9999)
+    world.crowd.set_group_target(9, plant.center())
     _run(world, 60.0)
     _check(plant.repair > 0.0, "engineers repair a cleared zone")
 

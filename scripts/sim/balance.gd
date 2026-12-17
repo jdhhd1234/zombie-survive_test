@@ -27,14 +27,12 @@ const START_MEDS: float = 120.0
 const START_MORALE: float = 70.0
 const START_SECURITY: float = 60.0
 
-# 전투 (초당)
-const KILL_RATE: float = 0.12
-const ENGINEER_FIRE: float = 0.4
-const MELEE_FACTOR: float = 0.15
-const AMMO_PER_KILL: float = 4.0
-const LOSS_RATE: float = 0.01
-const BITE_CHANCE: float = 0.3
-const FATIGUE_GAIN: float = 0.01
+# 전투. 병사 한 명 한 명의 판단과 결속 수치는 native/src/ai/combat_tuning.hpp에 있다.
+# 사격 실력 = 병과 배율 x 피로 x 사기
+const ENGINEER_SKILL: float = 0.5
+const AMMO_PER_SHOT: float = 0.3  # 처치 1마리에 탄약 약 4
+const BITE_CHANCE: float = 0.3  # 좀비에게 쓰러진 병사가 죽지 않고 감염될 확률
+const FATIGUE_GAIN: float = 0.01  # 사격 중인 분대의 초당 피로
 const FATIGUE_RECOVERY: float = 0.02
 
 # 수색: 통제 구역에 있는 보병 1명이 초당 찾는 물자량

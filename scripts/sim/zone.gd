@@ -13,8 +13,6 @@ var supplies: Dictionary  # 보병이 수색해야 얻는 물자
 var controlled: bool = false
 var repair: float = 0.0
 var restored: bool = false
-var kill_progress: float = 0.0
-var loss_progress: float = 0.0
 
 
 func _init(

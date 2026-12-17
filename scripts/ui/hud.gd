@@ -82,12 +82,17 @@ func _status_text(state: GameState, squads: Array[Squad]) -> String:
 
 
 func _squad_text(squad: Squad, _hovered: Zone) -> String:
-    var where := "이동 중" if squad.moving else "대기"
+    var where := "대기"
+    if squad.moving:
+        where = "이동 중"
     if squad.soldiers == 0:
         where = "전멸"
-    return "%s (%s) %d명  %s  피로 %d%%" % [
+    var text := "%s (%s) %d명  %s  피로 %d%%  결속 %.1f" % [
         squad.display_name, squad.kind_name(), squad.soldiers, where,
-        int(squad.fatigue * 100.0)]
+        int(squad.fatigue * 100.0), squad.cohesion]
+    if squad.panicking > 0:
+        text += "  공황 %d" % squad.panicking
+    return text
 
 
 func _info_text(squads: Array[Squad], selected: int, hovered: Zone) -> String:
@@ -97,12 +102,17 @@ func _info_text(squads: Array[Squad], selected: int, hovered: Zone) -> String:
         lines.append("선택: %s %s분대" % [squad.display_name, squad.kind_name()])
         lines.append("병력 %d명, 치료 중 %d명, 피로 %d%%" % [
             squad.soldiers, squad.infected, int(squad.fatigue * 100.0)])
+        lines.append("결속 %.1f명 (병사 곁의 동료 평균), 공황 %d명" % [
+            squad.cohesion, squad.panicking])
+        lines.append("뭉쳐 있을수록 명중, 표적 분담, 엄호 재장전이 좋아진다.")
         if squad.kind == Balance.KIND_ENGINEER:
             lines.append("탈환한 구역의 시설을 복구할 수 있다.")
         lines.append("")
     if hovered != null:
         lines.append(hovered.display_name)
-        var status := "통제 중" if hovered.controlled else "감염 구역"
+        var status := "감염 구역"
+        if hovered.controlled:
+            status = "통제 중"
         lines.append("상태: %s" % status)
         lines.append("좀비 %d, 생존자 %d" % [
             hovered.zombies, hovered.civilians])
@@ -153,7 +163,7 @@ func _build_squad_list(squads: Array[Squad]) -> void:
         button.toggle_mode = true
         button.focus_mode = Control.FOCUS_NONE
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        button.custom_minimum_size = Vector2(330, 0)
+        button.custom_minimum_size = Vector2(420, 0)
         button.pressed.connect(squad_pressed.emit.bind(squad.id))
         column.add_child(button)
         _squad_buttons.append(button)
