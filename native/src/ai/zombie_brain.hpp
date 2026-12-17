@@ -1,6 +1,7 @@
 #pragma once
 
 #include "combat_data.hpp"
+#include "crowd_data.hpp"
 
 // 좀비: 병사를 보거나 총소리를 들으면 쫓아가서 문다. 총에 맞으면 잠깐 느려진다.
 class ZombieBrain

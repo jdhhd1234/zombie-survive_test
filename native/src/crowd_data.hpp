@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ai/agent_data.hpp"
+
 #include <cstdint>
 #include <vector>
 
@@ -25,15 +27,9 @@ struct CrowdData
     std::vector<float> moveZ;
     std::vector<float> moveSpeed;
 
-    // 전투 상태. 민간인은 쓰지 않는다.
-    std::vector<float> hp;
-    std::vector<float> cooldown; // 다음 사격 또는 공격까지 남은 시간
-    std::vector<float> reload;   // 재장전이 끝나기까지 남은 시간
-    std::vector<int> rounds;     // 탄창에 남은 탄
-    std::vector<float> stress;   // 병사의 공포. 공황 기준을 넘으면 도망친다
-    std::vector<float> stagger;  // 좀비가 총에 맞고 비틀거리는 남은 시간
-    std::vector<std::uint8_t> panic;
-    std::vector<std::uint8_t> aggro; // 1이면 병사를 발견한 좀비
+    // 전투와 판단 상태(native/src/ai). 민간인은 쓰지 않는다.
+    AgentData agent;
+    std::uint32_t nextUid = 1;
 };
 
 // 무리 데이터. 무리 번호가 곧 인덱스다.

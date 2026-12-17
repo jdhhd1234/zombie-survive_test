@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ai/agent_store.hpp"
 #include "crowd_data.hpp"
 
 // 무리 단위로 유닛을 만들고, 없애고, 목표 지점까지 이동시킨다.
@@ -24,7 +25,6 @@ private:
     void ensureGroup(GroupData& groups, int group);
     void arrange(CrowdData& crowd, const GroupData& groups, int group);
     void eraseAt(CrowdData& crowd, std::size_t index);
-    void pushCombatState(CrowdData& crowd, int kind);
 
     // 순서는 의미가 없으므로 마지막 값을 빈자리로 옮긴다.
     template <typename T>
@@ -34,4 +34,6 @@ private:
         values.pop_back();
     }
     float hashUnit(int a, int b) const;
+
+    AgentStore agents;
 };

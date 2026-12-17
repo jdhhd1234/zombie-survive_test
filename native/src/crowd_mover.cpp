@@ -1,5 +1,4 @@
 #include "crowd_mover.hpp"
-#include "ai/combat_tuning.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +32,11 @@ void CrowdMover::addUnits(CrowdData& crowd, GroupData& groups, int kind, int gro
         crowd.offsetZ.push_back(0.0f);
         crowd.kind.push_back(static_cast<std::uint8_t>(kind));
         crowd.group.push_back(group);
-        pushCombatState(crowd, kind);
+        crowd.moveX.push_back(0.0f);
+        crowd.moveZ.push_back(0.0f);
+        crowd.moveSpeed.push_back(0.0f);
+        agents.push(crowd.agent, kind, crowd.nextUid);
+        ++crowd.nextUid;
     }
 
     arrange(crowd, groups, group);
@@ -111,7 +114,7 @@ void CrowdMover::removeDead(CrowdData& crowd)
     for (std::size_t i = crowd.x.size(); i > 0; --i)
     {
         const bool fights = crowd.kind[i - 1] <= UNIT_KIND_ZOMBIE;
-        if (fights && crowd.hp[i - 1] <= 0.0f)
+        if (fights && crowd.agent.hp[i - 1] <= 0.0f)
         {
             eraseAt(crowd, i - 1);
         }
@@ -261,36 +264,7 @@ void CrowdMover::eraseAt(CrowdData& crowd, std::size_t index)
     moveLastTo(crowd.moveX, index);
     moveLastTo(crowd.moveZ, index);
     moveLastTo(crowd.moveSpeed, index);
-    moveLastTo(crowd.hp, index);
-    moveLastTo(crowd.cooldown, index);
-    moveLastTo(crowd.reload, index);
-    moveLastTo(crowd.rounds, index);
-    moveLastTo(crowd.stress, index);
-    moveLastTo(crowd.stagger, index);
-    moveLastTo(crowd.panic, index);
-    moveLastTo(crowd.aggro, index);
-}
-
-void CrowdMover::pushCombatState(CrowdData& crowd, int kind)
-{
-    crowd.moveX.push_back(0.0f);
-    crowd.moveZ.push_back(0.0f);
-    crowd.moveSpeed.push_back(0.0f);
-    if (kind == UNIT_KIND_ZOMBIE)
-    {
-        crowd.hp.push_back(ZOMBIE_HP);
-    }
-    else
-    {
-        crowd.hp.push_back(SOLDIER_HP);
-    }
-    crowd.cooldown.push_back(0.0f);
-    crowd.reload.push_back(0.0f);
-    crowd.rounds.push_back(MAGAZINE_SIZE);
-    crowd.stress.push_back(0.0f);
-    crowd.stagger.push_back(0.0f);
-    crowd.panic.push_back(0);
-    crowd.aggro.push_back(0);
+    agents.moveLast(crowd.agent, index);
 }
 
 float CrowdMover::hashUnit(int a, int b) const

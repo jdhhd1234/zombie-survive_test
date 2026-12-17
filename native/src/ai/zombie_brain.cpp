@@ -12,21 +12,21 @@ void ZombieBrain::update(CrowdData& crowd, const CombatScratch& scratch, float d
         {
             continue;
         }
-        crowd.stagger[i] = std::max(0.0f, crowd.stagger[i] - delta);
-        crowd.cooldown[i] = std::max(0.0f, crowd.cooldown[i] - delta);
+        crowd.agent.stagger[i] = std::max(0.0f, crowd.agent.stagger[i] - delta);
+        crowd.agent.cooldown[i] = std::max(0.0f, crowd.agent.cooldown[i] - delta);
 
         const int target = scratch.threatTarget[i];
         if (target >= 0)
         {
-            crowd.aggro[i] = 1;
+            crowd.agent.aggro[i] = 1;
         }
-        if (crowd.aggro[i] == 0)
+        if (crowd.agent.aggro[i] == 0)
         {
             continue;
         }
 
         float speed = CHASE_SPEED;
-        if (crowd.stagger[i] > 0.0f)
+        if (crowd.agent.stagger[i] > 0.0f)
         {
             speed *= STAGGER_SLOW;
         }
@@ -51,7 +51,7 @@ void ZombieBrain::update(CrowdData& crowd, const CombatScratch& scratch, float d
 void ZombieBrain::chase(CrowdData& crowd, std::size_t zombie, int target, float speed)
 {
     // 같은 병사를 쫓는 좀비들이 한 점에 겹치지 않도록 둘레에 나눠 선다.
-    const float angle = static_cast<float>(zombie) * 2.3999632f;
+    const float angle = static_cast<float>(crowd.agent.uid[zombie] % 1024u) * 2.3999632f;
     crowd.moveX[zombie] = crowd.x[target] + std::cos(angle) * CROWD_RING;
     crowd.moveZ[zombie] = crowd.z[target] + std::sin(angle) * CROWD_RING;
     crowd.moveSpeed[zombie] = speed;
@@ -62,11 +62,11 @@ void ZombieBrain::bite(CrowdData& crowd, std::size_t zombie, int target)
     crowd.moveX[zombie] = crowd.x[zombie];
     crowd.moveZ[zombie] = crowd.z[zombie];
     crowd.heading[zombie] = std::atan2(crowd.x[target] - crowd.x[zombie], crowd.z[target] - crowd.z[zombie]);
-    if (crowd.cooldown[zombie] > 0.0f)
+    if (crowd.agent.cooldown[zombie] > 0.0f)
     {
         return;
     }
-    crowd.cooldown[zombie] = BITE_INTERVAL;
-    crowd.hp[target] -= BITE_DAMAGE;
-    crowd.stress[target] += STRESS_PER_BITE;
+    crowd.agent.cooldown[zombie] = BITE_INTERVAL;
+    crowd.agent.hp[target] -= BITE_DAMAGE;
+    crowd.agent.stress[target] += STRESS_PER_BITE;
 }

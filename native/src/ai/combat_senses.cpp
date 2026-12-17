@@ -1,33 +1,30 @@
 #include "combat_senses.hpp"
 #include "combat_tuning.hpp"
 
-#include <algorithm>
 #include <cmath>
 
 void CombatSenses::sense(const CrowdData& crowd, CombatScratch& scratch)
 {
     const std::size_t count = crowd.x.size();
-    scratch.allies.assign(count, 0);
-    scratch.coverAllies.assign(count, 0);
     scratch.threatTarget.assign(count, -1);
     scratch.threatDist.assign(count, 0.0f);
-    scratch.claimed.assign(count, 0.0f);
 
     markUnits(crowd, scratch);
     scratch.soldierGrid.build(crowd, scratch.isSoldier, GRID_CELL);
     scratch.zombieGrid.build(crowd, scratch.isZombie, GRID_CELL);
-    countAllies(crowd, scratch);
     findThreats(crowd, scratch);
 }
 
 void CombatSenses::markUnits(const CrowdData& crowd, CombatScratch& scratch)
 {
+    const AgentData& agent = crowd.agent;
     const std::size_t count = crowd.x.size();
     scratch.isSoldier.assign(count, 0);
     scratch.isZombie.assign(count, 0);
+    scratch.uidIndex.assign(crowd.nextUid, -1);
     for (std::size_t i = 0; i < count; ++i)
     {
-        if (crowd.hp[i] <= 0.0f)
+        if (agent.hp[i] <= 0.0f)
         {
             continue;
         }
@@ -39,48 +36,17 @@ void CombatSenses::markUnits(const CrowdData& crowd, CombatScratch& scratch)
         {
             scratch.isZombie[i] = 1;
         }
-    }
-}
-
-void CombatSenses::countAllies(const CrowdData& crowd, CombatScratch& scratch)
-{
-    const float radiusSq = COHESION_RADIUS * COHESION_RADIUS;
-    for (std::size_t i = 0; i < crowd.x.size(); ++i)
-    {
-        if (scratch.isSoldier[i] == 0)
+        else
         {
             continue;
         }
-
-        // 공황에 빠진 동료도 곁에 있다는 것만으로 힘이 되지만, 엄호는 해 주지 못한다.
-        int allies = 0;
-        int cover = 0;
-        scratch.soldierGrid.query(crowd.x[i], crowd.z[i], COHESION_RADIUS, scratch.nearby);
-        for (const int j : scratch.nearby)
-        {
-            if (j == static_cast<int>(i))
-            {
-                continue;
-            }
-            const float dx = crowd.x[j] - crowd.x[i];
-            const float dz = crowd.z[j] - crowd.z[i];
-            if (dx * dx + dz * dz > radiusSq)
-            {
-                continue;
-            }
-            ++allies;
-            if (crowd.panic[j] == 0 && crowd.reload[j] <= 0.0f && crowd.rounds[j] > TACTICAL_RELOAD_ROUNDS)
-            {
-                ++cover;
-            }
-        }
-        scratch.allies[i] = std::min(allies, COHESION_CAP);
-        scratch.coverAllies[i] = cover;
+        scratch.uidIndex[agent.uid[i]] = static_cast<int>(i);
     }
 }
 
 void CombatSenses::findThreats(const CrowdData& crowd, CombatScratch& scratch)
 {
+    const AgentData& agent = crowd.agent;
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
         if (scratch.isZombie[i] == 0)
@@ -90,7 +56,7 @@ void CombatSenses::findThreats(const CrowdData& crowd, CombatScratch& scratch)
 
         // 가까이 보이는 병사가 먼저다. 이미 병사를 본 좀비는 더 멀리까지 쫓아간다.
         float sight = AGGRO_RADIUS;
-        if (crowd.aggro[i] != 0)
+        if (agent.aggro[i] != 0)
         {
             sight = CHASE_RADIUS;
         }
@@ -114,7 +80,7 @@ void CombatSenses::findThreats(const CrowdData& crowd, CombatScratch& scratch)
         // 가장 가까운 병사를 찾을 필요는 없다.
         if (best < 0)
         {
-            const bool alerted = crowd.aggro[i] != 0;
+            const bool alerted = agent.aggro[i] != 0;
             float radius = NOISE_RADIUS;
             if (alerted)
             {
@@ -127,7 +93,7 @@ void CombatSenses::findThreats(const CrowdData& crowd, CombatScratch& scratch)
                 const float dx = crowd.x[j] - crowd.x[i];
                 const float dz = crowd.z[j] - crowd.z[i];
                 const float distanceSq = dx * dx + dz * dz;
-                if ((alerted || crowd.cooldown[j] > 0.0f) && distanceSq < radiusSq)
+                if ((alerted || agent.cooldown[j] > 0.0f) && distanceSq < radiusSq)
                 {
                     bestSq = distanceSq;
                     best = j;
