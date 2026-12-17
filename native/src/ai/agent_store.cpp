@@ -46,6 +46,14 @@ void AgentStore::push(AgentData& agent, int kind, std::uint32_t uid)
 
     agent.newsId.push_back(0);
     agent.newsHops.push_back(0);
+
+    agent.orderId.push_back(0);
+    agent.orderMission.push_back(0);
+    agent.orderX.push_back(0.0f);
+    agent.orderZ.push_back(0.0f);
+    agent.orderScale.push_back(1.0f);
+    agent.orderDepth.push_back(1.0f);
+    agent.orderBearing.push_back(0.0f);
 }
 
 void AgentStore::moveLast(AgentData& agent, std::size_t index)
@@ -85,4 +93,12 @@ void AgentStore::moveLast(AgentData& agent, std::size_t index)
 
     moveLastTo(agent.newsId, index);
     moveLastTo(agent.newsHops, index);
+
+    moveLastTo(agent.orderId, index);
+    moveLastTo(agent.orderMission, index);
+    moveLastTo(agent.orderX, index);
+    moveLastTo(agent.orderZ, index);
+    moveLastTo(agent.orderScale, index);
+    moveLastTo(agent.orderDepth, index);
+    moveLastTo(agent.orderBearing, index);
 }

@@ -167,6 +167,11 @@ void LinkNetwork::handRadios(CrowdData& crowd, CombatScratch& scratch, float del
             continue;
         }
         const std::size_t g = static_cast<std::size_t>(crowd.group[i]);
+        // 공황에 빠진 무전병은 무전기를 놓는다. 침착한 병사가 주울 때까지 분대는 지휘와 끊긴다.
+        if (agent.radio[i] != 0 && agent.panic[i] != 0)
+        {
+            agent.radio[i] = 0;
+        }
         if (agent.radio[i] != 0)
         {
             holder[g] = static_cast<int>(i);
@@ -183,7 +188,8 @@ void LinkNetwork::handRadios(CrowdData& crowd, CombatScratch& scratch, float del
                 ++links;
             }
         }
-        if (links > heirLinks[g])
+        // 연결 수가 같으면 나중 병사가 받는다(임의 규칙).
+        if (links >= heirLinks[g])
         {
             heirLinks[g] = links;
             heir[g] = static_cast<int>(i);
@@ -242,7 +248,10 @@ void LinkNetwork::measure(const CrowdData& crowd, CombatScratch& scratch, Combat
         const int g = crowd.group[i];
         ++report.members[g];
         report.panicking[g] += agent.panic[i];
-        report.radio[g] = std::max(report.radio[g], static_cast<int>(agent.radio[i]));
+        if (enabled)
+        {
+            report.radio[g] = std::max(report.radio[g], static_cast<int>(agent.radio[i]));
+        }
         for (int k = 0; k < LINK_SLOTS; ++k)
         {
             if (scratch.partner[i * LINK_SLOTS + static_cast<std::size_t>(k)] >= 0)

@@ -57,7 +57,7 @@ func _squads_in(zone: Zone, squads: Array[Squad]) -> Array[Squad]:
 
 
 ## 분대 전체에 걸리는 조건(병과, 피로, 사기)을 사격 실력으로 넘긴다.
-## 병사 개인의 판단과 결속 효과는 C++ 전투에서 계산한다.
+## 병사 개인의 판단과 연결망을 통한 협조는 C++ 전투에서 계산한다.
 func _set_skills(
         state: GameState, squads: Array[Squad], crowd: CrowdSystem
 ) -> void:
@@ -83,7 +83,11 @@ func _apply_combat(
         if fired > 0:
             squad.fatigue = minf(
                     1.0, squad.fatigue + Balance.FATIGUE_GAIN * delta)
-        squad.cohesion = crowd.get_group_cohesion(squad.id)
+        squad.links = crowd.get_group_links(squad.id)
+        squad.networks = crowd.get_group_networks(squad.id)
+        squad.has_radio = crowd.get_group_has_radio(squad.id)
+        squad.mission = crowd.get_group_mission(squad.id)
+        squad.order_reach = crowd.get_group_order_reach(squad.id)
         squad.panicking = crowd.get_group_panic(squad.id)
         var fallen := crowd.get_combat_deaths(squad.id)
         if fallen > 0:

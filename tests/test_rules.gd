@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --path . --script res://tests/test_rules.gd
 
 const MAIN := preload("res://scripts/main.gd")
-const DUEL := preload("res://tests/cohesion_duel.gd")
+const DUEL := preload("res://tests/network_duel.gd")
 
 var _failures: int = 0
 
@@ -11,7 +11,10 @@ var _failures: int = 0
 func _initialize() -> void:
     _test_spawn()
     _test_zone_recapture()
-    _test_cohesion()
+    _test_network()
+    _test_radio_pickup()
+    _test_command()
+    _test_blind_command()
     _test_repair_needs_control()
     _test_daily_food()
     _test_outcomes()
@@ -94,25 +97,88 @@ func _test_zone_recapture() -> void:
             "squad size matches the crowd after combat deaths")
 
 
-func _test_cohesion() -> void:
-    # 같은 병사 수, 같은 좀비 수라도 뭉쳐 싸우면 훨씬 강해야 한다.
-    var lone_alive := 0
-    var lone_kills := 0
-    var group_alive := 0
-    var group_kills := 0
+func _test_network() -> void:
+    # 같은 밀도, 같은 병력이라도 서로 말이 통해야 더 강하다.
+    var off_alive := 0
+    var off_kills := 0
+    var on_alive := 0
+    var on_kills := 0
     for seed_value in range(1, 5):
-        var lone := DUEL.run(16, 3, true, seed_value)
-        var group := DUEL.run(16, 3, false, seed_value)
-        lone_alive += lone.survivors
-        lone_kills += lone.kills
-        group_alive += group.survivors
-        group_kills += group.kills
-    _check(group_kills >= lone_kills * 2,
-            "a packed squad kills at least twice as many zombies (%d vs %d)"
-            % [group_kills, lone_kills])
-    _check(group_alive > lone_alive + 10,
-            "a packed squad loses fewer soldiers (%d vs %d alive)"
-            % [group_alive, lone_alive])
+        var off := DUEL.run(16, 2, Balance.SQUAD_SPACING, false, seed_value)
+        var on := DUEL.run(16, 2, Balance.SQUAD_SPACING, true, seed_value)
+        off_alive += off.survivors
+        off_kills += off.kills
+        on_alive += on.survivors
+        on_kills += on.kills
+    _check(on_alive > off_alive + 8,
+            "a talking squad loses fewer soldiers (%d vs %d alive)"
+            % [on_alive, off_alive])
+    _check(on_kills > off_kills,
+            "a talking squad kills more zombies (%d vs %d)"
+            % [on_kills, off_kills])
+
+
+func _test_radio_pickup() -> void:
+    # 무전병이 쓰러지면 잠시 무전이 끊겼다가 다른 병사가 무전기를 줍는다.
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(0, 0.0, Balance.SQUAD_SPACING, false)
+    crowd.add_units(Balance.KIND_INFANTRY, 0, Vector3.ZERO, 8)
+    crowd.update_combat(Balance.SIM_STEP, true)
+    _check(crowd.get_group_has_radio(0), "a new squad gets a radio")
+    var removed := 0
+    while crowd.get_group_has_radio(0) and removed < 7:
+        crowd.remove_units(0, 1)
+        removed += 1
+        crowd.update_combat(Balance.SIM_STEP, true)
+    _check(not crowd.get_group_has_radio(0),
+            "the radio goes silent when its carrier is gone")
+    var silent := 0.0
+    while not crowd.get_group_has_radio(0) and silent < 10.0:
+        crowd.update_combat(Balance.SIM_STEP, true)
+        silent += Balance.SIM_STEP
+    _check(silent > 3.5 and silent < 4.5,
+            "another soldier picks the radio up after ~4 s (%.1f s)"
+            % silent)
+
+
+func _test_command() -> void:
+    # 빽빽한 분대는 지휘 AI가 멈춰 횡대로 벌려 세우면 덜 잃는다.
+    var off_alive := 0
+    var on_alive := 0
+    for seed_value in range(1, 9):
+        off_alive += DUEL.run(16, 2, Balance.SQUAD_SPACING, true,
+                seed_value, false, false).survivors
+        on_alive += DUEL.run(16, 2, Balance.SQUAD_SPACING, true,
+                seed_value, false, true).survivors
+    _check(on_alive > off_alive,
+            "a commanded squad loses fewer soldiers (%d vs %d alive)"
+            % [on_alive, off_alive])
+
+
+func _test_blind_command() -> void:
+    # 지휘 AI는 무전망으로 올라온 보고만 본다. 통신이 끊기면 임무를 바꾸지 못한다.
+    for network in [true, false]:
+        var crowd := CrowdSystem.new()
+        crowd.set_network_enabled(network)
+        crowd.set_formation(0, Balance.SOLDIER_SPEED,
+                Balance.SQUAD_SPACING, false)
+        crowd.add_units(Balance.KIND_INFANTRY, 0, Vector3.ZERO, 16)
+        crowd.set_formation(100, 0.0, Balance.CROWD_SPACING, true)
+        crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3(30, 0, 0), 32)
+        crowd.set_group_target(0, Vector3(30, 0, 0))
+        var changed := false
+        for step in 100:
+            crowd.update(Balance.SIM_STEP)
+            crowd.update_combat(Balance.SIM_STEP, true)
+            if step == 0:
+                _check(crowd.get_group_order_reach(0) == 1.0,
+                        "a briefing reaches the whole squad at once")
+            if crowd.get_group_mission(0) != CrowdSystem.MISSION_ADVANCE:
+                changed = true
+        if network:
+            _check(changed, "the commander halts a squad facing a horde")
+        else:
+            _check(not changed, "a commander without reports cannot act")
 
 
 func _test_repair_needs_control() -> void:

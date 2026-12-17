@@ -18,7 +18,8 @@ constexpr float FIRE_RANGE = 28.0f;       // 위치를 알면 쏠 수 있는 거
 constexpr float MELEE_RANGE = 2.0f;       // 탄약이 없을 때 개머리판으로 칠 수 있는 거리
 constexpr float FIRE_INTERVAL = 0.5f;
 constexpr int MAGAZINE_SIZE = 20;
-constexpr int LOW_ROUNDS = MAGAZINE_SIZE / 3; // 이하이면 엄호를 요청한다
+constexpr int LOW_ROUNDS = MAGAZINE_SIZE / 10; // 이하이면 엄호를 요청한다. 더 일찍 갈면 쏘지 못하는 시간만 는다
+constexpr int COVER_MIN_ROUNDS = MAGAZINE_SIZE / 5; // 엄호를 맡으려면 이보다 많이 남아 있어야 한다
 constexpr float RELOAD_TIME = 3.0f;
 constexpr float BASE_HIT = 0.35f;         // 가까운 거리 명중률
 constexpr float RANGE_FALLOFF = 0.5f;     // 최대 사거리에서 명중률이 이만큼 줄어든다
@@ -42,6 +43,7 @@ constexpr float CONTACT_AGE_COST = 4.0f;  // 기억할 위치를 고를 때 1초
 constexpr float INTENT_SHOTS = 2.0f;      // 사격 의도는 앞으로 이만큼 쏠 피해로 알린다
 constexpr int HELP_HOPS = 3;
 constexpr float HELP_TRIGGER = 3.0f;      // 이 안에 좀비가 둘 이상이거나 물리면 지원을 요청한다
+constexpr float HELP_GRAB = 1.6f;         // 이 안에 좀비가 있으면 물리는 중으로 보고 지원을 요청한다
 constexpr float HELP_RADIUS = 5.0f;       // 지원 요청 위치에서 이 안의 좀비를 먼저 쏜다
 constexpr float HELP_PRIORITY = 15.0f;
 constexpr float COVER_RADIUS = 6.0f;      // 엄호하는 병사는 재장전 중인 동료 주변 좀비를 먼저 쏜다
@@ -49,11 +51,27 @@ constexpr float COVER_PRIORITY = 15.0f;
 constexpr float OVERKILL_PENALTY = 30.0f;
 constexpr int NEWS_HOPS = 3;
 
+// 분대 지휘 AI. 무전기 병사와 이어진 병사들의 보고만 보고 판단하고, 명령은 무전기 병사에게서 퍼진다.
+constexpr float COMMAND_INTERVAL = 1.0f;  // 지휘 판단 주기
+constexpr float COMMAND_SIGHT = 45.0f;    // 분대 중심에서 이 안의 좀비를 위협으로 센다
+constexpr float HOLD_RATIO = 2.0f;        // 아는 좀비가 싸울 수 있는 병사의 이 배 이상이면 전진을 멈춘다
+constexpr float DENSE_HOLD_RATIO = 0.5f;  // 빽빽한 분대는 벌려 서야 하므로 더 일찍 멈춘다
+constexpr float ADVANCE_SHARE = 0.4f;     // 멈춘 기준의 이 비율 아래로 위협이 줄면 다시 전진한다
+constexpr float HOLD_MIN_TIME = 3.0f;
+constexpr float WITHDRAW_PANIC = 0.4f;    // 공황 병사가 이 비율 이상이면 물러난다
+constexpr float WITHDRAW_LOSS = 0.3f;     // 최근 손실이 이 비율 이상이면 물러난다
+constexpr float LOSS_MEMORY = 10.0f;      // 최근 손실을 기억하는 시간
+constexpr float WITHDRAW_DISTANCE = 40.0f;
+constexpr float WITHDRAW_MIN_TIME = 8.0f;
+constexpr float RALLY_PANIC = 0.1f;       // 공황 비율이 이 아래로 내려와야 후퇴를 멈춘다
+constexpr float DEPLOY_SPACING = 5.0f;    // 위협이 보이면 이 간격으로 벌려 선다. 이웃과 목소리는 닿는다
+constexpr float DEPTH_GAP = 2.0f;         // 정지 임무에서 줄 사이 거리. 뒷줄이 앞으로 다가와 모두 쏠 수 있게 한다
+
 // 공포
 constexpr float FEAR_RADIUS = 8.0f;
 constexpr int FEAR_ZOMBIE_CAP = 3;
-constexpr float STRESS_UNHANDLED = 0.4f;  // 아무도 맡지 않은 가까운 좀비 한 마리당 초당 증가
-constexpr float STRESS_HANDLED = 0.1f;    // 동료가 쏘고 있다고 들은 좀비
+constexpr float STRESS_UNHANDLED = 0.3f;  // 아무도 맡지 않은 가까운 좀비 한 마리당 초당 증가
+constexpr float STRESS_HANDLED = 0.05f;   // 동료가 쏘고 있다고 들은 좀비
 constexpr float STRESS_PER_BITE = 0.35f;
 constexpr float STRESS_SEEN_DEATH = 0.2f; // 눈앞에서 동료가 쓰러질 때
 constexpr float STRESS_NEWS = 0.1f;       // 연결망으로 전사 소식을 들을 때

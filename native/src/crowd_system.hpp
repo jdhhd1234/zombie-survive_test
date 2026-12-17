@@ -35,8 +35,15 @@ public:
     void setCombatSeed(int seed);
     int getCombatDeaths(int group) const;
     int getCombatShots(int group) const;
-    float getGroupCohesion(int group) const;
     int getGroupPanic(int group) const;
+    float getGroupLinks(int group) const;
+    int getGroupNetworks(int group) const;
+    bool getGroupHasRadio(int group) const;
+    float getGroupKnowledge(int group) const;
+    void setNetworkEnabled(bool enabled);
+    void setCommandEnabled(bool enabled);
+    int getGroupMission(int group) const;
+    float getGroupOrderReach(int group) const;
 
     void updateRender(godot::Camera3D* camera, float viewportHeight);
     godot::PackedFloat32Array getBuffer(int kind, int lod) const;

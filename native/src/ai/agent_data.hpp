@@ -61,4 +61,14 @@ struct AgentData
     // 전사 소식: 번호가 클수록 새 소식이다
     std::vector<std::uint32_t> newsId;
     std::vector<std::uint8_t> newsHops;
+
+    // 지휘 명령: 이 병사가 마지막으로 받은 분대 지휘 AI의 명령. 번호가 클수록 새 명령이다.
+    // 받지 못한 병사는 옛 명령대로 움직인다.
+    std::vector<std::uint32_t> orderId;
+    std::vector<std::uint8_t> orderMission;
+    std::vector<float> orderX;      // 임무 지점. 병사는 여기에 자기 대열 자리를 더한 곳으로 간다
+    std::vector<float> orderZ;
+    std::vector<float> orderScale;  // 대열 옆 간격 배율. 교전 중에는 벌려 선다
+    std::vector<float> orderDepth;  // 정지 임무에서 대열 앞뒤 간격 배율
+    std::vector<float> orderBearing; // 위협 방향(heading 각도). 정지 임무의 횡대 방향을 정한다
 };

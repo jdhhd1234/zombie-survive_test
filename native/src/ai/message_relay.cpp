@@ -24,6 +24,7 @@ void MessageRelay::exchange(CrowdData& crowd, CombatScratch& scratch, float delt
         hearIntents(crowd, scratch, i);
         hearHelp(crowd, scratch, i);
         hearNews(crowd, scratch, i);
+        hearOrders(crowd, scratch, i);
         answerCover(crowd, scratch, i);
     }
 }
@@ -188,12 +189,43 @@ void MessageRelay::hearNews(CrowdData& crowd, const CombatScratch& scratch, std:
     }
 }
 
+void MessageRelay::hearOrders(CrowdData& crowd, const CombatScratch& scratch, std::size_t soldier)
+{
+    AgentData& agent = crowd.agent;
+    const AgentData& board = scratch.board;
+    int best = -1;
+    std::uint32_t bestId = agent.orderId[soldier];
+    collectSenders(crowd, scratch, soldier, false);
+    for (const int sender : senders)
+    {
+        const std::size_t from = static_cast<std::size_t>(sender);
+        if (crowd.group[from] == crowd.group[soldier] && board.orderId[from] > bestId)
+        {
+            bestId = board.orderId[from];
+            best = sender;
+        }
+    }
+    if (best < 0)
+    {
+        return;
+    }
+    const std::size_t from = static_cast<std::size_t>(best);
+    agent.orderId[soldier] = board.orderId[from];
+    agent.orderMission[soldier] = board.orderMission[from];
+    agent.orderX[soldier] = board.orderX[from];
+    agent.orderZ[soldier] = board.orderZ[from];
+    agent.orderScale[soldier] = board.orderScale[from];
+    agent.orderDepth[soldier] = board.orderDepth[from];
+    agent.orderBearing[soldier] = board.orderBearing[from];
+}
+
 void MessageRelay::answerCover(CrowdData& crowd, const CombatScratch& scratch, std::size_t soldier)
 {
     AgentData& agent = crowd.agent;
     const AgentData& board = scratch.board;
-    const bool ready = board.reload[soldier] <= 0.0f && board.rounds[soldier] > LOW_ROUNDS;
+    const bool ready = board.reload[soldier] <= 0.0f && board.rounds[soldier] > COVER_MIN_ROUNDS;
 
+    // 나보다 탄이 적은 동료만 맡는다. 그래서 함께 탄창을 비운 분대도 재장전 시점이 차례로 갈린다.
     // 맡은 동료가 아직 엄호를 원하고, 아직 연결돼 있을 때만 계속 맡는다.
     const std::uint32_t current = agent.coverFor[soldier];
     agent.coverFor[soldier] = NO_UID;
@@ -205,7 +237,7 @@ void MessageRelay::answerCover(CrowdData& crowd, const CombatScratch& scratch, s
     for (const int sender : senders)
     {
         const std::size_t from = static_cast<std::size_t>(sender);
-        if (board.wantCover[from] != 0 && board.uid[from] == current)
+        if (board.wantCover[from] != 0 && board.rounds[from] < board.rounds[soldier] && board.uid[from] == current)
         {
             agent.coverFor[soldier] = current;
             return;
@@ -214,7 +246,7 @@ void MessageRelay::answerCover(CrowdData& crowd, const CombatScratch& scratch, s
     for (const int sender : senders)
     {
         const std::size_t from = static_cast<std::size_t>(sender);
-        if (board.wantCover[from] != 0)
+        if (board.wantCover[from] != 0 && board.rounds[from] < board.rounds[soldier])
         {
             agent.coverFor[soldier] = board.uid[from];
             return;

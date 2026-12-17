@@ -18,6 +18,8 @@ private:
     void hearIntents(CrowdData& crowd, const CombatScratch& scratch, std::size_t soldier);
     void hearHelp(CrowdData& crowd, const CombatScratch& scratch, std::size_t soldier);
     void hearNews(CrowdData& crowd, const CombatScratch& scratch, std::size_t soldier);
+    // 같은 분대 동료가 가진 더 새로운 지휘 명령을 받아 둔다. 그러면 다음 단계에 내 이웃도 듣는다.
+    void hearOrders(CrowdData& crowd, const CombatScratch& scratch, std::size_t soldier);
     void answerCover(CrowdData& crowd, const CombatScratch& scratch, std::size_t soldier);
 
     // 연결 상대와 무전 상대를 senders에 모은다. 의도와 엄호는 믿을 수 있는 상대에게만 듣는다.

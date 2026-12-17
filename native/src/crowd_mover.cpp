@@ -169,8 +169,16 @@ bool CrowdMover::isMoving(const CrowdData& crowd, const GroupData& groups, int g
         {
             continue;
         }
-        const float dx = groups.targetX[group] + crowd.offsetX[i] - crowd.x[i];
-        const float dz = groups.targetZ[group] + crowd.offsetZ[i] - crowd.z[i];
+        // 자기 목표점을 따르는 유닛(지휘 명령을 받은 병사 등)은 그 목표점으로 판단한다.
+        float goalX = groups.targetX[group] + crowd.offsetX[i];
+        float goalZ = groups.targetZ[group] + crowd.offsetZ[i];
+        if (crowd.moveSpeed[i] > 0.0f)
+        {
+            goalX = crowd.moveX[i];
+            goalZ = crowd.moveZ[i];
+        }
+        const float dx = goalX - crowd.x[i];
+        const float dz = goalZ - crowd.z[i];
         if (dx * dx + dz * dz > 0.25f)
         {
             return true;
