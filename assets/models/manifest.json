@@ -1,0 +1,263 @@
+[
+    {
+        "file":  "units/infantry_lod0.glb",
+        "tris":  776,
+        "size":  [
+                     0.75,
+                     1.8,
+                     0.49
+                 ]
+    },
+    {
+        "file":  "units/infantry_lod1.glb",
+        "tris":  544,
+        "size":  [
+                     0.75,
+                     1.8,
+                     0.49
+                 ]
+    },
+    {
+        "file":  "units/infantry_lod2.glb",
+        "tris":  320,
+        "size":  [
+                     0.75,
+                     1.8,
+                     0.49
+                 ]
+    },
+    {
+        "file":  "units/infantry_lod3.glb",
+        "tris":  78,
+        "size":  [
+                     0.75,
+                     1.8,
+                     0.49
+                 ]
+    },
+    {
+        "file":  "units/engineer_lod0.glb",
+        "tris":  820,
+        "size":  [
+                     0.84,
+                     1.8,
+                     0.52
+                 ]
+    },
+    {
+        "file":  "units/engineer_lod1.glb",
+        "tris":  620,
+        "size":  [
+                     0.84,
+                     1.8,
+                     0.52
+                 ]
+    },
+    {
+        "file":  "units/engineer_lod2.glb",
+        "tris":  344,
+        "size":  [
+                     0.84,
+                     1.8,
+                     0.52
+                 ]
+    },
+    {
+        "file":  "units/engineer_lod3.glb",
+        "tris":  80,
+        "size":  [
+                     0.84,
+                     1.8,
+                     0.52
+                 ]
+    },
+    {
+        "file":  "units/zombie_lod0.glb",
+        "tris":  668,
+        "size":  [
+                     0.76,
+                     1.8,
+                     0.81
+                 ]
+    },
+    {
+        "file":  "units/zombie_lod1.glb",
+        "tris":  456,
+        "size":  [
+                     0.76,
+                     1.8,
+                     0.81
+                 ]
+    },
+    {
+        "file":  "units/zombie_lod2.glb",
+        "tris":  264,
+        "size":  [
+                     0.76,
+                     1.8,
+                     0.81
+                 ]
+    },
+    {
+        "file":  "units/zombie_lod3.glb",
+        "tris":  70,
+        "size":  [
+                     0.76,
+                     1.8,
+                     0.81
+                 ]
+    },
+    {
+        "file":  "units/civilian_lod0.glb",
+        "tris":  792,
+        "size":  [
+                     0.66,
+                     1.8,
+                     0.57
+                 ]
+    },
+    {
+        "file":  "units/civilian_lod1.glb",
+        "tris":  608,
+        "size":  [
+                     0.66,
+                     1.8,
+                     0.57
+                 ]
+    },
+    {
+        "file":  "units/civilian_lod2.glb",
+        "tris":  340,
+        "size":  [
+                     0.66,
+                     1.8,
+                     0.57
+                 ]
+    },
+    {
+        "file":  "units/civilian_lod3.glb",
+        "tris":  80,
+        "size":  [
+                     0.66,
+                     1.8,
+                     0.57
+                 ]
+    },
+    {
+        "file":  "buildings/command_post.glb",
+        "tris":  1800,
+        "size":  [
+                     16,
+                     6,
+                     12
+                 ]
+    },
+    {
+        "file":  "buildings/barracks.glb",
+        "tris":  1388,
+        "size":  [
+                     24,
+                     5,
+                     10
+                 ]
+    },
+    {
+        "file":  "buildings/field_hospital.glb",
+        "tris":  668,
+        "size":  [
+                     16,
+                     5,
+                     10
+                 ]
+    },
+    {
+        "file":  "buildings/supply_depot.glb",
+        "tris":  2200,
+        "size":  [
+                     20,
+                     6,
+                     14
+                 ]
+    },
+    {
+        "file":  "buildings/power_plant.glb",
+        "tris":  3280,
+        "size":  [
+                     30,
+                     18,
+                     24
+                 ]
+    },
+    {
+        "file":  "buildings/water_plant.glb",
+        "tris":  3340,
+        "size":  [
+                     30,
+                     10,
+                     24
+                 ]
+    },
+    {
+        "file":  "buildings/house_a.glb",
+        "tris":  612,
+        "size":  [
+                     10,
+                     6,
+                     8
+                 ]
+    },
+    {
+        "file":  "buildings/house_b.glb",
+        "tris":  624,
+        "size":  [
+                     12,
+                     7,
+                     9.0
+                 ]
+    },
+    {
+        "file":  "buildings/shop.glb",
+        "tris":  1356,
+        "size":  [
+                     18,
+                     6,
+                     12
+                 ]
+    },
+    {
+        "file":  "buildings/office.glb",
+        "tris":  1952,
+        "size":  [
+                     16,
+                     20,
+                     16
+                 ]
+    },
+    {
+        "file":  "props/wall_segment.glb",
+        "tris":  104,
+        "size":  [
+                     6,
+                     3,
+                     0.6
+                 ]
+    },
+    {
+        "file":  "props/sandbags.glb",
+        "tris":  284,
+        "size":  [
+                     3.0,
+                     1,
+                     1.0
+                 ]
+    },
+    {
+        "file":  "props/wrecked_car.glb",
+        "tris":  584,
+        "size":  [
+                     1.8,
+                     1.5,
+                     4.5
+                 ]
+    }
+]

@@ -12,3 +12,6 @@
 *.obj
 *.o
 .sconsign.dblite
+
+# Codex 에셋 작업 중간 파일
+/assets/models/_work/

@@ -1,0 +1,125 @@
+class_name AssetLibrary
+extends RefCounted
+## glb 에셋을 메시 하나로 읽는다. 파일이 없으면 임시 도형을 돌려준다.
+
+const MODEL_ROOT: String = "res://assets/models/"
+const FONT_PATH: String = "res://assets/fonts/NanumGothic-Regular.ttf"
+const UNIT_NAMES: Array[String] = [
+    "infantry", "engineer", "zombie", "civilian",
+]
+const UNIT_COLORS: Array[Color] = [
+    Color(0.33, 0.40, 0.25),
+    Color(0.80, 0.62, 0.18),
+    Color(0.45, 0.55, 0.40),
+    Color(0.30, 0.45, 0.72),
+]
+const UNIT_LOD_FILES: int = 4
+
+# 임시 도형 크기 (가로, 높이, 세로)
+const MODEL_SIZES: Dictionary = {
+    "buildings/command_post": Vector3(16, 6, 12),
+    "buildings/barracks": Vector3(24, 5, 10),
+    "buildings/field_hospital": Vector3(16, 5, 10),
+    "buildings/supply_depot": Vector3(20, 6, 14),
+    "buildings/power_plant": Vector3(30, 18, 24),
+    "buildings/water_plant": Vector3(30, 10, 24),
+    "buildings/house_a": Vector3(10, 6, 8),
+    "buildings/house_b": Vector3(12, 7, 9),
+    "buildings/shop": Vector3(18, 6, 12),
+    "buildings/office": Vector3(16, 20, 16),
+    "props/wall_segment": Vector3(6, 3, 0.6),
+    "props/sandbags": Vector3(3, 1, 1),
+    "props/wrecked_car": Vector3(4.5, 1.5, 1.8),
+}
+
+var font: Font = load(FONT_PATH)
+var _cache: Dictionary = {}
+
+
+func unit_mesh(kind: int, lod: int) -> Mesh:
+    # shortcut: LOD 4(임포스터) 자리에 LOD 3 메시를 쓴다. 임포스터를 만들면 교체.
+    var file_lod := mini(lod, UNIT_LOD_FILES - 1)
+    var path := "%sunits/%s_lod%d.glb" % [
+        MODEL_ROOT, UNIT_NAMES[kind], file_lod]
+    var mesh := _load_mesh(path)
+    if mesh == null:
+        mesh = _capsule(UNIT_COLORS[kind])
+    return mesh
+
+
+func model_mesh(model: String) -> Mesh:
+    var mesh := _load_mesh(MODEL_ROOT + model + ".glb")
+    if mesh == null:
+        mesh = _box(MODEL_SIZES.get(model, Vector3.ONE * 4.0))
+    return mesh
+
+
+func model_size(model: String) -> Vector3:
+    return MODEL_SIZES.get(model, Vector3.ONE * 4.0)
+
+
+func _load_mesh(path: String) -> Mesh:
+    if _cache.has(path):
+        return _cache[path]
+    var mesh: Mesh = null
+    if ResourceLoader.exists(path):
+        var scene: PackedScene = load(path)
+        if scene != null:
+            var root := scene.instantiate()
+            mesh = _merge_meshes(root)
+            root.free()
+    _cache[path] = mesh
+    return mesh
+
+
+func _merge_meshes(root: Node) -> Mesh:
+    # 노드가 여러 개인 에셋도 MultiMesh에 쓸 수 있게 메시 하나로 합친다.
+    var merged := ArrayMesh.new()
+    for node in root.find_children("*", "MeshInstance3D", true, false):
+        var instance := node as MeshInstance3D
+        if instance.mesh == null:
+            continue
+        var transform := _relative_transform(instance, root)
+        for surface in instance.mesh.get_surface_count():
+            var tool := SurfaceTool.new()
+            tool.append_from(instance.mesh, surface, transform)
+            tool.set_material(instance.get_active_material(surface))
+            tool.commit(merged)
+    if merged.get_surface_count() == 0:
+        return null
+    return merged
+
+
+func _relative_transform(node: Node3D, root: Node) -> Transform3D:
+    var transform := node.transform
+    var parent := node.get_parent()
+    while parent != null and parent != root:
+        if parent is Node3D:
+            transform = (parent as Node3D).transform * transform
+        parent = parent.get_parent()
+    return transform
+
+
+func _capsule(color: Color) -> Mesh:
+    var capsule := CapsuleMesh.new()
+    capsule.radius = 0.3
+    capsule.height = 1.8
+    capsule.radial_segments = 8
+    capsule.rings = 2
+    return _offset_mesh(capsule, 0.9, color)
+
+
+func _box(size: Vector3) -> Mesh:
+    var box := BoxMesh.new()
+    box.size = size
+    return _offset_mesh(box, size.y * 0.5, Color(0.62, 0.6, 0.55))
+
+
+func _offset_mesh(source: Mesh, lift: float, color: Color) -> Mesh:
+    # 바닥이 원점에 오도록 올려서 실제 에셋과 같은 기준으로 맞춘다.
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    var tool := SurfaceTool.new()
+    tool.append_from(source, 0, Transform3D(Basis(), Vector3(0, lift, 0)))
+    tool.set_material(material)
+    return tool.commit()
