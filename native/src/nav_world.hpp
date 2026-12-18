@@ -1,0 +1,45 @@
+#pragma once
+
+#include "nav_data.hpp"
+
+#include <vector>
+
+// 건물과 소품의 충돌, 길찾기, 엄폐 지점.
+// 장애물은 격자 칸에 미리 그려 두고, 유닛은 칸 단위로 길을 찾은 뒤 실제 모양으로 밀려난다.
+class NavWorld
+{
+public:
+    void clear();
+    // size는 회전 전 X, Z 길이(m), yaw는 라디안이다. cover면 가장자리에 엄폐 지점을 만든다.
+    void addObstacle(float x, float z, float sizeX, float sizeZ, float yaw, bool cover);
+    int getObstacleCount() const;
+
+    bool isBlocked(float x, float z) const;
+    // 두 점 사이에 막힌 칸이 없는지. 두 끝점이 있는 칸은 보지 않는다.
+    bool lineClear(float ax, float az, float bx, float bz) const;
+    // 거쳐 갈 점을 out에 x, z 순서로 담는다. 마지막은 goal이다. 길이 없으면 false
+    bool findPath(float sx, float sz, float gx, float gz, std::vector<float>& out);
+    // 원이 장애물과 겹치면 밖으로 민다.
+    void pushOut(float& x, float& z, float radius) const;
+
+    const std::vector<CoverPoint>& getCover() const;
+    // (x, z)에서 radius 안의 엄폐 지점 번호
+    void coverNear(float x, float z, float radius, std::vector<int>& out) const;
+
+private:
+    int cellOf(float x, float z) const;
+    bool inside(const NavObstacle& box, float x, float z, float inflate) const;
+    void rasterize(int index);
+    void addCoverEdges(const NavObstacle& box);
+    void addCoverPoint(float x, float z, float normalX, float normalZ);
+    void hideCoveredPoints(const NavObstacle& box);
+    void smooth(float sx, float sz, float gx, float gz, std::vector<float>& out) const;
+    float heuristic(int a, int b) const;
+
+    std::vector<NavObstacle> obstacles;
+    std::vector<std::uint8_t> blocked = std::vector<std::uint8_t>(NAV_WIDTH * NAV_HEIGHT, 0);
+    std::vector<std::vector<int>> cellObstacles = std::vector<std::vector<int>>(NAV_WIDTH * NAV_HEIGHT);
+    std::vector<CoverPoint> cover;
+    std::vector<std::vector<int>> coverBuckets;
+    NavSearch search;
+};

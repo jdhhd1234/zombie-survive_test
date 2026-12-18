@@ -2,6 +2,7 @@
 
 #include "ai/agent_store.hpp"
 #include "crowd_data.hpp"
+#include "nav_world.hpp"
 
 // 무리 단위로 유닛을 만들고, 없애고, 목표 지점까지 이동시킨다.
 class CrowdMover
@@ -15,16 +16,19 @@ public:
     void regroup(CrowdData& crowd, const GroupData& groups, int group);
     // 전투에서 hp가 0 이하가 된 병사와 좀비를 지운다. 남은 동료는 빈자리를 그대로 둔다.
     void removeDead(CrowdData& crowd);
-    void update(CrowdData& crowd, const GroupData& groups, float delta);
+    void update(CrowdData& crowd, const GroupData& groups, NavWorld& nav, float delta);
 
     int countGroup(const CrowdData& crowd, int group) const;
-    bool isMoving(const CrowdData& crowd, const GroupData& groups, int group) const;
+    bool isMoving(const CrowdData& crowd, const GroupData& groups, const NavWorld& nav, int group) const;
     bool findCenter(const CrowdData& crowd, int group, float& centerX, float& centerZ) const;
 
 private:
     void ensureGroup(GroupData& groups, int group);
     void arrange(CrowdData& crowd, const GroupData& groups, int group);
     void eraseAt(CrowdData& crowd, std::size_t index);
+    // 목표로 가는 다음 지점. 막혀 있으면 경로를 만들고 그 경로의 다음 점을 준다.
+    void steer(CrowdData& crowd, NavWorld& nav, std::size_t i, float goalX, float goalZ, int& plans, float& stepX,
+        float& stepZ);
 
     // 순서는 의미가 없으므로 마지막 값을 빈자리로 옮긴다.
     template <typename T>

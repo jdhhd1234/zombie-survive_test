@@ -1,0 +1,539 @@
+{
+    "infantry":  {
+                     "bytes":  887832,
+                     "sha256":  "061500ad16c38fcff72305149e8a395cf16060ebc0a5791ca91ca87ad852e6e5",
+                     "check_glb":  {
+                                       "status":  "PASS",
+                                       "path":  "assets/models/v2/units/infantry_lod0.glb",
+                                       "unique_mesh_triangles":  1856,
+                                       "mesh_definitions":  1,
+                                       "skinned_mesh_nodes":  1,
+                                       "clips":  [
+                                                     {
+                                                         "name":  "fire_stand",
+                                                         "index":  0,
+                                                         "duration_s":  0.5,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "fire_walk",
+                                                         "index":  1,
+                                                         "duration_s":  0.699999988079071,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "idle_stand",
+                                                         "index":  2,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "move_fwd",
+                                                         "index":  3,
+                                                         "duration_s":  0.6000000238418579,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "reload_stand",
+                                                         "index":  4,
+                                                         "duration_s":  3.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "wounded_walk",
+                                                         "index":  5,
+                                                         "duration_s":  0.8333333134651184,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "search_look",
+                                                         "index":  6,
+                                                         "duration_s":  3.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "alert_aim",
+                                                         "index":  7,
+                                                         "duration_s":  0.699999988079071,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "cover_dive",
+                                                         "index":  8,
+                                                         "duration_s":  0.6000000238418579,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "cover_crouch",
+                                                         "index":  9,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "cover_fire",
+                                                         "index":  10,
+                                                         "duration_s":  0.5,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "radio_call",
+                                                         "index":  11,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "radio_listen",
+                                                         "index":  12,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "bandage",
+                                                         "index":  13,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "wounded_sit",
+                                                         "index":  14,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     }
+                                                 ],
+                                       "external_resources":  [
+
+                                                              ],
+                                       "warnings":  [
+
+                                                    ],
+                                       "failures":  [
+
+                                                    ]
+                                   },
+                     "blender_5_2_2":  {
+                                           "total_samples_at_30fps":  688,
+                                           "clips":  {
+                                                         "fire_stand":  {
+                                                                            "frames_30fps":  16,
+                                                                            "duration_s":  0.5,
+                                                                            "cycles_played":  3,
+                                                                            "max_mesh_displacement_m":  0.23731832206249237,
+                                                                            "lowest_mesh_z_m":  -3.4757371736304776E-07
+                                                                        },
+                                                         "fire_walk":  {
+                                                                           "frames_30fps":  22,
+                                                                           "duration_s":  0.7,
+                                                                           "cycles_played":  3,
+                                                                           "max_mesh_displacement_m":  0.9741723537445068,
+                                                                           "lowest_mesh_z_m":  -6.1443182630682713E-07
+                                                                       },
+                                                         "idle_stand":  {
+                                                                            "frames_30fps":  61,
+                                                                            "duration_s":  2.0,
+                                                                            "cycles_played":  3,
+                                                                            "max_mesh_displacement_m":  0.025595294311642647,
+                                                                            "lowest_mesh_z_m":  -6.1389266647893237E-07
+                                                                        },
+                                                         "move_fwd":  {
+                                                                          "frames_30fps":  19,
+                                                                          "duration_s":  0.6,
+                                                                          "cycles_played":  3,
+                                                                          "max_mesh_displacement_m":  0.8521260619163513,
+                                                                          "lowest_mesh_z_m":  -5.6480246257706312E-07
+                                                                      },
+                                                         "reload_stand":  {
+                                                                              "frames_30fps":  91,
+                                                                              "duration_s":  3.0,
+                                                                              "cycles_played":  1,
+                                                                              "max_mesh_displacement_m":  0.39675551652908325,
+                                                                              "lowest_mesh_z_m":  -6.0517209021782037E-07
+                                                                          },
+                                                         "wounded_walk":  {
+                                                                              "frames_30fps":  26,
+                                                                              "duration_s":  0.8333333333333334,
+                                                                              "cycles_played":  3,
+                                                                              "max_mesh_displacement_m":  0.9807974696159363,
+                                                                              "lowest_mesh_z_m":  -3.9848580968282477E-07
+                                                                          },
+                                                         "search_look":  {
+                                                                             "frames_30fps":  91,
+                                                                             "duration_s":  3.0,
+                                                                             "cycles_played":  3,
+                                                                             "max_mesh_displacement_m":  0.14306038618087769,
+                                                                             "lowest_mesh_z_m":  -5.8627313137549208E-07
+                                                                         },
+                                                         "alert_aim":  {
+                                                                           "frames_30fps":  22,
+                                                                           "duration_s":  0.7,
+                                                                           "cycles_played":  1,
+                                                                           "max_mesh_displacement_m":  0.31987515091896057,
+                                                                           "lowest_mesh_z_m":  -4.2342608708167973E-07
+                                                                       },
+                                                         "cover_dive":  {
+                                                                            "frames_30fps":  19,
+                                                                            "duration_s":  0.6,
+                                                                            "cycles_played":  1,
+                                                                            "max_mesh_displacement_m":  0.5667609572410583,
+                                                                            "lowest_mesh_z_m":  -3.5452492852527939E-07
+                                                                        },
+                                                         "cover_crouch":  {
+                                                                              "frames_30fps":  61,
+                                                                              "duration_s":  2.0,
+                                                                              "cycles_played":  3,
+                                                                              "max_mesh_displacement_m":  0.0339537039399147,
+                                                                              "lowest_mesh_z_m":  -4.4797241116611985E-07
+                                                                          },
+                                                         "cover_fire":  {
+                                                                            "frames_30fps":  16,
+                                                                            "duration_s":  0.5,
+                                                                            "cycles_played":  3,
+                                                                            "max_mesh_displacement_m":  0.19206060469150543,
+                                                                            "lowest_mesh_z_m":  -4.2493985574765247E-07
+                                                                        },
+                                                         "radio_call":  {
+                                                                            "frames_30fps":  61,
+                                                                            "duration_s":  2.0,
+                                                                            "cycles_played":  3,
+                                                                            "max_mesh_displacement_m":  0.0901106670498848,
+                                                                            "lowest_mesh_z_m":  -5.0582804078658228E-07
+                                                                        },
+                                                         "radio_listen":  {
+                                                                              "frames_30fps":  61,
+                                                                              "duration_s":  2.0,
+                                                                              "cycles_played":  3,
+                                                                              "max_mesh_displacement_m":  0.11850415915250778,
+                                                                              "lowest_mesh_z_m":  -5.0582804078658228E-07
+                                                                          },
+                                                         "bandage":  {
+                                                                         "frames_30fps":  61,
+                                                                         "duration_s":  2.0,
+                                                                         "cycles_played":  3,
+                                                                         "max_mesh_displacement_m":  0.20909230411052704,
+                                                                         "lowest_mesh_z_m":  -4.9484521014164784E-07,
+                                                                         "wrist_contact_bounds_xyz_m":  [
+                                                                                                            [
+                                                                                                                -0.07900013029575348,
+                                                                                                                -0.5269907712936401,
+                                                                                                                0.15500561892986298
+                                                                                                            ],
+                                                                                                            [
+                                                                                                                0.06899990886449814,
+                                                                                                                -0.47300827503204346,
+                                                                                                                0.19299356639385223
+                                                                                                            ]
+                                                                                                        ]
+                                                                     },
+                                                         "wounded_sit":  {
+                                                                             "frames_30fps":  61,
+                                                                             "duration_s":  2.0,
+                                                                             "cycles_played":  3,
+                                                                             "max_mesh_displacement_m":  0.07194534689188004,
+                                                                             "lowest_mesh_z_m":  -1.426144251581718E-07
+                                                                         }
+                                                     },
+                                           "recoil_before":  {
+                                                                 "fire_stand":  {
+                                                                                    "wrist_back_m":  0.049000084400177,
+                                                                                    "prop_rise_deg":  9.00001772954449,
+                                                                                    "chest_lean_deg":  6.848511707273764,
+                                                                                    "shoulder_back_m":  0.038336366415023804
+                                                                                },
+                                                                 "fire_walk":  {
+                                                                                   "wrist_back_m":  0.04199981689453125,
+                                                                                   "prop_rise_deg":  8.468167896938976,
+                                                                                   "chest_lean_deg":  9.362012069681732,
+                                                                                   "shoulder_back_m":  0.024869353510439396
+                                                                               }
+                                                             },
+                                           "recoil_after":  {
+                                                                "fire_stand":  {
+                                                                                   "wrist_back_m":  0.08699975907802582,
+                                                                                   "prop_rise_deg":  20.99995333852585,
+                                                                                   "chest_lean_deg":  16.64927163831746,
+                                                                                   "shoulder_back_m":  0.12444797530770302
+                                                                               },
+                                                                "fire_walk":  {
+                                                                                  "wrist_back_m":  0.08699995279312134,
+                                                                                  "prop_rise_deg":  23.46815941875233,
+                                                                                  "chest_lean_deg":  19.868728659650195,
+                                                                                  "shoulder_back_m":  0.10874626785516739
+                                                                              }
+                                                            }
+                                       }
+                 },
+    "engineer":  {
+                     "bytes":  954368,
+                     "sha256":  "4dc29183cd498339cd89347cf90e2472c7f422a04da1c0004349b63a8678a9af",
+                     "check_glb":  {
+                                       "status":  "PASS",
+                                       "path":  "assets/models/v2/units/engineer_lod0.glb",
+                                       "unique_mesh_triangles":  1988,
+                                       "mesh_definitions":  1,
+                                       "skinned_mesh_nodes":  1,
+                                       "clips":  [
+                                                     {
+                                                         "name":  "fire_stand",
+                                                         "index":  0,
+                                                         "duration_s":  0.5,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "fire_walk",
+                                                         "index":  1,
+                                                         "duration_s":  0.699999988079071,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "idle_stand",
+                                                         "index":  2,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "move_fwd",
+                                                         "index":  3,
+                                                         "duration_s":  0.6000000238418579,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "reload_stand",
+                                                         "index":  4,
+                                                         "duration_s":  3.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "repair",
+                                                         "index":  5,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "wounded_walk",
+                                                         "index":  6,
+                                                         "duration_s":  0.8333333134651184,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "search_look",
+                                                         "index":  7,
+                                                         "duration_s":  3.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "alert_aim",
+                                                         "index":  8,
+                                                         "duration_s":  0.699999988079071,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "cover_dive",
+                                                         "index":  9,
+                                                         "duration_s":  0.6000000238418579,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "cover_crouch",
+                                                         "index":  10,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "cover_fire",
+                                                         "index":  11,
+                                                         "duration_s":  0.5,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "radio_call",
+                                                         "index":  12,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "radio_listen",
+                                                         "index":  13,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "bandage",
+                                                         "index":  14,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     },
+                                                     {
+                                                         "name":  "wounded_sit",
+                                                         "index":  15,
+                                                         "duration_s":  2.0,
+                                                         "channels":  54
+                                                     }
+                                                 ],
+                                       "external_resources":  [
+
+                                                              ],
+                                       "warnings":  [
+
+                                                    ],
+                                       "failures":  [
+
+                                                    ]
+                                   },
+                     "blender_5_2_2":  {
+                                           "total_samples_at_30fps":  749,
+                                           "clips":  {
+                                                         "fire_stand":  {
+                                                                            "frames_30fps":  16,
+                                                                            "duration_s":  0.5,
+                                                                            "cycles_played":  3,
+                                                                            "max_mesh_displacement_m":  0.23731832206249237,
+                                                                            "lowest_mesh_z_m":  -3.4757371736304776E-07
+                                                                        },
+                                                         "fire_walk":  {
+                                                                           "frames_30fps":  22,
+                                                                           "duration_s":  0.7,
+                                                                           "cycles_played":  3,
+                                                                           "max_mesh_displacement_m":  0.9741723537445068,
+                                                                           "lowest_mesh_z_m":  -6.1443182630682713E-07
+                                                                       },
+                                                         "idle_stand":  {
+                                                                            "frames_30fps":  61,
+                                                                            "duration_s":  2.0,
+                                                                            "cycles_played":  3,
+                                                                            "max_mesh_displacement_m":  0.025595294311642647,
+                                                                            "lowest_mesh_z_m":  -6.1389266647893237E-07
+                                                                        },
+                                                         "move_fwd":  {
+                                                                          "frames_30fps":  19,
+                                                                          "duration_s":  0.6,
+                                                                          "cycles_played":  3,
+                                                                          "max_mesh_displacement_m":  0.8521260619163513,
+                                                                          "lowest_mesh_z_m":  -5.6480246257706312E-07
+                                                                      },
+                                                         "reload_stand":  {
+                                                                              "frames_30fps":  91,
+                                                                              "duration_s":  3.0,
+                                                                              "cycles_played":  1,
+                                                                              "max_mesh_displacement_m":  0.39675551652908325,
+                                                                              "lowest_mesh_z_m":  -6.0517209021782037E-07
+                                                                          },
+                                                         "repair":  {
+                                                                        "frames_30fps":  61,
+                                                                        "duration_s":  2.0,
+                                                                        "cycles_played":  3,
+                                                                        "max_mesh_displacement_m":  0.1825786530971527,
+                                                                        "lowest_mesh_z_m":  -5.12320184498094E-07
+                                                                    },
+                                                         "wounded_walk":  {
+                                                                              "frames_30fps":  26,
+                                                                              "duration_s":  0.8333333333333334,
+                                                                              "cycles_played":  3,
+                                                                              "max_mesh_displacement_m":  0.9807974696159363,
+                                                                              "lowest_mesh_z_m":  -3.9848580968282477E-07
+                                                                          },
+                                                         "search_look":  {
+                                                                             "frames_30fps":  91,
+                                                                             "duration_s":  3.0,
+                                                                             "cycles_played":  3,
+                                                                             "max_mesh_displacement_m":  0.14306038618087769,
+                                                                             "lowest_mesh_z_m":  -5.8627313137549208E-07
+                                                                         },
+                                                         "alert_aim":  {
+                                                                           "frames_30fps":  22,
+                                                                           "duration_s":  0.7,
+                                                                           "cycles_played":  1,
+                                                                           "max_mesh_displacement_m":  0.326267808675766,
+                                                                           "lowest_mesh_z_m":  -4.2342608708167973E-07
+                                                                       },
+                                                         "cover_dive":  {
+                                                                            "frames_30fps":  19,
+                                                                            "duration_s":  0.6,
+                                                                            "cycles_played":  1,
+                                                                            "max_mesh_displacement_m":  0.5667609572410583,
+                                                                            "lowest_mesh_z_m":  -3.5452492852527939E-07
+                                                                        },
+                                                         "cover_crouch":  {
+                                                                              "frames_30fps":  61,
+                                                                              "duration_s":  2.0,
+                                                                              "cycles_played":  3,
+                                                                              "max_mesh_displacement_m":  0.03427475318312645,
+                                                                              "lowest_mesh_z_m":  -4.4797241116611985E-07
+                                                                          },
+                                                         "cover_fire":  {
+                                                                            "frames_30fps":  16,
+                                                                            "duration_s":  0.5,
+                                                                            "cycles_played":  3,
+                                                                            "max_mesh_displacement_m":  0.19206060469150543,
+                                                                            "lowest_mesh_z_m":  -4.2493985574765247E-07
+                                                                        },
+                                                         "radio_call":  {
+                                                                            "frames_30fps":  61,
+                                                                            "duration_s":  2.0,
+                                                                            "cycles_played":  3,
+                                                                            "max_mesh_displacement_m":  0.0901106670498848,
+                                                                            "lowest_mesh_z_m":  -5.0582804078658228E-07
+                                                                        },
+                                                         "radio_listen":  {
+                                                                              "frames_30fps":  61,
+                                                                              "duration_s":  2.0,
+                                                                              "cycles_played":  3,
+                                                                              "max_mesh_displacement_m":  0.11850415915250778,
+                                                                              "lowest_mesh_z_m":  -5.0582804078658228E-07
+                                                                          },
+                                                         "bandage":  {
+                                                                         "frames_30fps":  61,
+                                                                         "duration_s":  2.0,
+                                                                         "cycles_played":  3,
+                                                                         "max_mesh_displacement_m":  0.20909230411052704,
+                                                                         "lowest_mesh_z_m":  -4.9484521014164784E-07,
+                                                                         "wrist_contact_bounds_xyz_m":  [
+                                                                                                            [
+                                                                                                                -0.07900013029575348,
+                                                                                                                -0.5269907712936401,
+                                                                                                                0.15500561892986298
+                                                                                                            ],
+                                                                                                            [
+                                                                                                                0.06899990886449814,
+                                                                                                                -0.47300827503204346,
+                                                                                                                0.19299356639385223
+                                                                                                            ]
+                                                                                                        ]
+                                                                     },
+                                                         "wounded_sit":  {
+                                                                             "frames_30fps":  61,
+                                                                             "duration_s":  2.0,
+                                                                             "cycles_played":  3,
+                                                                             "max_mesh_displacement_m":  0.07194534689188004,
+                                                                             "lowest_mesh_z_m":  -1.426144251581718E-07
+                                                                         }
+                                                     },
+                                           "recoil_before":  {
+                                                                 "fire_stand":  {
+                                                                                    "wrist_back_m":  0.049000084400177,
+                                                                                    "prop_rise_deg":  9.00001772954449,
+                                                                                    "chest_lean_deg":  6.848511707273764,
+                                                                                    "shoulder_back_m":  0.038336366415023804
+                                                                                },
+                                                                 "fire_walk":  {
+                                                                                   "wrist_back_m":  0.04199981689453125,
+                                                                                   "prop_rise_deg":  8.468167896938976,
+                                                                                   "chest_lean_deg":  9.362012069681732,
+                                                                                   "shoulder_back_m":  0.024869353510439396
+                                                                               }
+                                                             },
+                                           "recoil_after":  {
+                                                                "fire_stand":  {
+                                                                                   "wrist_back_m":  0.08699975907802582,
+                                                                                   "prop_rise_deg":  20.99995333852585,
+                                                                                   "chest_lean_deg":  16.64927163831746,
+                                                                                   "shoulder_back_m":  0.12444797530770302
+                                                                               },
+                                                                "fire_walk":  {
+                                                                                  "wrist_back_m":  0.08699995279312134,
+                                                                                  "prop_rise_deg":  23.46815941875233,
+                                                                                  "chest_lean_deg":  19.868728659650195,
+                                                                                  "shoulder_back_m":  0.10874626785516739
+                                                                              }
+                                                            }
+                                       }
+                 }
+}

@@ -64,7 +64,7 @@ int CrowdSystem::getGroupSize(int group) const
 
 bool CrowdSystem::isGroupMoving(int group) const
 {
-    return mover.isMoving(crowd, groups, group);
+    return mover.isMoving(crowd, groups, nav, group);
 }
 
 int CrowdSystem::getUnitCount() const
@@ -72,14 +72,47 @@ int CrowdSystem::getUnitCount() const
     return static_cast<int>(crowd.x.size());
 }
 
+void CrowdSystem::addObstacle(const godot::Vector3& center, const godot::Vector2& size, float yaw, bool cover)
+{
+    nav.addObstacle(center.x, center.z, size.x, size.y, yaw, cover);
+}
+
+void CrowdSystem::clearObstacles()
+{
+    nav.clear();
+}
+
+int CrowdSystem::getObstacleCount() const
+{
+    return nav.getObstacleCount();
+}
+
+int CrowdSystem::getCoverCount() const
+{
+    int count = 0;
+    for (const CoverPoint& point : nav.getCover())
+    {
+        if (point.valid)
+        {
+            ++count;
+        }
+    }
+    return count;
+}
+
+bool CrowdSystem::isNavBlocked(const godot::Vector3& point) const
+{
+    return nav.isBlocked(point.x, point.z);
+}
+
 void CrowdSystem::update(float delta)
 {
-    mover.update(crowd, groups, delta);
+    mover.update(crowd, groups, nav, delta);
 }
 
 void CrowdSystem::updateCombat(float delta, bool hasAmmo)
 {
-    combat.update(crowd, groups, hasAmmo, delta);
+    combat.update(crowd, groups, nav, hasAmmo, delta);
     mover.removeDead(crowd);
 }
 
@@ -127,6 +160,20 @@ int CrowdSystem::getGroupTactic(int group) const
 int CrowdSystem::getGroupPhase(int group) const
 {
     return combat.getPhase(group);
+}
+
+int CrowdSystem::getGroupStateCount(int group, int state) const
+{
+    int count = 0;
+    for (std::size_t i = 0; i < crowd.x.size(); ++i)
+    {
+        if (crowd.group[i] == group && crowd.kind[i] != UNIT_KIND_ZOMBIE && crowd.kind[i] != UNIT_KIND_CIVILIAN
+            && crowd.agent.state[i] == state)
+        {
+            ++count;
+        }
+    }
+    return count;
 }
 
 void CrowdSystem::setRadioEnabled(bool enabled)
@@ -215,6 +262,12 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_group_phase", "group"), &CrowdSystem::getGroupPhase);
     ClassDB::bind_method(D_METHOD("set_radio_enabled", "enabled"), &CrowdSystem::setRadioEnabled);
     ClassDB::bind_method(D_METHOD("set_tactics_enabled", "enabled"), &CrowdSystem::setTacticsEnabled);
+    ClassDB::bind_method(D_METHOD("add_obstacle", "center", "size", "yaw", "cover"), &CrowdSystem::addObstacle);
+    ClassDB::bind_method(D_METHOD("clear_obstacles"), &CrowdSystem::clearObstacles);
+    ClassDB::bind_method(D_METHOD("get_obstacle_count"), &CrowdSystem::getObstacleCount);
+    ClassDB::bind_method(D_METHOD("get_cover_count"), &CrowdSystem::getCoverCount);
+    ClassDB::bind_method(D_METHOD("is_nav_blocked", "point"), &CrowdSystem::isNavBlocked);
+    ClassDB::bind_method(D_METHOD("get_group_state_count", "group", "state"), &CrowdSystem::getGroupStateCount);
     ClassDB::bind_method(D_METHOD("set_unit_clips", "kind", "table"), &CrowdSystem::setUnitClips);
     ClassDB::bind_method(D_METHOD("update_render", "camera", "viewport_height", "delta"), &CrowdSystem::updateRender);
     ClassDB::bind_method(D_METHOD("get_buffer", "kind", "lod"), &CrowdSystem::getBuffer);
@@ -233,6 +286,15 @@ void CrowdSystem::_bind_methods()
     BIND_CONSTANT(POSE_WOUNDED);
     BIND_CONSTANT(POSE_WORK);
     BIND_CONSTANT(POSE_ATTACK);
+    BIND_CONSTANT(POSE_SEARCH);
+    BIND_CONSTANT(POSE_ALERT);
+    BIND_CONSTANT(POSE_DIVE);
+    BIND_CONSTANT(POSE_COVER);
+    BIND_CONSTANT(POSE_COVER_FIRE);
+    BIND_CONSTANT(POSE_RADIO);
+    BIND_CONSTANT(POSE_LISTEN);
+    BIND_CONSTANT(POSE_BANDAGE);
+    BIND_CONSTANT(POSE_WOUNDED_SIT);
     BIND_CONSTANT(SQUAD_ADVANCE);
     BIND_CONSTANT(SQUAD_FIX);
     BIND_CONSTANT(SQUAD_FLANK);
@@ -243,4 +305,19 @@ void CrowdSystem::_bind_methods()
     BIND_CONSTANT(PHASE_CLEAR);
     BIND_CONSTANT(PHASE_HOLD);
     BIND_CONSTANT(PHASE_DONE);
+    BIND_CONSTANT(SOLDIER_ADVANCE);
+    BIND_CONSTANT(SOLDIER_IN_POSITION);
+    BIND_CONSTANT(SOLDIER_REPOSITION);
+    BIND_CONSTANT(SOLDIER_RELOAD);
+    BIND_CONSTANT(SOLDIER_RETREAT);
+    BIND_CONSTANT(SOLDIER_WOUNDED);
+    BIND_CONSTANT(SOLDIER_BROKEN);
+    BIND_CONSTANT(SOLDIER_ALERT);
+    BIND_CONSTANT(SOLDIER_SEARCH);
+    BIND_CONSTANT(SOLDIER_TAKE_COVER);
+    BIND_CONSTANT(SOLDIER_IN_COVER);
+    BIND_CONSTANT(SOLDIER_RADIO);
+    BIND_CONSTANT(SOLDIER_LISTEN);
+    BIND_CONSTANT(SOLDIER_BANDAGE);
+    BIND_CONSTANT(SOLDIER_TREATED);
 }

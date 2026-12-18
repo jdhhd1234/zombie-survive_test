@@ -2,6 +2,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
+
+// 한 이동 단계에 새로 만드는 경로 수. 나머지는 다음 단계로 미룬다.
+constexpr int PATH_PLANS_PER_STEP = 10;
+constexpr float PATH_REPLAN_DRIFT = 2.0f;
+constexpr float PATH_POINT_REACHED = 1.2f;
 
 void CrowdMover::addUnits(CrowdData& crowd, GroupData& groups, int kind, int group, float centerX, float centerZ, int count)
 {
@@ -38,6 +44,10 @@ void CrowdMover::addUnits(CrowdData& crowd, GroupData& groups, int kind, int gro
         crowd.pace.push_back(0.0f);
         crowd.animPose.push_back(0);
         crowd.animPhase.push_back(0.0f);
+        crowd.path.emplace_back();
+        crowd.pathStep.push_back(0);
+        crowd.pathGoalX.push_back(centerX);
+        crowd.pathGoalZ.push_back(centerZ);
         agents.push(crowd.agent, kind, crowd.nextUid);
         ++crowd.nextUid;
     }
@@ -124,8 +134,9 @@ void CrowdMover::removeDead(CrowdData& crowd)
     }
 }
 
-void CrowdMover::update(CrowdData& crowd, const GroupData& groups, float delta)
+void CrowdMover::update(CrowdData& crowd, const GroupData& groups, NavWorld& nav, float delta)
 {
+    int plans = PATH_PLANS_PER_STEP;
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
         // 추격이나 도주 중인 유닛은 대열 자리 대신 자기 목표점으로 간다.
@@ -139,21 +150,88 @@ void CrowdMover::update(CrowdData& crowd, const GroupData& groups, float delta)
             goalZ = crowd.moveZ[i];
             speed = crowd.moveSpeed[i];
         }
-        const float dx = goalX - crowd.x[i];
-        const float dz = goalZ - crowd.z[i];
-        const float distance = std::sqrt(dx * dx + dz * dz);
+        // 목표가 건물 안이면 가장 가까운 바깥 자리를 목표로 삼는다.
+        nav.pushOut(goalX, goalZ, UNIT_RADIUS);
         crowd.pace[i] = 0.0f;
-        if (distance < 0.05f || speed <= 0.0f || delta <= 0.0f)
+        const float goalDx = goalX - crowd.x[i];
+        const float goalDz = goalZ - crowd.z[i];
+        if (goalDx * goalDx + goalDz * goalDz < 0.0025f || speed <= 0.0f || delta <= 0.0f)
+        {
+            continue;
+        }
+
+        float stepX = goalX;
+        float stepZ = goalZ;
+        steer(crowd, nav, i, goalX, goalZ, plans, stepX, stepZ);
+        const float dx = stepX - crowd.x[i];
+        const float dz = stepZ - crowd.z[i];
+        const float distance = std::sqrt(dx * dx + dz * dz);
+        if (distance < 0.05f)
         {
             continue;
         }
 
         const float step = std::min(distance, speed * delta);
-        crowd.pace[i] = step / delta;
+        const float oldX = crowd.x[i];
+        const float oldZ = crowd.z[i];
         crowd.x[i] += dx / distance * step;
         crowd.z[i] += dz / distance * step;
+        nav.pushOut(crowd.x[i], crowd.z[i], UNIT_RADIUS);
+        const float movedX = crowd.x[i] - oldX;
+        const float movedZ = crowd.z[i] - oldZ;
+        crowd.pace[i] = std::sqrt(movedX * movedX + movedZ * movedZ) / delta;
         crowd.heading[i] = std::atan2(dx, dz);
     }
+}
+
+void CrowdMover::steer(CrowdData& crowd, NavWorld& nav, std::size_t i, float goalX, float goalZ, int& plans,
+    float& stepX, float& stepZ)
+{
+    std::vector<float>& path = crowd.path[i];
+    const float driftX = goalX - crowd.pathGoalX[i];
+    const float driftZ = goalZ - crowd.pathGoalZ[i];
+    if (driftX * driftX + driftZ * driftZ > PATH_REPLAN_DRIFT * PATH_REPLAN_DRIFT || (path.empty() && plans > 0))
+    {
+        // 목표가 바뀌었으면 직선으로 갈 수 있는지 먼저 보고, 막혔을 때만 길을 찾는다.
+        if (nav.lineClear(crowd.x[i], crowd.z[i], goalX, goalZ))
+        {
+            path.clear();
+            crowd.pathGoalX[i] = goalX;
+            crowd.pathGoalZ[i] = goalZ;
+        }
+        else if (plans > 0)
+        {
+            --plans;
+            crowd.pathStep[i] = 0;
+            crowd.pathGoalX[i] = goalX;
+            crowd.pathGoalZ[i] = goalZ;
+            if (!nav.findPath(crowd.x[i], crowd.z[i], goalX, goalZ, path))
+            {
+                path.clear();
+            }
+        }
+    }
+
+    const int points = static_cast<int>(path.size() / 2);
+    int& at = crowd.pathStep[i];
+    while (at < points)
+    {
+        const float wx = path[static_cast<std::size_t>(at) * 2];
+        const float wz = path[static_cast<std::size_t>(at) * 2 + 1];
+        const float dx = wx - crowd.x[i];
+        const float dz = wz - crowd.z[i];
+        if (dx * dx + dz * dz > PATH_POINT_REACHED * PATH_POINT_REACHED)
+        {
+            break;
+        }
+        ++at;
+    }
+    if (at >= points)
+    {
+        return;
+    }
+    stepX = path[static_cast<std::size_t>(at) * 2];
+    stepZ = path[static_cast<std::size_t>(at) * 2 + 1];
 }
 
 int CrowdMover::countGroup(const CrowdData& crowd, int group) const
@@ -161,7 +239,7 @@ int CrowdMover::countGroup(const CrowdData& crowd, int group) const
     return static_cast<int>(std::count(crowd.group.begin(), crowd.group.end(), group));
 }
 
-bool CrowdMover::isMoving(const CrowdData& crowd, const GroupData& groups, int group) const
+bool CrowdMover::isMoving(const CrowdData& crowd, const GroupData& groups, const NavWorld& nav, int group) const
 {
     if (group < 0 || group >= static_cast<int>(groups.targetX.size()))
     {
@@ -182,6 +260,7 @@ bool CrowdMover::isMoving(const CrowdData& crowd, const GroupData& groups, int g
             goalX = crowd.moveX[i];
             goalZ = crowd.moveZ[i];
         }
+        nav.pushOut(goalX, goalZ, UNIT_RADIUS);
         const float dx = goalX - crowd.x[i];
         const float dz = goalZ - crowd.z[i];
         if (dx * dx + dz * dz > 0.25f)
@@ -280,6 +359,11 @@ void CrowdMover::eraseAt(CrowdData& crowd, std::size_t index)
     moveLastTo(crowd.pace, index);
     moveLastTo(crowd.animPose, index);
     moveLastTo(crowd.animPhase, index);
+    crowd.path[index] = std::move(crowd.path.back());
+    crowd.path.pop_back();
+    moveLastTo(crowd.pathStep, index);
+    moveLastTo(crowd.pathGoalX, index);
+    moveLastTo(crowd.pathGoalZ, index);
     agents.moveLast(crowd.agent, index);
 }
 

@@ -18,6 +18,16 @@ const DECOR: Array[String] = [
     "vehicles/wrecked_police_car",
 ]
 
+# 지나갈 수 있는 장식(문은 통로, 가로등·신호등·나무는 기둥이 가늘다).
+const PASSABLE: Array[String] = [
+    "props/base_gate", "props/street_lamp", "props/traffic_light",
+    "props/tree_dead",
+]
+# 막기는 하지만 몸을 숨길 수 없는 것(철망, 천막).
+const NO_COVER: Array[String] = [
+    "props/chainlink_fence", "props/military_tent",
+]
+
 var _overlays: Array[StandardMaterial3D] = []
 var _labels: Array[Label3D] = []
 var _placements: Dictionary = {}
@@ -39,6 +49,20 @@ func build(zones: Array[Zone], library: AssetLibrary) -> void:
         if model in DECOR and not library.has_model(model):
             continue
         _add_models(library, model, _placements[model])
+
+
+## 배치한 건물과 소품을 유닛의 충돌, 길찾기, 엄폐물로 등록한다.
+func register_obstacles(crowd: CrowdSystem, library: AssetLibrary) -> void:
+    crowd.clear_obstacles()
+    for model in _placements:
+        if model in PASSABLE:
+            continue
+        if model in DECOR and not library.has_model(model):
+            continue
+        var size := library.model_size(model)
+        for placement: Transform3D in _placements[model]:
+            crowd.add_obstacle(placement.origin, Vector2(size.x, size.z),
+                    placement.basis.get_euler().y, not model in NO_COVER)
 
 
 func refresh(zones: Array[Zone]) -> void:

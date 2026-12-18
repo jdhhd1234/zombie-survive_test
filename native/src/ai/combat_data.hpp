@@ -1,6 +1,7 @@
 #pragma once
 
 #include "spatial_grid.hpp"
+#include "tactics_data.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -18,6 +19,8 @@ struct CombatScratch
     std::vector<float> threatDist; // 좀비: 노리는 병사까지 거리
 
     std::vector<std::vector<int>> roster; // 무리별 살아 있는 병사 인덱스
+    std::vector<std::vector<TeamPlan>> teams; // 무리별 조 계획
+    std::vector<int> teamRank; // 병사: 조 안 순번(0이 조장)
     std::vector<int> nearby; // 격자 검색 결과를 담는 버퍼
 };
 

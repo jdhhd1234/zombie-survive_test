@@ -11,6 +11,14 @@ constexpr std::uint8_t SOLDIER_RELOAD = 3;
 constexpr std::uint8_t SOLDIER_RETREAT = 4;     // 분대를 따라 물러난다
 constexpr std::uint8_t SOLDIER_WOUNDED = 5;     // 크게 다쳐 대열 안쪽으로 물러난다
 constexpr std::uint8_t SOLDIER_BROKEN = 6;      // 무너져 달아난다
+constexpr std::uint8_t SOLDIER_ALERT = 7;       // 감지: 방금 좀비를 보고 움찔하며 총을 겨눈다
+constexpr std::uint8_t SOLDIER_SEARCH = 8;      // 탐색: 보이지 않게 된 좀비를 두리번거리며 찾는다
+constexpr std::uint8_t SOLDIER_TAKE_COVER = 9;  // 엄폐: 가까운 엄폐물로 뛰어간다
+constexpr std::uint8_t SOLDIER_IN_COVER = 10;   // 엄폐물 뒤에 웅크려 쏜다
+constexpr std::uint8_t SOLDIER_RADIO = 11;      // 지원: 무전으로 주변 분대에 지원을 요청한다
+constexpr std::uint8_t SOLDIER_LISTEN = 12;     // 명령 수행: 무전으로 새 명령을 듣는다
+constexpr std::uint8_t SOLDIER_BANDAGE = 13;    // 지원: 다친 조원에게 붕대를 감는다
+constexpr std::uint8_t SOLDIER_TREATED = 14;    // 앉아서 치료받는다
 
 // 분대 작전 상태
 constexpr std::uint8_t SQUAD_ADVANCE = 0; // 접촉이 없다. 명령 지점으로 간다
@@ -91,6 +99,21 @@ struct SquadState
     float quiet = 0.0f;  // 접촉 없이 지난 시간
     float goalX = 0.0f;  // 분대가 지금 가려는 지점
     float goalZ = 0.0f;
+
+    // 명령 수행과 지원 요청
+    float orderAge = 1000.0f; // 마지막 명령을 받은 뒤 지난 시간. 조장이 무전을 듣는 동안 조원은 기다린다
+    float callAge = 1000.0f;  // 마지막 지원 요청 뒤 지난 시간
+    bool hadContacts = false; // 지난 판단에 접촉이 있었다
+};
+
+// 조(8명)의 이동 계획. 소대(무리)가 받은 지점을 조마다 나눠 맡는다.
+struct TeamPlan
+{
+    int leader = -1;      // 조장 인덱스
+    int members = 0;
+    float goalX = 0.0f;   // 조장이 갈 지점
+    float goalZ = 0.0f;
+    float facing = 0.0f;  // 조가 도착해서 바라볼 방향(heading)
 };
 
 // 분대가 아는 것으로 그린 상황. 분대 판단 때마다 새로 만든다.

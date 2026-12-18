@@ -4,11 +4,13 @@
 #include <algorithm>
 #include <cmath>
 
-void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, const CombatScratch& scratch,
-    const std::vector<SquadState>& squads, const SquadTactics& tactics, CombatRandom& random, bool hasAmmo,
-    float delta, CombatReport& report)
+void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, const NavWorld& nav,
+    const CombatScratch& scratch, const std::vector<SquadState>& squads, const SquadTactics& tactics,
+    const FireTeams& teams, CombatRandom& random, bool hasAmmo, float delta, CombatReport& report)
 {
     AgentData& agent = crowd.agent;
+    cover.begin(crowd, nav);
+    medic.update(crowd, scratch);
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
         // 이번 단계에 좀비에게 쓰러진 병사는 움직이지도 쏘지도 못한다.
@@ -16,8 +18,11 @@ void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, const Comba
         {
             continue;
         }
+        const std::uint8_t before = agent.state[i];
         const SquadState& squad = squads[static_cast<std::size_t>(crowd.group[i])];
         agent.cooldown[i] = std::max(0.0f, agent.cooldown[i] - delta);
+        agent.alertTime[i] = std::max(0.0f, agent.alertTime[i] - delta);
+        agent.radioTime[i] = std::max(0.0f, agent.radioTime[i] - delta);
         if (agent.reload[i] > 0.0f)
         {
             agent.reload[i] -= delta;
@@ -28,47 +33,103 @@ void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, const Comba
             }
         }
 
-        // 무너진 병사는 쏘지 않고 달아나기만 한다.
         if (agent.broken[i] != 0)
         {
+            // 무너진 병사는 쏘지 않고 달아나기만 한다.
             agent.state[i] = SOLDIER_BROKEN;
+            cover.release(crowd, i);
             flee(crowd, scratch, squad, i);
-            continue;
         }
-
-        bool moving = false;
-        move(crowd, groups, scratch, squad, tactics, i, moving);
-        if (agent.reload[i] > 0.0f)
+        else if (!duty(crowd, scratch, squad, i, groups.speed[static_cast<std::size_t>(crowd.group[i])], delta))
         {
-            agent.state[i] = SOLDIER_RELOAD;
-            continue;
-        }
-        if (agent.cooldown[i] > 0.0f)
-        {
-            continue;
-        }
-
-        float range = MELEE_RANGE;
-        if (hasAmmo)
-        {
-            range = FIRE_RANGE;
-        }
-        const int slot = pickTarget(crowd, scratch, squad, i, range);
-        if (slot < 0)
-        {
-            // 쏠 것이 없을 때 반쯤 빈 탄창은 갈아 둔다.
-            if (hasAmmo && agent.rounds[i] < MAGAZINE_SIZE / 2)
+            bool moving = false;
+            move(crowd, groups, nav, scratch, squad, tactics, teams, i, delta, moving);
+            notice(crowd, squad, i, moving);
+            if (agent.reload[i] > 0.0f)
             {
-                agent.reload[i] = RELOAD_TIME;
+                if (agent.state[i] != SOLDIER_IN_COVER && agent.state[i] != SOLDIER_TAKE_COVER)
+                {
+                    agent.state[i] = SOLDIER_RELOAD;
+                }
             }
-            continue;
+            else if (agent.cooldown[i] <= 0.0f)
+            {
+                float range = MELEE_RANGE;
+                if (hasAmmo)
+                {
+                    range = FIRE_RANGE;
+                }
+                const int slot = pickTarget(crowd, scratch, squad, i, range);
+                if (slot >= 0)
+                {
+                    fire(crowd, groups, scratch, random, i, static_cast<std::size_t>(slot), range, hasAmmo, moving);
+                    if (hasAmmo)
+                    {
+                        ++report.shots[crowd.group[i]];
+                    }
+                }
+                else if (hasAmmo && agent.rounds[i] < MAGAZINE_SIZE / 2)
+                {
+                    // 쏠 것이 없을 때 반쯤 빈 탄창은 갈아 둔다.
+                    agent.reload[i] = RELOAD_TIME;
+                }
+            }
         }
-        fire(crowd, groups, scratch, random, i, static_cast<std::size_t>(slot), range, hasAmmo, moving);
-        if (hasAmmo)
+
+        agent.actTime[i] += delta;
+        if (agent.state[i] != before)
         {
-            ++report.shots[crowd.group[i]];
+            agent.actTime[i] = 0.0f;
         }
     }
+}
+
+bool SoldierBrain::duty(CrowdData& crowd, const CombatScratch& scratch, const SquadState& squad,
+    std::size_t soldier, float speed, float delta)
+{
+    AgentData& agent = crowd.agent;
+    float x = 0.0f;
+    float z = 0.0f;
+    bool bandaging = false;
+    if (medic.duty(crowd, scratch, soldier, delta, x, z, bandaging))
+    {
+        cover.release(crowd, soldier);
+        moveTo(crowd, soldier, x, z, speed);
+        agent.state[soldier] = SOLDIER_ADVANCE;
+        if (bandaging)
+        {
+            agent.state[soldier] = SOLDIER_BANDAGE;
+        }
+        return true;
+    }
+    if (medic.isTreated(soldier))
+    {
+        cover.release(crowd, soldier);
+        hold(crowd, soldier);
+        agent.state[soldier] = SOLDIER_TREATED;
+        return true;
+    }
+    if (agent.radioTime[soldier] > 0.0f)
+    {
+        hold(crowd, soldier);
+        agent.state[soldier] = SOLDIER_RADIO;
+        return true;
+    }
+
+    // 새 명령: 조장은 무전을 듣고, 조원은 순번대로 조금씩 늦게 움직이기 시작한다.
+    const int rank = scratch.teamRank[soldier];
+    const float wait = ORDER_LISTEN + static_cast<float>(rank) * ORDER_STAGGER;
+    if (agent.role[soldier] != ROLE_FOLLOW || squad.orderAge >= wait || seesAny(crowd, soldier))
+    {
+        return false;
+    }
+    hold(crowd, soldier);
+    agent.state[soldier] = SOLDIER_IN_POSITION;
+    if (rank == 0 && squad.orderAge < ORDER_LISTEN)
+    {
+        agent.state[soldier] = SOLDIER_LISTEN;
+    }
+    return true;
 }
 
 int SoldierBrain::nearestVisible(const CrowdData& crowd, const CombatScratch& scratch, std::size_t soldier,
@@ -101,21 +162,31 @@ int SoldierBrain::nearestVisible(const CrowdData& crowd, const CombatScratch& sc
     return nearest;
 }
 
-void SoldierBrain::move(CrowdData& crowd, const GroupData& groups, const CombatScratch& scratch,
-    const SquadState& squad, const SquadTactics& tactics, std::size_t soldier, bool& moving)
+void SoldierBrain::move(CrowdData& crowd, const GroupData& groups, const NavWorld& nav,
+    const CombatScratch& scratch, const SquadState& squad, const SquadTactics& tactics, const FireTeams& teams,
+    std::size_t soldier, float delta, bool& moving)
 {
     AgentData& agent = crowd.agent;
     const bool wounded = agent.hp[soldier] <= WOUNDED_HP;
+    float speed = groups.speed[static_cast<std::size_t>(crowd.group[soldier])];
     float slotX = 0.0f;
     float slotZ = 0.0f;
-    tactics.slotOf(crowd, squad, soldier, slotX, slotZ);
+    if (agent.role[soldier] == ROLE_FOLLOW)
+    {
+        float pace = 1.0f;
+        teams.slotOf(crowd, scratch, soldier, slotX, slotZ, pace);
+        speed *= pace;
+    }
+    else
+    {
+        tactics.slotOf(crowd, squad, soldier, slotX, slotZ);
+    }
     if (wounded && squad.op != SQUAD_ADVANCE)
     {
         // 크게 다친 병사는 교전 중에 분대 중심 뒤쪽으로 물러난다.
         slotX = squad.centerX - std::sin(squad.bearing) * WOUNDED_PULLBACK;
         slotZ = squad.centerZ - std::cos(squad.bearing) * WOUNDED_PULLBACK;
     }
-    float speed = groups.speed[static_cast<std::size_t>(crowd.group[soldier])];
     if (wounded)
     {
         speed *= WOUNDED_SPEED;
@@ -126,6 +197,7 @@ void SoldierBrain::move(CrowdData& crowd, const GroupData& groups, const CombatS
     if (zombie >= 0 && near <= REPOSITION_RANGE && near > BITE_RANGE)
     {
         // 너무 가까이 온 좀비에게서 한 걸음 물러나며 쏜다. 이미 붙잡혔으면 그 자리에서 싸운다.
+        cover.release(crowd, soldier);
         const std::size_t z = static_cast<std::size_t>(zombie);
         const float awayX = (crowd.x[soldier] - crowd.x[z]) / std::max(0.01f, near);
         const float awayZ = (crowd.z[soldier] - crowd.z[z]) / std::max(0.01f, near);
@@ -139,18 +211,42 @@ void SoldierBrain::move(CrowdData& crowd, const GroupData& groups, const CombatS
     const float dx = slotX - crowd.x[soldier];
     const float dz = slotZ - crowd.z[soldier];
     moving = dx * dx + dz * dz > SLOT_REACHED * SLOT_REACHED;
+    bool halted = false;
     if (moving && zombie >= 0 && near <= HALT_RANGE && squad.op != SQUAD_RECOVER && !wounded)
     {
         // 가는 길이 보이는 좀비 쪽이면 분대 판단을 기다리지 않고 멈춰서 쏜다.
         const std::size_t z = static_cast<std::size_t>(zombie);
         const float towardX = crowd.x[z] - crowd.x[soldier];
         const float towardZ = crowd.z[z] - crowd.z[soldier];
-        if (dx * towardX + dz * towardZ > 0.0f)
+        halted = dx * towardX + dz * towardZ > 0.0f;
+    }
+
+    // 버티는 중(견제, 측면, 진지 확보)이거나 길에서 멈췄으면 가까운 엄폐물로 뛰어가 웅크린다.
+    const bool holding = squad.op == SQUAD_FIX || squad.op == SQUAD_FLANK || squad.phase == PHASE_HOLD || halted;
+    if (!wounded && holding)
+    {
+        float coverX = slotX;
+        float coverZ = slotZ;
+        if (halted)
         {
-            slotX = crowd.x[soldier];
-            slotZ = crowd.z[soldier];
-            moving = false;
+            coverX = crowd.x[soldier];
+            coverZ = crowd.z[soldier];
         }
+        if (takeCover(crowd, nav, soldier, coverX, coverZ, speed, delta, moving))
+        {
+            return;
+        }
+    }
+    else
+    {
+        cover.release(crowd, soldier);
+    }
+
+    if (halted)
+    {
+        slotX = crowd.x[soldier];
+        slotZ = crowd.z[soldier];
+        moving = false;
     }
     moveTo(crowd, soldier, slotX, slotZ, speed);
     if (wounded)
@@ -169,6 +265,138 @@ void SoldierBrain::move(CrowdData& crowd, const GroupData& groups, const CombatS
     {
         agent.state[soldier] = SOLDIER_IN_POSITION;
     }
+}
+
+bool SoldierBrain::takeCover(CrowdData& crowd, const NavWorld& nav, std::size_t soldier, float slotX, float slotZ,
+    float speed, float delta, bool& moving)
+{
+    AgentData& agent = crowd.agent;
+    float threatX = 0.0f;
+    float threatZ = 0.0f;
+    float threat = 0.0f;
+    if (!nearestKnown(crowd, soldier, threatX, threatZ, threat) || threat > COVER_TRIGGER)
+    {
+        cover.release(crowd, soldier);
+        return false;
+    }
+    if (!cover.seek(crowd, nav, soldier, slotX, slotZ, threatX, threatZ, delta))
+    {
+        return false;
+    }
+
+    const CoverPoint& point = nav.getCover()[static_cast<std::size_t>(agent.coverIndex[soldier])];
+    const float dx = point.x - crowd.x[soldier];
+    const float dz = point.z - crowd.z[soldier];
+    moving = dx * dx + dz * dz > COVER_REACHED * COVER_REACHED;
+    if (moving)
+    {
+        moveTo(crowd, soldier, point.x, point.z, speed * COVER_SPRINT);
+        agent.state[soldier] = SOLDIER_TAKE_COVER;
+        return true;
+    }
+    hold(crowd, soldier);
+    agent.state[soldier] = SOLDIER_IN_COVER;
+    // 쏘지 않을 때도 위협 쪽을 본다. 쏘면 fire()가 표적 쪽으로 다시 돌린다.
+    crowd.heading[soldier] = std::atan2(threatX - crowd.x[soldier], threatZ - crowd.z[soldier]);
+    return true;
+}
+
+void SoldierBrain::notice(CrowdData& crowd, const SquadState& squad, std::size_t soldier, bool moving)
+{
+    AgentData& agent = crowd.agent;
+    const std::uint8_t state = agent.state[soldier];
+    if (state != SOLDIER_IN_POSITION && state != SOLDIER_ADVANCE)
+    {
+        return;
+    }
+
+    // 감지: 아무도 안 보다가 방금 좀비가 보이면 움찔하며 그쪽으로 총을 겨눈다.
+    bool fresh = false;
+    bool settled = false;
+    for (int k = 0; k < MEMORY_SLOTS; ++k)
+    {
+        const std::size_t slot = soldier * MEMORY_SLOTS + static_cast<std::size_t>(k);
+        if (agent.memVisible[slot] == 0)
+        {
+            continue;
+        }
+        if (agent.memKnown[slot] <= agent.reaction[soldier])
+        {
+            fresh = true;
+            crowd.heading[soldier] = std::atan2(agent.memX[slot] - crowd.x[soldier], agent.memZ[slot] - crowd.z[soldier]);
+        }
+        else
+        {
+            settled = true;
+        }
+    }
+    if (fresh && !settled && agent.alertTime[soldier] <= 0.0f)
+    {
+        agent.alertTime[soldier] = ALERT_TIME;
+    }
+    if (agent.alertTime[soldier] > 0.0f)
+    {
+        agent.state[soldier] = SOLDIER_ALERT;
+        return;
+    }
+
+    // 탐색: 서 있는데 보이는 좀비가 없고, 사라진 좀비를 기억하거나 분대가 접촉을 알거나
+    // 지역을 소탕하는 중이면 두리번거린다. 기억한 좀비가 있으면 그쪽을 본다.
+    if (moving || seesAny(crowd, soldier))
+    {
+        return;
+    }
+    float x = 0.0f;
+    float z = 0.0f;
+    float distance = 0.0f;
+    if (nearestKnown(crowd, soldier, x, z, distance))
+    {
+        agent.state[soldier] = SOLDIER_SEARCH;
+        crowd.heading[soldier] = std::atan2(x - crowd.x[soldier], z - crowd.z[soldier]);
+    }
+    else if (!squad.contacts.empty() || squad.phase == PHASE_CLEAR)
+    {
+        agent.state[soldier] = SOLDIER_SEARCH;
+    }
+}
+
+bool SoldierBrain::nearestKnown(const CrowdData& crowd, std::size_t soldier, float& x, float& z,
+    float& distance) const
+{
+    const AgentData& agent = crowd.agent;
+    bool found = false;
+    float bestSq = 0.0f;
+    for (int k = 0; k < MEMORY_SLOTS; ++k)
+    {
+        const std::size_t slot = soldier * MEMORY_SLOTS + static_cast<std::size_t>(k);
+        if (agent.memUid[slot] == NO_UID || confidence(agent, slot) < MEMORY_MIN_CONFIDENCE)
+        {
+            continue;
+        }
+        const float dx = agent.memX[slot] - crowd.x[soldier];
+        const float dz = agent.memZ[slot] - crowd.z[soldier];
+        if (!found || dx * dx + dz * dz < bestSq)
+        {
+            found = true;
+            bestSq = dx * dx + dz * dz;
+            x = agent.memX[slot];
+            z = agent.memZ[slot];
+        }
+    }
+    distance = std::sqrt(bestSq);
+    return found;
+}
+
+bool SoldierBrain::seesAny(const CrowdData& crowd, std::size_t soldier) const
+{
+    for (int k = 0; k < MEMORY_SLOTS; ++k)
+    {
+        if (crowd.agent.memVisible[soldier * MEMORY_SLOTS + static_cast<std::size_t>(k)] != 0)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void SoldierBrain::flee(CrowdData& crowd, const CombatScratch& scratch, const SquadState& squad,
@@ -274,6 +502,10 @@ void SoldierBrain::fire(CrowdData& crowd, const GroupData& groups, const CombatS
     {
         chance *= MOVING_AIM;
     }
+    if (agent.state[soldier] == SOLDIER_IN_COVER)
+    {
+        chance *= COVER_AIM;
+    }
     if (agent.hp[soldier] <= WOUNDED_HP)
     {
         chance *= WOUNDED_AIM;
@@ -330,6 +562,11 @@ int SoldierBrain::indexOf(const CombatScratch& scratch, std::uint32_t uid) const
         return -1;
     }
     return scratch.uidIndex[uid];
+}
+
+void SoldierBrain::hold(CrowdData& crowd, std::size_t soldier)
+{
+    moveTo(crowd, soldier, crowd.x[soldier], crowd.z[soldier], 1.0f);
 }
 
 void SoldierBrain::moveTo(CrowdData& crowd, std::size_t soldier, float x, float z, float speed)

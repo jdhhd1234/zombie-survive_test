@@ -17,7 +17,16 @@ constexpr std::uint8_t POSE_RELOAD = 4;
 constexpr std::uint8_t POSE_WOUNDED = 5;
 constexpr std::uint8_t POSE_WORK = 6;
 constexpr std::uint8_t POSE_ATTACK = 7;
-constexpr int POSE_COUNT = 8;
+constexpr std::uint8_t POSE_SEARCH = 8;
+constexpr std::uint8_t POSE_ALERT = 9;
+constexpr std::uint8_t POSE_DIVE = 10;
+constexpr std::uint8_t POSE_COVER = 11;
+constexpr std::uint8_t POSE_COVER_FIRE = 12;
+constexpr std::uint8_t POSE_RADIO = 13;
+constexpr std::uint8_t POSE_LISTEN = 14;
+constexpr std::uint8_t POSE_BANDAGE = 15;
+constexpr std::uint8_t POSE_WOUNDED_SIT = 16;
+constexpr int POSE_COUNT = 17;
 
 // 클립 표의 한 줄에 들어가는 값의 수: 시작 프레임, 프레임 수, 기준 속도(m/s, 0이면 시간 재생), 반복 여부
 constexpr int CLIP_FIELDS = 4;
@@ -52,6 +61,8 @@ public:
 private:
     std::uint8_t choosePose(const CrowdData& crowd, std::size_t index) const;
     std::uint8_t soldierPose(const CrowdData& crowd, std::size_t index, bool moving) const;
+    std::uint8_t coverPose(const CrowdData& crowd, std::size_t index) const;
+    bool seesZombie(const CrowdData& crowd, std::size_t index) const;
     std::uint8_t resolve(int kind, std::uint8_t pose, bool moving) const;
     bool hasClip(int kind, std::uint8_t pose) const;
     float startPhase(const CrowdData& crowd, std::size_t index) const;

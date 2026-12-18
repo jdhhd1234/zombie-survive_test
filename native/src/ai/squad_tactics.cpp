@@ -16,6 +16,7 @@ void SquadTactics::brief(CrowdData& crowd, std::vector<SquadState>& squads, int 
     orders.give(squad, order, x, z, radius);
     // 플레이어 명령이 분대의 작전보다 먼저다. 접촉이 남아 있으면 다음 판단에서 다시 멈춘다.
     squad.thinkTimer = 0.0f;
+    squad.orderAge = 0.0f;
     squad.flanked = false;
     squad.op = SQUAD_ADVANCE;
     squad.opTime = 0.0f;

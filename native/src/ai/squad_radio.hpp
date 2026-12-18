@@ -13,6 +13,8 @@ public:
     bool isEnabled() const;
     void report(SquadState& squad, std::uint32_t uid, float x, float z);
     void update(std::vector<SquadState>& squads, const CombatScratch& scratch, float delta);
+    // 지원 요청: caller가 아는 접촉을 가까운 다른 소대에 알린다. 보고와 같이 무전 지연 뒤에 닿는다.
+    void callSupport(std::vector<SquadState>& squads, const CombatScratch& scratch, std::size_t caller);
 
 private:
     void deliver(SquadState& squad, const PendingReport& report);

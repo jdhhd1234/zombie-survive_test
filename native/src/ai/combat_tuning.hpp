@@ -136,3 +136,46 @@ constexpr float BITE_DAMAGE = 30.0f;
 constexpr float CROWD_RING = 0.8f;        // 한 병사에게 몰린 좀비가 둘러서는 반지름
 
 constexpr float GRID_CELL = 8.0f;
+
+// 조(8명)와 이동
+constexpr int TEAM_SIZE = 8;
+constexpr float TEAM_SPACING = 9.0f;      // 소대 안 조끼리 옆 간격
+constexpr float TEAM_STAGGER = 3.0f;      // 홀수 조는 이만큼 뒤에 선다
+constexpr float MEMBER_SIDE = 2.2f;       // 쐐기 대형에서 조원 옆 간격
+constexpr float MEMBER_BACK = 1.8f;       // 쐐기 대형에서 조원 앞뒤 간격
+constexpr float MEMBER_JITTER = 0.6f;     // 조원마다 자리를 이만큼 흩뜨린다
+constexpr float LEADER_PACE = 1.0f;       // 조장은 소대 속도로 간다. 조원은 이보다 조금 빨라 따라붙는다
+constexpr float FOLLOWER_PACE_MIN = 1.0f;
+constexpr float FOLLOWER_PACE_SPREAD = 0.1f;
+constexpr float CATCH_UP_DISTANCE = 5.0f; // 자리에서 이만큼 떨어지면 서둘러 따라간다
+constexpr float CATCH_UP_PACE = 1.15f;
+constexpr float LEADER_MOVING = 3.0f;     // 조장이 목표에서 이만큼 멀면 아직 가는 중이다
+constexpr float TEAM_FACE_DISTANCE = 12.0f; // 소대 중심이 목표에서 이만큼 멀 때만 진행 방향을 다시 잡는다
+
+// 명령 수행
+constexpr float ORDER_LISTEN = 1.4f;      // 조장이 무전으로 명령을 듣는 시간
+constexpr float ORDER_STAGGER = 0.12f;    // 조원은 순번마다 이만큼 늦게 출발한다
+
+// 감지와 엄폐
+constexpr float ALERT_TIME = 0.7f;
+constexpr float COVER_TRIGGER = 26.0f;    // 아는 좀비가 이 안이면 엄폐물을 찾는다
+constexpr float COVER_SEARCH = 10.0f;     // 내 위치에서 이 안의 엄폐 지점만 본다
+constexpr float COVER_ABANDON = 5.0f;     // 좀비가 이보다 가까우면 엄폐를 버리고 물러난다
+constexpr float COVER_FACING = 0.3f;      // 엄폐물이 위협 쪽을 이만큼 이상 가려야 한다
+constexpr float COVER_SLOT_WEIGHT = 0.6f; // 맡은 자리에서 먼 엄폐 지점은 덜 고른다
+constexpr float COVER_RETRY = 1.0f;
+constexpr float COVER_REACHED = 0.6f;
+constexpr float COVER_SPRINT = 1.15f;     // 엄폐물로 급하게 뛰어가는 속도 배율
+constexpr float COVER_AIM = 1.15f;        // 엄폐물에 기대 쏘면 명중률이 오른다
+constexpr float COVER_DIVE_TIME = 0.6f;   // 엄폐물에 몸을 던져 웅크리는 시간
+
+// 지원
+constexpr float RADIO_CALL_TIME = 2.0f;
+constexpr float SUPPORT_CALL_RANGE = 90.0f; // 지원 요청을 받는 다른 소대까지 거리
+constexpr float SUPPORT_CALL_GAP = 20.0f;   // 지원 요청 사이 최소 간격
+constexpr float MEDIC_SAFE = 12.0f;       // 이 안에 보이는 좀비가 없어야 치료한다
+constexpr float MEDIC_RANGE = 25.0f;      // 이 안의 조원만 치료하러 간다
+constexpr float BANDAGE_REACH = 1.3f;
+constexpr float BANDAGE_TIME = 6.0f;
+constexpr float BANDAGE_HEAL = 40.0f;
+constexpr float BANDAGE_MAX_HP = 80.0f;

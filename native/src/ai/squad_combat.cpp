@@ -29,7 +29,7 @@ void SquadCombat::brief(CrowdData& crowd, int group, float x, float z, float rad
     tactics.brief(crowd, squads, group, order, x, z, radius);
 }
 
-void SquadCombat::update(CrowdData& crowd, const GroupData& groups, bool hasAmmo, float delta)
+void SquadCombat::update(CrowdData& crowd, const GroupData& groups, const NavWorld& nav, bool hasAmmo, float delta)
 {
     const std::size_t groupCount = groups.targetX.size();
     ensureSquads(groupCount);
@@ -39,9 +39,11 @@ void SquadCombat::update(CrowdData& crowd, const GroupData& groups, bool hasAmmo
     radio.update(squads, scratch, delta);
     soldierSenses.perceive(crowd, scratch, squads, radio, delta);
     tactics.update(crowd, groups, scratch, squads, delta);
+    teams.organize(crowd, scratch, squads);
+    callForSupport(crowd, delta);
     morale.update(crowd, scratch, squads, hasAmmo, delta);
     zombies.update(crowd, scratch, delta);
-    soldiers.update(crowd, groups, scratch, squads, tactics, random, hasAmmo, delta, report);
+    soldiers.update(crowd, groups, nav, scratch, squads, tactics, teams, random, hasAmmo, delta, report);
     countDeaths(crowd);
     countMembers(crowd);
 }
@@ -196,4 +198,32 @@ bool SquadCombat::hasGroup(int group) const
 bool SquadCombat::hasSquad(int group) const
 {
     return group >= 0 && group < static_cast<int>(squads.size());
+}
+
+void SquadCombat::callForSupport(CrowdData& crowd, float delta)
+{
+    for (std::size_t g = 0; g < squads.size(); ++g)
+    {
+        SquadState& squad = squads[g];
+        squad.orderAge += delta;
+        squad.callAge += delta;
+        const bool contacts = !squad.contacts.empty();
+        const bool fresh = contacts && !squad.hadContacts;
+        squad.hadContacts = contacts;
+        if (!fresh || squad.callAge < SUPPORT_CALL_GAP || g >= scratch.teams.size() || scratch.teams[g].empty())
+        {
+            continue;
+        }
+        // 첫 조의 조장이 소대 무전을 맡는다.
+        for (const TeamPlan& plan : scratch.teams[g])
+        {
+            if (plan.leader >= 0)
+            {
+                crowd.agent.radioTime[static_cast<std::size_t>(plan.leader)] = RADIO_CALL_TIME;
+                break;
+            }
+        }
+        squad.callAge = 0.0f;
+        radio.callSupport(squads, scratch, g);
+    }
 }

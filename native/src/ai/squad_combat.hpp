@@ -26,7 +26,7 @@ public:
     void setTacticsEnabled(bool enabled);
     // 플레이어 명령. radius가 0보다 크면 그 지역을 확보하고, 아니면 그 지점으로 이동한다.
     void brief(CrowdData& crowd, int group, float x, float z, float radius);
-    void update(CrowdData& crowd, const GroupData& groups, bool hasAmmo, float delta);
+    void update(CrowdData& crowd, const GroupData& groups, const NavWorld& nav, bool hasAmmo, float delta);
     // 무리 전체가 병사의 존재를 알아채고 찾아 나선다.
     void alertGroup(CrowdData& crowd, int group);
 
@@ -43,6 +43,8 @@ private:
     void resetReport(std::size_t groupCount);
     void countDeaths(CrowdData& crowd);
     void countMembers(const CrowdData& crowd);
+    // 명령과 지원 요청 시계를 돌리고, 처음 접촉한 소대의 조장이 무전으로 지원을 요청한다.
+    void callForSupport(CrowdData& crowd, float delta);
     bool hasGroup(int group) const;
     bool hasSquad(int group) const;
 
@@ -51,6 +53,7 @@ private:
     SoldierSenses soldierSenses;
     SquadTactics tactics;
     SoldierMorale morale;
+    FireTeams teams;
     SoldierBrain soldiers;
     ZombieBrain zombies;
     std::vector<SquadState> squads;

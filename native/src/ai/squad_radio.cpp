@@ -112,3 +112,27 @@ bool SquadRadio::isGone(const CombatScratch& scratch, std::uint32_t uid) const
 {
     return uid == NO_UID || uid >= scratch.uidIndex.size() || scratch.uidIndex[uid] < 0;
 }
+
+void SquadRadio::callSupport(std::vector<SquadState>& squads, const CombatScratch& scratch, std::size_t caller)
+{
+    const SquadState& source = squads[caller];
+    const float rangeSq = SUPPORT_CALL_RANGE * SUPPORT_CALL_RANGE;
+    for (std::size_t g = 0; g < squads.size(); ++g)
+    {
+        if (g == caller || g >= scratch.roster.size() || scratch.roster[g].empty())
+        {
+            continue;
+        }
+        SquadState& other = squads[g];
+        const float dx = other.centerX - source.centerX;
+        const float dz = other.centerZ - source.centerZ;
+        if (dx * dx + dz * dz > rangeSq)
+        {
+            continue;
+        }
+        for (const SquadContact& contact : source.contacts)
+        {
+            report(other, contact.uid, contact.x, contact.z);
+        }
+    }
+}

@@ -1,15 +1,21 @@
 extends SceneTree
 ## 구운 유닛 애니메이션을 MultiMesh로 그려 PNG로 저장한다.
 ##
-## godot --path . --script res://tests/anim_preview.gd -- infantry out.png 0
-## 줄마다 동작 자리 하나, 칸마다 다른 프레임이다. 마지막 인자는 LOD다.
+## godot --path . --script res://tests/anim_preview.gd -- infantry out.png 0 8
+## 줄마다 동작 자리 하나, 칸마다 다른 프레임이다. 인자는 LOD, 첫 동작 순번.
 
 const COLUMNS: int = 6
 const POSES: Array[int] = [
     CrowdSystem.POSE_IDLE, CrowdSystem.POSE_MOVE, CrowdSystem.POSE_FIRE,
     CrowdSystem.POSE_FIRE_MOVE, CrowdSystem.POSE_RELOAD,
     CrowdSystem.POSE_WOUNDED, CrowdSystem.POSE_ATTACK,
+    CrowdSystem.POSE_SEARCH, CrowdSystem.POSE_ALERT, CrowdSystem.POSE_DIVE,
+    CrowdSystem.POSE_COVER, CrowdSystem.POSE_COVER_FIRE,
+    CrowdSystem.POSE_RADIO, CrowdSystem.POSE_LISTEN,
+    CrowdSystem.POSE_BANDAGE, CrowdSystem.POSE_WOUNDED_SIT,
 ]
+
+const ROWS: int = 8
 
 var _frames: int = 0
 var _out: String = ""
@@ -26,6 +32,11 @@ func _initialize() -> void:
     var lod := 0
     if args.size() >= 3:
         lod = int(args[2])
+    # 한 장에 ROWS개 동작만 담는다. 넷째 인자는 첫 동작의 순번이다.
+    var first := 0
+    if args.size() >= 4:
+        first = int(args[3])
+    var poses := POSES.slice(first, first + ROWS)
 
     var mesh: Mesh = load("res://assets/models/v2/units/baked/%s_lod%d.res"
             % [unit_name, lod])
@@ -35,10 +46,10 @@ func _initialize() -> void:
     multimesh.transform_format = MultiMesh.TRANSFORM_3D
     multimesh.use_custom_data = true
     multimesh.mesh = mesh
-    multimesh.instance_count = COLUMNS * POSES.size()
-    for row in POSES.size():
-        var start := clips[POSES[row] * CrowdSystem.CLIP_FIELDS]
-        var count := clips[POSES[row] * CrowdSystem.CLIP_FIELDS + 1]
+    multimesh.instance_count = COLUMNS * poses.size()
+    for row in poses.size():
+        var start := clips[poses[row] * CrowdSystem.CLIP_FIELDS]
+        var count := clips[poses[row] * CrowdSystem.CLIP_FIELDS + 1]
         for column in COLUMNS:
             var index := row * COLUMNS + column
             var frame := start + floorf(count * column / COLUMNS)

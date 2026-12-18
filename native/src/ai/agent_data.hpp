@@ -7,6 +7,7 @@
 constexpr int MEMORY_SLOTS = 6;
 
 constexpr std::uint32_t NO_UID = 0;
+constexpr std::uint8_t NO_TEAM = 255;
 
 // 유닛별 AI 상태. CrowdData와 같은 인덱스를 쓴다.
 // 슬롯이 여러 개인 값은 [유닛 * MEMORY_SLOTS + 슬롯] 위치에 있다.
@@ -27,6 +28,16 @@ struct AgentData
     std::vector<std::uint8_t> state;
     std::vector<std::uint8_t> role;
     std::vector<int> rank; // 기동조 안에서의 순번. 기동조가 설 자리를 정한다
+    std::vector<std::uint8_t> team; // 소대 안의 조 번호. NO_TEAM이면 아직 조가 없다
+    std::vector<float> actTime;     // 지금 상태로 지낸 시간. 단발 동작(엄폐 진입 등)에 쓴다
+
+    // 개별 행동
+    std::vector<float> alertTime;   // 남은 감지 반응 시간
+    std::vector<float> radioTime;   // 남은 무전 시간
+    std::vector<std::uint32_t> helpUid; // 치료하러 가는 조원. 없으면 NO_UID
+    std::vector<float> treatTime;   // 붕대를 감은 시간
+    std::vector<int> coverIndex;    // 차지한 엄폐 지점. 없으면 -1
+    std::vector<float> coverRetry;  // 엄폐 지점을 다시 찾기까지 남은 시간
 
     // 병사마다 다른 성격
     std::vector<float> reaction;   // 처음 본 좀비를 쏠 수 있게 되기까지 걸리는 시간

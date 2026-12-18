@@ -1,4 +1,5 @@
 #include "unit_animator.hpp"
+#include "ai/combat_tuning.hpp"
 #include "ai/tactics_data.hpp"
 
 #include <algorithm>
@@ -109,45 +110,55 @@ std::uint8_t UnitAnimator::choosePose(const CrowdData& crowd, std::size_t index)
 
 std::uint8_t UnitAnimator::soldierPose(const CrowdData& crowd, std::size_t index, bool moving) const
 {
-    const AgentData& agent = crowd.agent;
-    const std::uint8_t state = agent.state[index];
-
-    if (state == SOLDIER_BROKEN || state == SOLDIER_RETREAT)
+    const std::uint8_t state = crowd.agent.state[index];
+    std::uint8_t pose = POSE_IDLE;
+    if (moving)
     {
-        if (moving)
-        {
-            return POSE_MOVE;
-        }
-        return POSE_IDLE;
+        pose = POSE_MOVE;
     }
-    if (state == SOLDIER_WOUNDED)
+
+    switch (state)
     {
+    case SOLDIER_BROKEN:
+    case SOLDIER_RETREAT:
+    case SOLDIER_TAKE_COVER:
+        return pose;
+    case SOLDIER_WOUNDED:
         if (moving)
         {
             return POSE_WOUNDED;
         }
         return POSE_IDLE;
-    }
-    if (state == SOLDIER_RELOAD)
-    {
+    case SOLDIER_RELOAD:
         if (moving)
         {
             return POSE_MOVE;
         }
         return POSE_RELOAD;
-    }
-
-    // 기억한 좀비가 하나라도 있으면 사격 자세를 취한다.
-    bool engaged = false;
-    const std::size_t first = index * MEMORY_SLOTS;
-    for (std::size_t slot = first; slot < first + MEMORY_SLOTS; ++slot)
-    {
-        if (agent.memUid[slot] != NO_UID)
+    case SOLDIER_ALERT:
+        return POSE_ALERT;
+    case SOLDIER_SEARCH:
+        if (moving)
         {
-            engaged = true;
+            return POSE_MOVE;
         }
+        return POSE_SEARCH;
+    case SOLDIER_IN_COVER:
+        return coverPose(crowd, index);
+    case SOLDIER_RADIO:
+        return POSE_RADIO;
+    case SOLDIER_LISTEN:
+        return POSE_LISTEN;
+    case SOLDIER_BANDAGE:
+        return POSE_BANDAGE;
+    case SOLDIER_TREATED:
+        return POSE_WOUNDED_SIT;
+    default:
+        break;
     }
 
+    // 보이는 좀비가 있으면 사격 자세를 취한다.
+    const bool engaged = seesZombie(crowd, index);
     if (engaged && moving)
     {
         return POSE_FIRE_MOVE;
@@ -156,19 +167,46 @@ std::uint8_t UnitAnimator::soldierPose(const CrowdData& crowd, std::size_t index
     {
         return POSE_FIRE;
     }
-    if (moving)
+    return pose;
+}
+
+std::uint8_t UnitAnimator::coverPose(const CrowdData& crowd, std::size_t index) const
+{
+    // 막 도착했으면 몸을 던져 웅크리고, 그다음엔 보이는 좀비가 있을 때 쏜다.
+    if (crowd.agent.actTime[index] < COVER_DIVE_TIME)
     {
-        return POSE_MOVE;
+        return POSE_DIVE;
     }
-    return POSE_IDLE;
+    if (seesZombie(crowd, index))
+    {
+        return POSE_COVER_FIRE;
+    }
+    return POSE_COVER;
+}
+
+bool UnitAnimator::seesZombie(const CrowdData& crowd, std::size_t index) const
+{
+    const std::size_t first = index * MEMORY_SLOTS;
+    for (std::size_t slot = first; slot < first + MEMORY_SLOTS; ++slot)
+    {
+        if (crowd.agent.memVisible[slot] != 0)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 std::uint8_t UnitAnimator::resolve(int kind, std::uint8_t pose, bool moving) const
 {
-    // 클립이 없는 동작은 이동 중이면 이동, 아니면 대기로 대신한다.
+    // 클립이 없는 동작은 비슷한 동작으로, 그것도 없으면 이동 중이면 이동, 아니면 대기로 대신한다.
     if (hasClip(kind, pose))
     {
         return pose;
+    }
+    if ((pose == POSE_COVER_FIRE || pose == POSE_ALERT) && hasClip(kind, POSE_FIRE))
+    {
+        return POSE_FIRE;
     }
     if (moving && hasClip(kind, POSE_MOVE))
     {

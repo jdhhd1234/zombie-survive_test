@@ -3,6 +3,7 @@
 #include "crowd_buffer_writer.hpp"
 #include "crowd_culler.hpp"
 #include "crowd_mover.hpp"
+#include "nav_world.hpp"
 #include "unit_animator.hpp"
 #include "ai/squad_combat.hpp"
 #include "unit_lod.hpp"
@@ -29,6 +30,13 @@ public:
     bool isGroupMoving(int group) const;
     int getUnitCount() const;
 
+    // 건물과 소품의 바닥 모양. size는 회전 전 (X, Z) 길이, yaw는 라디안이다.
+    void addObstacle(const godot::Vector3& center, const godot::Vector2& size, float yaw, bool cover);
+    void clearObstacles();
+    int getObstacleCount() const;
+    int getCoverCount() const;
+    bool isNavBlocked(const godot::Vector3& point) const;
+
     void update(float delta);
 
     // 전투 한 단계를 진행하고 죽은 유닛을 지운다. 결과는 get_combat_*로 읽는다.
@@ -39,6 +47,8 @@ public:
     int getCombatDeaths(int group) const;
     int getCombatShots(int group) const;
     int getGroupPanic(int group) const;
+    // 무리에서 지금 state(SOLDIER_*) 상태인 병사 수
+    int getGroupStateCount(int group, int state) const;
     int getGroupContacts(int group) const;
     int getGroupTactic(int group) const;
     int getGroupPhase(int group) const;
@@ -60,6 +70,7 @@ private:
 
     CrowdData crowd;
     GroupData groups;
+    NavWorld nav;
     CrowdMover mover;
     SquadCombat combat;
     CrowdCuller culler;

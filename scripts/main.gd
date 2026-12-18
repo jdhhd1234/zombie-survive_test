@@ -38,6 +38,7 @@ func _ready() -> void:
     spawn_units(crowd, zones, squads)
 
     world.build(zones, library)
+    world.register_obstacles(crowd, library)
     crowd_view.setup(crowd, library)
     markers.setup(squads, library.font)
     hud.setup(squads)

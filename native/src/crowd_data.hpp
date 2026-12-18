@@ -33,6 +33,12 @@ struct CrowdData
     std::vector<std::uint8_t> animPose;
     std::vector<float> animPhase;
 
+    // 길찾기: 목표가 직선으로 막혀 있을 때만 경로를 만든다. path는 x, z 순서의 거쳐 갈 점이다.
+    std::vector<std::vector<float>> path;
+    std::vector<int> pathStep;
+    std::vector<float> pathGoalX;
+    std::vector<float> pathGoalZ;
+
     // 전투와 판단 상태(native/src/ai). 민간인은 쓰지 않는다.
     AgentData agent;
     std::uint32_t nextUid = 1;

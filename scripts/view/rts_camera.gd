@@ -3,7 +3,7 @@ extends Camera3D
 ## WASD 또는 방향키로 이동하고 마우스 휠로 확대하는 전략 카메라.
 
 const PITCH: float = deg_to_rad(55.0)
-const MIN_DISTANCE: float = 40.0
+const MIN_DISTANCE: float = 8.0
 const MAX_DISTANCE: float = 480.0
 const PAN_SPEED: float = 0.9
 const BOUNDS := Rect2(-120.0, -170.0, 660.0, 340.0)
