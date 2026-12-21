@@ -15,3 +15,10 @@
 
 # Codex 에셋 작업 중간 파일
 /assets/models/_work/
+
+# clangd용 컴파일 DB (build.ps1이 만든다)
+/native/compile_commands.json
+
+# Blender 자동 백업과 재배포 불가 폰트
+*.blend1
+/assets/Improve/*/fonts/

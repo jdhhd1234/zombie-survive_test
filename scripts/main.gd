@@ -150,12 +150,6 @@ func _order_move(point: Vector3) -> void:
         return
     point.x = clampf(point.x, -55.0, 465.0)
     point.z = clampf(point.z, -100.0, 100.0)
-    # 좀비가 남은 구역을 찍으면 그 구역을 확보하라는 명령이다.
-    var zone := _zone_at(point)
-    if zone != null and zone.zombies > 0:
-        crowd.set_group_order(
-                selected, zone.center(), Scenario.ZONE_SIZE * 0.5)
-        return
     crowd.set_group_target(selected, point)
 
 

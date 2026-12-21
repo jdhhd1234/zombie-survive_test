@@ -21,7 +21,6 @@ void CombatSenses::markUnits(const CrowdData& crowd, CombatScratch& scratch)
     const std::size_t count = crowd.x.size();
     scratch.isSoldier.assign(count, 0);
     scratch.isZombie.assign(count, 0);
-    scratch.uidIndex.assign(crowd.nextUid, -1);
     for (std::size_t i = 0; i < count; ++i)
     {
         if (agent.hp[i] <= 0.0f)
@@ -36,11 +35,6 @@ void CombatSenses::markUnits(const CrowdData& crowd, CombatScratch& scratch)
         {
             scratch.isZombie[i] = 1;
         }
-        else
-        {
-            continue;
-        }
-        scratch.uidIndex[agent.uid[i]] = static_cast<int>(i);
     }
 }
 

@@ -31,7 +31,7 @@ if ($Platform -eq 'web') {
     $env:PATH = "$Emsdk\upstream\emscripten;$env:PATH"
 }
 
-python -m SCons -C "$root\native" "platform=$Platform" "target=template_$mode" "-j$env:NUMBER_OF_PROCESSORS"
+python -m SCons -C "$root\native" "platform=$Platform" "target=template_$mode" "compiledb=yes" "-j$env:NUMBER_OF_PROCESSORS"
 if ($LASTEXITCODE) { throw 'C++ build failed' }
 
 if ($Platform -eq 'web') {

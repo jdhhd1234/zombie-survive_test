@@ -3,7 +3,6 @@ extends SceneTree
 ## godot --headless --path . --script res://tests/test_rules.gd
 
 const MAIN := preload("res://scripts/main.gd")
-const DUEL := preload("res://tests/ai_duel.gd")
 
 var _failures: int = 0
 
@@ -12,17 +11,12 @@ func _process(_delta: float) -> bool:
     # 카메라 전역 변환이 필요한 검사가 있어 트리가 돈 뒤에 실행한다.
     _test_spawn()
     _test_zone_recapture()
-    _test_reaction_time()
-    _test_contact_report()
-    _test_squad_engages()
-    _test_tactics()
-    _test_secure_order()
+    _test_soldiers_fire()
     _test_repair_needs_control()
     _test_daily_food()
     _test_outcomes()
     _test_unit_poses()
     _test_obstacle_path()
-    _test_take_cover()
     if _failures > 0:
         print("FAILED: %d" % _failures)
         quit(1)
@@ -117,77 +111,14 @@ func _step(crowd: CrowdSystem) -> void:
     crowd.update_combat(Balance.SIM_STEP, true)
 
 
-func _test_reaction_time() -> void:
-    # 처음 본 좀비는 반응시간(0.2초 이상)이 지나야 쏜다.
+func _test_soldiers_fire() -> void:
+    # 사거리 안 좀비를 보면 멈춰서 쏜다.
     var crowd := _duel_crowd(1, 10.0)
-    _step(crowd)
-    _check(crowd.get_combat_shots(0) == 0,
-            "soldiers do not fire before their reaction time")
     var shots := 0
     for step in 10:
         _step(crowd)
         shots += crowd.get_combat_shots(0)
-    _check(shots > 0, "soldiers fire once they have reacted")
-
-
-func _test_contact_report() -> void:
-    # 병사가 본 좀비는 무전 지연 뒤에야 분대가 안다. 무전을 끄면 모른다.
-    for radio in [true, false]:
-        var crowd := _duel_crowd(4, 14.0)
-        crowd.set_radio_enabled(radio)
-        _step(crowd)
-        _check(crowd.get_group_contacts(0) == 0,
-                "a report is not shared at once")
-        for step in 12:
-            _step(crowd)
-        if radio:
-            _check(crowd.get_group_contacts(0) > 0,
-                    "the squad learns contacts by radio")
-        else:
-            _check(crowd.get_group_contacts(0) == 0,
-                    "without radio the squad knows nothing")
-
-
-func _test_squad_engages() -> void:
-    # 전진하던 분대는 보고받은 좀비가 가까워지면 멈춰 견제한다.
-    var crowd := _duel_crowd(32, 40.0)
-    crowd.set_group_target(0, Vector3(40, 0, 0))
-    var tactics := {}
-    for step in 200:
-        _step(crowd)
-        tactics[crowd.get_group_tactic(0)] = true
-    _check(tactics.has(CrowdSystem.SQUAD_FIX),
-            "a squad that meets a horde fixes it with fire")
-
-
-func _test_tactics() -> void:
-    # 조 단위 대열만으로도 버티므로, 분대 작전은 생존을 크게 깎지만 않으면 된다.
-    # (2:1 비율에서 둘 다 95% 안팎이라 우열은 잡음 수준이다.)
-    var off_alive := 0
-    var on_alive := 0
-    for seed_value in range(1, 9):
-        off_alive += DUEL.run(16, 2, Balance.SQUAD_SPACING, true,
-                seed_value, false, false).survivors
-        on_alive += DUEL.run(16, 2, Balance.SQUAD_SPACING, true,
-                seed_value, false, true).survivors
-    _check(on_alive >= off_alive * 0.9,
-            "squad tactics keep soldiers alive (%d vs %d alive)"
-            % [on_alive, off_alive])
-
-
-func _test_secure_order() -> void:
-    # 확보 명령: 진출 → 장악 → 소탕 → 확보.
-    var crowd := _duel_crowd(6, 30.0)
-    crowd.set_group_order(0, Vector3(30, 0, 0), 30.0)
-    var phases := {}
-    for step in 900:
-        _step(crowd)
-        phases[crowd.get_group_phase(0)] = true
-    _check(phases.has(CrowdSystem.PHASE_TAKE), "a secure order takes the area")
-    _check(phases.has(CrowdSystem.PHASE_CLEAR),
-            "a quiet area is swept")
-    _check(crowd.get_group_phase(0) == CrowdSystem.PHASE_HOLD,
-            "a swept area is held")
+    _check(shots > 0, "soldiers fire at a zombie in range")
 
 
 func _test_repair_needs_control() -> void:
@@ -293,18 +224,3 @@ func _test_obstacle_path() -> void:
     var center := crowd.get_group_center(0)
     _check(center.x > 20.0, "squad walks around the wall (x=%.1f)"
             % center.x)
-
-
-func _test_take_cover() -> void:
-    # 견제 중인 병사는 위협 쪽을 가리는 모래주머니 뒤로 뛰어가 웅크린다.
-    var crowd := _duel_crowd(32, 24.0)
-    for i in 8:
-        crowd.add_obstacle(Vector3(4, 0, -10.5 + i * 3.0),
-                Vector2(1, 3), 0.0, true)
-    var covered := 0
-    for i in 120:
-        crowd.update(Balance.SIM_STEP)
-        crowd.update_combat(Balance.SIM_STEP, true)
-        covered = maxi(covered, crowd.get_group_state_count(
-                0, CrowdSystem.SOLDIER_IN_COVER))
-    _check(covered >= 4, "soldiers take cover (%d)" % covered)

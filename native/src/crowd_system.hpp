@@ -23,8 +23,6 @@ public:
     void addUnits(int kind, int group, const godot::Vector3& center, int count);
     int removeUnits(int group, int count);
     void setGroupTarget(int group, const godot::Vector3& target);
-    // 지역 확보 명령: 분대가 target 주변 radius 안의 좀비를 찾아 정리하고 지킨다.
-    void setGroupOrder(int group, const godot::Vector3& target, float radius);
     godot::Vector3 getGroupCenter(int group) const;
     int getGroupSize(int group) const;
     bool isGroupMoving(int group) const;
@@ -46,14 +44,8 @@ public:
     void setCombatSeed(int seed);
     int getCombatDeaths(int group) const;
     int getCombatShots(int group) const;
-    int getGroupPanic(int group) const;
     // 무리에서 지금 state(SOLDIER_*) 상태인 병사 수
     int getGroupStateCount(int group, int state) const;
-    int getGroupContacts(int group) const;
-    int getGroupTactic(int group) const;
-    int getGroupPhase(int group) const;
-    void setRadioEnabled(bool enabled);
-    void setTacticsEnabled(bool enabled);
 
     // table: 동작 자리(POSE_*)마다 시작 프레임, 프레임 수, 기준 속도, 반복 여부.
     void setUnitClips(int kind, const godot::PackedFloat32Array& table);

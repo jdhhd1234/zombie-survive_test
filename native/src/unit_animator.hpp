@@ -61,8 +61,6 @@ public:
 private:
     std::uint8_t choosePose(const CrowdData& crowd, std::size_t index) const;
     std::uint8_t soldierPose(const CrowdData& crowd, std::size_t index, bool moving) const;
-    std::uint8_t coverPose(const CrowdData& crowd, std::size_t index) const;
-    bool seesZombie(const CrowdData& crowd, std::size_t index) const;
     std::uint8_t resolve(int kind, std::uint8_t pose, bool moving) const;
     bool hasClip(int kind, std::uint8_t pose) const;
     float startPhase(const CrowdData& crowd, std::size_t index) const;

@@ -36,17 +36,9 @@ int CrowdSystem::removeUnits(int group, int count)
 void CrowdSystem::setGroupTarget(int group, const godot::Vector3& target)
 {
     ERR_FAIL_COND(group < 0);
-    setGroupOrder(group, target, 0.0f);
-}
-
-void CrowdSystem::setGroupOrder(int group, const godot::Vector3& target, float radius)
-{
-    ERR_FAIL_COND(group < 0);
     mover.setTarget(groups, group, target.x, target.z);
     // 새 명령을 받으면 전투로 빈 자리를 메워 대열을 다시 짠다.
     mover.regroup(crowd, groups, group);
-    // 플레이어 명령은 분대 AI에게 간다. 분대가 작전 상태와 역할을 정하고 병사가 따른다.
-    combat.brief(crowd, group, target.x, target.z, radius);
 }
 
 godot::Vector3 CrowdSystem::getGroupCenter(int group) const
@@ -112,7 +104,7 @@ void CrowdSystem::update(float delta)
 
 void CrowdSystem::updateCombat(float delta, bool hasAmmo)
 {
-    combat.update(crowd, groups, nav, hasAmmo, delta);
+    combat.update(crowd, groups, hasAmmo, delta);
     mover.removeDead(crowd);
 }
 
@@ -142,26 +134,6 @@ int CrowdSystem::getCombatShots(int group) const
     return combat.getShots(group);
 }
 
-int CrowdSystem::getGroupPanic(int group) const
-{
-    return combat.getBroken(group);
-}
-
-int CrowdSystem::getGroupContacts(int group) const
-{
-    return combat.getContacts(group);
-}
-
-int CrowdSystem::getGroupTactic(int group) const
-{
-    return combat.getTactic(group);
-}
-
-int CrowdSystem::getGroupPhase(int group) const
-{
-    return combat.getPhase(group);
-}
-
 int CrowdSystem::getGroupStateCount(int group, int state) const
 {
     int count = 0;
@@ -174,16 +146,6 @@ int CrowdSystem::getGroupStateCount(int group, int state) const
         }
     }
     return count;
-}
-
-void CrowdSystem::setRadioEnabled(bool enabled)
-{
-    combat.setRadioEnabled(enabled);
-}
-
-void CrowdSystem::setTacticsEnabled(bool enabled)
-{
-    combat.setTacticsEnabled(enabled);
 }
 
 void CrowdSystem::setUnitClips(int kind, const godot::PackedFloat32Array& table)
@@ -244,7 +206,6 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("add_units", "kind", "group", "center", "count"), &CrowdSystem::addUnits);
     ClassDB::bind_method(D_METHOD("remove_units", "group", "count"), &CrowdSystem::removeUnits);
     ClassDB::bind_method(D_METHOD("set_group_target", "group", "target"), &CrowdSystem::setGroupTarget);
-    ClassDB::bind_method(D_METHOD("set_group_order", "group", "target", "radius"), &CrowdSystem::setGroupOrder);
     ClassDB::bind_method(D_METHOD("get_group_center", "group"), &CrowdSystem::getGroupCenter);
     ClassDB::bind_method(D_METHOD("get_group_size", "group"), &CrowdSystem::getGroupSize);
     ClassDB::bind_method(D_METHOD("is_group_moving", "group"), &CrowdSystem::isGroupMoving);
@@ -256,12 +217,6 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("alert_group", "group"), &CrowdSystem::alertGroup);
     ClassDB::bind_method(D_METHOD("get_combat_deaths", "group"), &CrowdSystem::getCombatDeaths);
     ClassDB::bind_method(D_METHOD("get_combat_shots", "group"), &CrowdSystem::getCombatShots);
-    ClassDB::bind_method(D_METHOD("get_group_panic", "group"), &CrowdSystem::getGroupPanic);
-    ClassDB::bind_method(D_METHOD("get_group_contacts", "group"), &CrowdSystem::getGroupContacts);
-    ClassDB::bind_method(D_METHOD("get_group_tactic", "group"), &CrowdSystem::getGroupTactic);
-    ClassDB::bind_method(D_METHOD("get_group_phase", "group"), &CrowdSystem::getGroupPhase);
-    ClassDB::bind_method(D_METHOD("set_radio_enabled", "enabled"), &CrowdSystem::setRadioEnabled);
-    ClassDB::bind_method(D_METHOD("set_tactics_enabled", "enabled"), &CrowdSystem::setTacticsEnabled);
     ClassDB::bind_method(D_METHOD("add_obstacle", "center", "size", "yaw", "cover"), &CrowdSystem::addObstacle);
     ClassDB::bind_method(D_METHOD("clear_obstacles"), &CrowdSystem::clearObstacles);
     ClassDB::bind_method(D_METHOD("get_obstacle_count"), &CrowdSystem::getObstacleCount);
@@ -295,29 +250,7 @@ void CrowdSystem::_bind_methods()
     BIND_CONSTANT(POSE_LISTEN);
     BIND_CONSTANT(POSE_BANDAGE);
     BIND_CONSTANT(POSE_WOUNDED_SIT);
-    BIND_CONSTANT(SQUAD_ADVANCE);
-    BIND_CONSTANT(SQUAD_FIX);
-    BIND_CONSTANT(SQUAD_FLANK);
-    BIND_CONSTANT(SQUAD_ASSAULT);
-    BIND_CONSTANT(SQUAD_RECOVER);
-    BIND_CONSTANT(PHASE_ADVANCE);
-    BIND_CONSTANT(PHASE_TAKE);
-    BIND_CONSTANT(PHASE_CLEAR);
-    BIND_CONSTANT(PHASE_HOLD);
-    BIND_CONSTANT(PHASE_DONE);
     BIND_CONSTANT(SOLDIER_ADVANCE);
-    BIND_CONSTANT(SOLDIER_IN_POSITION);
-    BIND_CONSTANT(SOLDIER_REPOSITION);
+    BIND_CONSTANT(SOLDIER_FIRE);
     BIND_CONSTANT(SOLDIER_RELOAD);
-    BIND_CONSTANT(SOLDIER_RETREAT);
-    BIND_CONSTANT(SOLDIER_WOUNDED);
-    BIND_CONSTANT(SOLDIER_BROKEN);
-    BIND_CONSTANT(SOLDIER_ALERT);
-    BIND_CONSTANT(SOLDIER_SEARCH);
-    BIND_CONSTANT(SOLDIER_TAKE_COVER);
-    BIND_CONSTANT(SOLDIER_IN_COVER);
-    BIND_CONSTANT(SOLDIER_RADIO);
-    BIND_CONSTANT(SOLDIER_LISTEN);
-    BIND_CONSTANT(SOLDIER_BANDAGE);
-    BIND_CONSTANT(SOLDIER_TREATED);
 }

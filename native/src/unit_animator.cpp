@@ -1,6 +1,4 @@
 #include "unit_animator.hpp"
-#include "ai/combat_tuning.hpp"
-#include "ai/tactics_data.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -111,90 +109,23 @@ std::uint8_t UnitAnimator::choosePose(const CrowdData& crowd, std::size_t index)
 std::uint8_t UnitAnimator::soldierPose(const CrowdData& crowd, std::size_t index, bool moving) const
 {
     const std::uint8_t state = crowd.agent.state[index];
-    std::uint8_t pose = POSE_IDLE;
-    if (moving)
+    if (state == SOLDIER_RELOAD && !moving)
     {
-        pose = POSE_MOVE;
-    }
-
-    switch (state)
-    {
-    case SOLDIER_BROKEN:
-    case SOLDIER_RETREAT:
-    case SOLDIER_TAKE_COVER:
-        return pose;
-    case SOLDIER_WOUNDED:
-        if (moving)
-        {
-            return POSE_WOUNDED;
-        }
-        return POSE_IDLE;
-    case SOLDIER_RELOAD:
-        if (moving)
-        {
-            return POSE_MOVE;
-        }
         return POSE_RELOAD;
-    case SOLDIER_ALERT:
-        return POSE_ALERT;
-    case SOLDIER_SEARCH:
-        if (moving)
-        {
-            return POSE_MOVE;
-        }
-        return POSE_SEARCH;
-    case SOLDIER_IN_COVER:
-        return coverPose(crowd, index);
-    case SOLDIER_RADIO:
-        return POSE_RADIO;
-    case SOLDIER_LISTEN:
-        return POSE_LISTEN;
-    case SOLDIER_BANDAGE:
-        return POSE_BANDAGE;
-    case SOLDIER_TREATED:
-        return POSE_WOUNDED_SIT;
-    default:
-        break;
     }
-
-    // 보이는 좀비가 있으면 사격 자세를 취한다.
-    const bool engaged = seesZombie(crowd, index);
-    if (engaged && moving)
+    if (state == SOLDIER_FIRE && moving)
     {
         return POSE_FIRE_MOVE;
     }
-    if (engaged)
+    if (state == SOLDIER_FIRE)
     {
         return POSE_FIRE;
     }
-    return pose;
-}
-
-std::uint8_t UnitAnimator::coverPose(const CrowdData& crowd, std::size_t index) const
-{
-    // 막 도착했으면 몸을 던져 웅크리고, 그다음엔 보이는 좀비가 있을 때 쏜다.
-    if (crowd.agent.actTime[index] < COVER_DIVE_TIME)
+    if (moving)
     {
-        return POSE_DIVE;
+        return POSE_MOVE;
     }
-    if (seesZombie(crowd, index))
-    {
-        return POSE_COVER_FIRE;
-    }
-    return POSE_COVER;
-}
-
-bool UnitAnimator::seesZombie(const CrowdData& crowd, std::size_t index) const
-{
-    const std::size_t first = index * MEMORY_SLOTS;
-    for (std::size_t slot = first; slot < first + MEMORY_SLOTS; ++slot)
-    {
-        if (crowd.agent.memVisible[slot] != 0)
-        {
-            return true;
-        }
-    }
-    return false;
+    return POSE_IDLE;
 }
 
 std::uint8_t UnitAnimator::resolve(int kind, std::uint8_t pose, bool moving) const

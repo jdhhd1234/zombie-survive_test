@@ -10,10 +10,6 @@ var infected: int = 0
 var fatigue: float = 0.0
 var zone_id: int = -1
 var moving: bool = false
-var tactic: int = 0  # 분대 작전 상태(CrowdSystem.SQUAD_*)
-var phase: int = 0  # 명령 진행 단계(CrowdSystem.PHASE_*)
-var contacts: int = 0  # 분대가 보고받아 아는 좀비 수
-var panicking: int = 0  # 무너져 달아나는 병사 수
 
 
 func _init(
