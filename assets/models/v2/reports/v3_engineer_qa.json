@@ -1,0 +1,523 @@
+{
+  "unit": "engineer",
+  "blender": "5.2.2 LTS",
+  "levels": [
+    {
+      "triangles": 4174,
+      "bones": 18,
+      "influences_max": 2,
+      "min_xyz_m": [
+        -0.5040923357009888,
+        0.0,
+        -0.29832398891448975
+      ],
+      "max_xyz_m": [
+        0.5137534141540527,
+        1.8202584981918335,
+        0.5250678062438965
+      ],
+      "clips": {
+        "idle_stand": {
+          "frames": 60,
+          "keyframes": 61,
+          "seconds": 2.0,
+          "loop": true,
+          "reference_speed_mps": 0.0
+        },
+        "move_fwd": {
+          "frames": 19,
+          "keyframes": 20,
+          "seconds": 0.6333333333333333,
+          "loop": true,
+          "reference_speed_mps": 6.0
+        },
+        "fire_stand": {
+          "frames": 15,
+          "keyframes": 16,
+          "seconds": 0.5,
+          "loop": true,
+          "reference_speed_mps": 0.0
+        },
+        "fire_walk": {
+          "frames": 24,
+          "keyframes": 25,
+          "seconds": 0.8,
+          "loop": true,
+          "reference_speed_mps": 2.5
+        },
+        "reload_stand": {
+          "frames": 91,
+          "keyframes": 91,
+          "seconds": 3.0,
+          "loop": false,
+          "reference_speed_mps": 0.0
+        },
+        "wounded_walk": {
+          "frames": 32,
+          "keyframes": 33,
+          "seconds": 1.0666666666666667,
+          "loop": true,
+          "reference_speed_mps": 2.0
+        },
+        "repair": {
+          "frames": 60,
+          "keyframes": 61,
+          "seconds": 2.0,
+          "loop": true,
+          "reference_speed_mps": 0.0
+        }
+      },
+      "check_glb": {
+        "status": "PASS",
+        "path": "C:\\Users\\kym10\\Documents\\zombie-survive\\assets\\models\\v2\\units\\engineer_lod0.glb",
+        "unique_mesh_triangles": 4174,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 1,
+        "clips": [
+          {
+            "name": "fire_stand",
+            "index": 0,
+            "duration_s": 0.5,
+            "channels": 20
+          },
+          {
+            "name": "fire_walk",
+            "index": 1,
+            "duration_s": 0.800000011920929,
+            "channels": 20
+          },
+          {
+            "name": "idle_stand",
+            "index": 2,
+            "duration_s": 2.0,
+            "channels": 20
+          },
+          {
+            "name": "move_fwd",
+            "index": 3,
+            "duration_s": 0.6333333253860474,
+            "channels": 20
+          },
+          {
+            "name": "reload_stand",
+            "index": 4,
+            "duration_s": 3.0,
+            "channels": 20
+          },
+          {
+            "name": "repair",
+            "index": 5,
+            "duration_s": 2.0,
+            "channels": 20
+          },
+          {
+            "name": "wounded_walk",
+            "index": 6,
+            "duration_s": 1.0666667222976685,
+            "channels": 20
+          }
+        ],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "roundtrip": {
+        "ok": true,
+        "pass": true,
+        "errors": [],
+        "file": "assets\\models\\v2\\units\\engineer_lod0.glb",
+        "bytes": 1062544,
+        "frame": 1,
+        "source": null,
+        "imported": {
+          "meshes": 1,
+          "tris": 4174,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            0.6685419,
+            1.1918015,
+            1.7777208
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": [],
+          "images": 1,
+          "missing_images": [],
+          "armatures": 1,
+          "bones": 18,
+          "actions": 7,
+          "clips": [
+            "fire_stand",
+            "fire_walk",
+            "idle_stand",
+            "move_fwd",
+            "reload_stand",
+            "repair",
+            "wounded_walk"
+          ],
+          "clip_ranges": {
+            "fire_stand": [
+              0.0,
+              12.0
+            ],
+            "fire_walk": [
+              0.0,
+              19.200000762939453
+            ],
+            "idle_stand": [
+              0.0,
+              48.0
+            ],
+            "move_fwd": [
+              0.0,
+              15.199999809265137
+            ],
+            "reload_stand": [
+              0.0,
+              72.0
+            ],
+            "repair": [
+              0.0,
+              48.0
+            ],
+            "wounded_walk": [
+              0.0,
+              25.60000228881836
+            ]
+          },
+          "fps": 24.0
+        },
+        "positions": null
+      },
+      "sha256": "990446a265d023a2f36dc9878cd6e32312fea4102dedc4e44c0787536f2e31eb"
+    },
+    {
+      "triangles": 1089,
+      "bones": 18,
+      "influences_max": 2,
+      "min_xyz_m": [
+        -0.5013220906257629,
+        0.0,
+        -0.2966654896736145
+      ],
+      "max_xyz_m": [
+        0.5091201066970825,
+        1.8207660913467407,
+        0.5325735211372375
+      ],
+      "clips": {},
+      "check_glb": {
+        "status": "PASS",
+        "path": "C:\\Users\\kym10\\Documents\\zombie-survive\\assets\\models\\v2\\units\\engineer_lod1.glb",
+        "unique_mesh_triangles": 1089,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 1,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "roundtrip": {
+        "ok": true,
+        "pass": true,
+        "errors": [],
+        "file": "assets\\models\\v2\\units\\engineer_lod1.glb",
+        "bytes": 443740,
+        "frame": 1,
+        "source": {
+          "meshes": 1,
+          "tris": 1089,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            1.0104423,
+            0.829239,
+            1.8207662
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": []
+        },
+        "imported": {
+          "meshes": 1,
+          "tris": 1089,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            1.0104424,
+            0.8292391,
+            1.8207659
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": [],
+          "images": 1,
+          "missing_images": [],
+          "armatures": 1,
+          "bones": 18,
+          "actions": 0,
+          "clips": [],
+          "clip_ranges": {},
+          "fps": 30.0
+        },
+        "positions": null
+      },
+      "sha256": "74e287c7a96f369c8a884eb15d040f042673d8013829ce1888462ce41b1707df"
+    },
+    {
+      "triangles": 304,
+      "bones": 18,
+      "influences_max": 1,
+      "min_xyz_m": [
+        -0.49385005235671997,
+        0.0,
+        -0.28665152192115784
+      ],
+      "max_xyz_m": [
+        0.5027469396591187,
+        1.8160829544067383,
+        0.40436801314353943
+      ],
+      "clips": {},
+      "check_glb": {
+        "status": "PASS",
+        "path": "C:\\Users\\kym10\\Documents\\zombie-survive\\assets\\models\\v2\\units\\engineer_lod2.glb",
+        "unique_mesh_triangles": 304,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 1,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "roundtrip": {
+        "ok": true,
+        "pass": true,
+        "errors": [],
+        "file": "assets\\models\\v2\\units\\engineer_lod2.glb",
+        "bytes": 318536,
+        "frame": 1,
+        "source": {
+          "meshes": 1,
+          "tris": 304,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            0.9965971,
+            0.6910195,
+            1.8160831
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": []
+        },
+        "imported": {
+          "meshes": 1,
+          "tris": 304,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            0.9965971,
+            0.6910196,
+            1.8160828
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": [],
+          "images": 1,
+          "missing_images": [],
+          "armatures": 1,
+          "bones": 18,
+          "actions": 0,
+          "clips": [],
+          "clip_ranges": {},
+          "fps": 30.0
+        },
+        "positions": null
+      },
+      "sha256": "0745543fd0d383069c3ee1d533d9b74d171bef5eff39492ab9191253be11978e"
+    },
+    {
+      "triangles": 80,
+      "bones": 18,
+      "influences_max": 1,
+      "min_xyz_m": [
+        -0.5521404147148132,
+        0.0,
+        -0.2760000228881836
+      ],
+      "max_xyz_m": [
+        0.552140474319458,
+        1.8179999589920044,
+        0.5040000081062317
+      ],
+      "clips": {},
+      "check_glb": {
+        "status": "PASS",
+        "path": "C:\\Users\\kym10\\Documents\\zombie-survive\\assets\\models\\v2\\units\\engineer_lod3.glb",
+        "unique_mesh_triangles": 80,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 1,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "roundtrip": {
+        "ok": true,
+        "pass": true,
+        "errors": [],
+        "file": "assets\\models\\v2\\units\\engineer_lod3.glb",
+        "bytes": 280672,
+        "frame": 1,
+        "source": {
+          "meshes": 1,
+          "tris": 80,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            1.1042809,
+            0.7799999,
+            1.8180001
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": []
+        },
+        "imported": {
+          "meshes": 1,
+          "tris": 80,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            1.1042811,
+            0.7800002,
+            1.8179997
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": [],
+          "images": 1,
+          "missing_images": [],
+          "armatures": 1,
+          "bones": 18,
+          "actions": 0,
+          "clips": [],
+          "clip_ranges": {},
+          "fps": 30.0
+        },
+        "positions": null
+      },
+      "sha256": "3f44a7abde42a103771f558d4750534a8c0035e6f6c8deefd6ac6c0bb9ab6707"
+    }
+  ],
+  "reimport": {
+    "idle_stand": {
+      "evaluated_samples": 61,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 0.023180007934570312,
+      "planted_ankle_speed_mps": null
+    },
+    "move_fwd": {
+      "evaluated_samples": 20,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 1.0664452910423279,
+      "planted_ankle_speed_mps": 6.0001
+    },
+    "fire_stand": {
+      "evaluated_samples": 16,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 0.05818438529968262,
+      "planted_ankle_speed_mps": null
+    },
+    "fire_walk": {
+      "evaluated_samples": 25,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 1.033843994140625,
+      "planted_ankle_speed_mps": 2.5
+    },
+    "reload_stand": {
+      "evaluated_samples": 91,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 0.38775479793548584,
+      "planted_ankle_speed_mps": null
+    },
+    "wounded_walk": {
+      "evaluated_samples": 33,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 1.200011968612671,
+      "planted_ankle_speed_mps": 2.0
+    },
+    "repair": {
+      "evaluated_samples": 61,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 0.09489351511001587,
+      "planted_ankle_speed_mps": null
+    }
+  },
+  "visual": {
+    "errors": [],
+    "warnings": [],
+    "motion_sheet": [
+      {
+        "clip": "idle_stand",
+        "frame": 22
+      },
+      {
+        "clip": "move_fwd",
+        "frame": 8
+      },
+      {
+        "clip": "fire_stand",
+        "frame": 3
+      },
+      {
+        "clip": "fire_walk",
+        "frame": 11
+      },
+      {
+        "clip": "reload_stand",
+        "frame": 20
+      },
+      {
+        "clip": "reload_stand",
+        "frame": 45
+      },
+      {
+        "clip": "reload_stand",
+        "frame": 76
+      },
+      {
+        "clip": "wounded_walk",
+        "frame": 17
+      },
+      {
+        "clip": "repair",
+        "frame": 5
+      },
+      {
+        "clip": "repair",
+        "frame": 20
+      },
+      {
+        "clip": "repair",
+        "frame": 27
+      }
+    ]
+  }
+}

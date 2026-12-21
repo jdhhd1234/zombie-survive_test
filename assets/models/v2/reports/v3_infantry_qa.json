@@ -1,0 +1,487 @@
+{
+  "unit": "infantry",
+  "blender": "5.2.2 LTS",
+  "levels": [
+    {
+      "triangles": 4181,
+      "bones": 18,
+      "influences_max": 2,
+      "min_xyz_m": [
+        -0.5040923357009888,
+        0.0,
+        -0.29452618956565857
+      ],
+      "max_xyz_m": [
+        0.5137534141540527,
+        1.8192023038864136,
+        0.5250678062438965
+      ],
+      "clips": {
+        "idle_stand": {
+          "frames": 60,
+          "keyframes": 61,
+          "seconds": 2.0,
+          "loop": true,
+          "reference_speed_mps": 0.0
+        },
+        "move_fwd": {
+          "frames": 19,
+          "keyframes": 20,
+          "seconds": 0.6333333333333333,
+          "loop": true,
+          "reference_speed_mps": 6.0
+        },
+        "fire_stand": {
+          "frames": 15,
+          "keyframes": 16,
+          "seconds": 0.5,
+          "loop": true,
+          "reference_speed_mps": 0.0
+        },
+        "fire_walk": {
+          "frames": 24,
+          "keyframes": 25,
+          "seconds": 0.8,
+          "loop": true,
+          "reference_speed_mps": 2.5
+        },
+        "reload_stand": {
+          "frames": 91,
+          "keyframes": 91,
+          "seconds": 3.0,
+          "loop": false,
+          "reference_speed_mps": 0.0
+        },
+        "wounded_walk": {
+          "frames": 32,
+          "keyframes": 33,
+          "seconds": 1.0666666666666667,
+          "loop": true,
+          "reference_speed_mps": 2.0
+        }
+      },
+      "check_glb": {
+        "status": "PASS",
+        "path": "C:\\Users\\kym10\\Documents\\zombie-survive\\assets\\models\\v2\\units\\infantry_lod0.glb",
+        "unique_mesh_triangles": 4181,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 1,
+        "clips": [
+          {
+            "name": "fire_stand",
+            "index": 0,
+            "duration_s": 0.5,
+            "channels": 20
+          },
+          {
+            "name": "fire_walk",
+            "index": 1,
+            "duration_s": 0.800000011920929,
+            "channels": 20
+          },
+          {
+            "name": "idle_stand",
+            "index": 2,
+            "duration_s": 2.0,
+            "channels": 20
+          },
+          {
+            "name": "move_fwd",
+            "index": 3,
+            "duration_s": 0.6333333253860474,
+            "channels": 20
+          },
+          {
+            "name": "reload_stand",
+            "index": 4,
+            "duration_s": 3.0,
+            "channels": 20
+          },
+          {
+            "name": "wounded_walk",
+            "index": 5,
+            "duration_s": 1.0666667222976685,
+            "channels": 20
+          }
+        ],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "roundtrip": {
+        "ok": true,
+        "pass": true,
+        "errors": [],
+        "file": "assets\\models\\v2\\units\\infantry_lod0.glb",
+        "bytes": 1025044,
+        "frame": 1,
+        "source": null,
+        "imported": {
+          "meshes": 1,
+          "tris": 4181,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            0.6685419,
+            1.0579856,
+            1.7769449
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": [],
+          "images": 1,
+          "missing_images": [],
+          "armatures": 1,
+          "bones": 18,
+          "actions": 6,
+          "clips": [
+            "fire_stand",
+            "fire_walk",
+            "idle_stand",
+            "move_fwd",
+            "reload_stand",
+            "wounded_walk"
+          ],
+          "clip_ranges": {
+            "fire_stand": [
+              0.0,
+              12.0
+            ],
+            "fire_walk": [
+              0.0,
+              19.200000762939453
+            ],
+            "idle_stand": [
+              0.0,
+              48.0
+            ],
+            "move_fwd": [
+              0.0,
+              15.199999809265137
+            ],
+            "reload_stand": [
+              0.0,
+              72.0
+            ],
+            "wounded_walk": [
+              0.0,
+              25.60000228881836
+            ]
+          },
+          "fps": 24.0
+        },
+        "positions": null
+      },
+      "sha256": "907a62bfb20ecb5bb46d77d814d21d286421f4d9850d08c2ac570e70a190d4a7"
+    },
+    {
+      "triangles": 1080,
+      "bones": 18,
+      "influences_max": 2,
+      "min_xyz_m": [
+        -0.5013220906257629,
+        0.0,
+        -0.29099705815315247
+      ],
+      "max_xyz_m": [
+        0.5091201066970825,
+        1.8184736967086792,
+        0.5325735211372375
+      ],
+      "clips": {},
+      "check_glb": {
+        "status": "PASS",
+        "path": "C:\\Users\\kym10\\Documents\\zombie-survive\\assets\\models\\v2\\units\\infantry_lod1.glb",
+        "unique_mesh_triangles": 1080,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 1,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "roundtrip": {
+        "ok": true,
+        "pass": true,
+        "errors": [],
+        "file": "assets\\models\\v2\\units\\infantry_lod1.glb",
+        "bytes": 426160,
+        "frame": 1,
+        "source": {
+          "meshes": 1,
+          "tris": 1080,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            1.0104423,
+            0.8235705,
+            1.8184738
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": []
+        },
+        "imported": {
+          "meshes": 1,
+          "tris": 1080,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            1.0104424,
+            0.8235707,
+            1.8184735
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": [],
+          "images": 1,
+          "missing_images": [],
+          "armatures": 1,
+          "bones": 18,
+          "actions": 0,
+          "clips": [],
+          "clip_ranges": {},
+          "fps": 30.0
+        },
+        "positions": null
+      },
+      "sha256": "87c80339eafd7dc100ee83c236e363222c447648a36fc01cb15ebb3ca46a8240"
+    },
+    {
+      "triangles": 312,
+      "bones": 18,
+      "influences_max": 1,
+      "min_xyz_m": [
+        -0.49385005235671997,
+        0.0,
+        -0.28665152192115784
+      ],
+      "max_xyz_m": [
+        0.5027469396591187,
+        1.8152410984039307,
+        0.40436801314353943
+      ],
+      "clips": {},
+      "check_glb": {
+        "status": "PASS",
+        "path": "C:\\Users\\kym10\\Documents\\zombie-survive\\assets\\models\\v2\\units\\infantry_lod2.glb",
+        "unique_mesh_triangles": 312,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 1,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "roundtrip": {
+        "ok": true,
+        "pass": true,
+        "errors": [],
+        "file": "assets\\models\\v2\\units\\infantry_lod2.glb",
+        "bytes": 303604,
+        "frame": 1,
+        "source": {
+          "meshes": 1,
+          "tris": 312,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            0.9965971,
+            0.6910195,
+            1.8152412
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": []
+        },
+        "imported": {
+          "meshes": 1,
+          "tris": 312,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            0.9965971,
+            0.6910196,
+            1.815241
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": [],
+          "images": 1,
+          "missing_images": [],
+          "armatures": 1,
+          "bones": 18,
+          "actions": 0,
+          "clips": [],
+          "clip_ranges": {},
+          "fps": 30.0
+        },
+        "positions": null
+      },
+      "sha256": "22cb245eeebe013b99d8b18319704ac84b21a2b72e93536ba490de9a4ee57bea"
+    },
+    {
+      "triangles": 80,
+      "bones": 18,
+      "influences_max": 1,
+      "min_xyz_m": [
+        -0.5521404147148132,
+        0.0,
+        -0.2760000228881836
+      ],
+      "max_xyz_m": [
+        0.552140474319458,
+        1.8179999589920044,
+        0.5040000081062317
+      ],
+      "clips": {},
+      "check_glb": {
+        "status": "PASS",
+        "path": "C:\\Users\\kym10\\Documents\\zombie-survive\\assets\\models\\v2\\units\\infantry_lod3.glb",
+        "unique_mesh_triangles": 80,
+        "mesh_definitions": 1,
+        "skinned_mesh_nodes": 1,
+        "clips": [],
+        "external_resources": [],
+        "warnings": [],
+        "failures": []
+      },
+      "roundtrip": {
+        "ok": true,
+        "pass": true,
+        "errors": [],
+        "file": "assets\\models\\v2\\units\\infantry_lod3.glb",
+        "bytes": 264448,
+        "frame": 1,
+        "source": {
+          "meshes": 1,
+          "tris": 80,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            1.1042809,
+            0.7799999,
+            1.8180001
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": []
+        },
+        "imported": {
+          "meshes": 1,
+          "tris": 80,
+          "materials": 1,
+          "skinned": 1,
+          "morphs": 0,
+          "morph_names": [],
+          "dimensions_m": [
+            1.1042811,
+            0.7800002,
+            1.8179997
+          ],
+          "empty_meshes": [],
+          "missing_uv": [],
+          "missing_material": [],
+          "images": 1,
+          "missing_images": [],
+          "armatures": 1,
+          "bones": 18,
+          "actions": 0,
+          "clips": [],
+          "clip_ranges": {},
+          "fps": 30.0
+        },
+        "positions": null
+      },
+      "sha256": "d61b188a3a37de7a2a301762322b418fef7fb7c58bad621c62b1a21cea3cbd1a"
+    }
+  ],
+  "reimport": {
+    "idle_stand": {
+      "evaluated_samples": 61,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 0.023180007934570312,
+      "planted_ankle_speed_mps": null
+    },
+    "move_fwd": {
+      "evaluated_samples": 20,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 1.0664452910423279,
+      "planted_ankle_speed_mps": 6.0001
+    },
+    "fire_stand": {
+      "evaluated_samples": 16,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 0.05818438529968262,
+      "planted_ankle_speed_mps": null
+    },
+    "fire_walk": {
+      "evaluated_samples": 25,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 1.033843994140625,
+      "planted_ankle_speed_mps": 2.5
+    },
+    "reload_stand": {
+      "evaluated_samples": 91,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 0.38775479793548584,
+      "planted_ankle_speed_mps": null
+    },
+    "wounded_walk": {
+      "evaluated_samples": 33,
+      "root_max_translation_m": 0.0,
+      "joint_motion_max_m": 1.200011968612671,
+      "planted_ankle_speed_mps": 2.0
+    }
+  },
+  "visual": {
+    "errors": [],
+    "warnings": [],
+    "motion_sheet": [
+      {
+        "clip": "idle_stand",
+        "frame": 22
+      },
+      {
+        "clip": "move_fwd",
+        "frame": 8
+      },
+      {
+        "clip": "fire_stand",
+        "frame": 3
+      },
+      {
+        "clip": "fire_walk",
+        "frame": 11
+      },
+      {
+        "clip": "reload_stand",
+        "frame": 20
+      },
+      {
+        "clip": "reload_stand",
+        "frame": 45
+      },
+      {
+        "clip": "reload_stand",
+        "frame": 76
+      },
+      {
+        "clip": "wounded_walk",
+        "frame": 17
+      }
+    ]
+  }
+}

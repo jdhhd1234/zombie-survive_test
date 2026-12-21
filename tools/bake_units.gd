@@ -20,20 +20,17 @@ const MAX_FRAMES: int = 2048
 # CrowdSystem.POSE_* 순서: 대기, 이동, 사격, 이동 사격, 재장전, 부상,
 # 작업, 공격, 탐색, 감지, 엄폐 진입, 엄폐, 엄폐 사격, 무전 요청, 무전 수신,
 # 붕대 감기, 앉은 부상병. 빈 문자열은 클립이 없는 자리다.
-const SOLDIER_EXTRA: Array[String] = [
-    "search_look", "alert_aim", "cover_dive", "cover_crouch", "cover_fire",
-    "radio_call", "radio_listen", "bandage", "wounded_sit",
-]
+# 축소한 AI는 대기~작업, 공격만 쓴다. 나머지 자리는 비워 둔다.
 const NO_EXTRA: Array[String] = ["", "", "", "", "", "", "", "", ""]
 const POSE_CLIPS: Dictionary = {
     "infantry": [
         "idle_stand", "move_fwd", "fire_stand", "fire_walk",
         "reload_stand", "wounded_walk", "", "",
-    ] + SOLDIER_EXTRA,
+    ] + NO_EXTRA,
     "engineer": [
         "idle_stand", "move_fwd", "fire_stand", "fire_walk",
         "reload_stand", "wounded_walk", "repair", "",
-    ] + SOLDIER_EXTRA,
+    ] + NO_EXTRA,
     "zombie": ["idle_sway", "move_fwd", "", "", "", "", "", "bite"]
     + NO_EXTRA,
     "civilian": ["idle_stand", "move_fwd", "", "", "", "", "", ""]
