@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## 화면 배치: 위 시간 막대, 왼쪽 병력 관리, 오른쪽 기지 및 자원 관리,
+## 화면 배치: 위 시간 막대, 왼쪽 병력 관리, 오른쪽 기지 및 전황,
 ## 아래 가운데 사건 기록, 결과 화면.
 
 signal squad_pressed(squad_id: int)
@@ -21,7 +21,7 @@ const HELP_TEXT: String = (
 var _clock: Label
 var _speed_buttons: Array[Button] = []
 var _troops: TroopPanel
-var _base: BasePanel
+var _battle: BattlePanel
 var _log: Label
 var _outcome: Label
 var _selection_box: Panel
@@ -40,11 +40,11 @@ func setup(squads: Array[Squad], zones: Array[Zone]) -> void:
     _place_side(_troops, false)
     _troops.squad_pressed.connect(squad_pressed.emit)
 
-    _base = BasePanel.new()
-    add_child(_base)
-    _base.setup(zones)
-    _place_side(_base, true)
-    _base.zone_pressed.connect(zone_pressed.emit)
+    _battle = BattlePanel.new()
+    add_child(_battle)
+    _battle.setup(zones)
+    _place_side(_battle, true)
+    _battle.zone_pressed.connect(zone_pressed.emit)
 
     _build_log()
     _build_outcome()
@@ -87,13 +87,14 @@ func refresh(
     for i in SPEEDS.size():
         _speed_buttons[i].set_pressed_no_signal(SPEEDS[i] == speed)
     _troops.refresh(squads, crowd, selection)
-    _base.refresh(state, zones, squads, hovered)
+    _battle.refresh(state, zones, squads, crowd, hovered)
 
     _outcome.visible = not state.outcome.is_empty()
     if state.outcome == "win":
-        _outcome.text = "승리\n%d일 만에 도시를 되찾았다.\nR: 다시 시작" % state.day
+        _outcome.text = "승리\n%d일 만에 좀비 %d마리를 소탕했다.\nR: 다시 시작" % [
+            state.day, state.zombies_killed]
     elif state.outcome == "lose":
-        _outcome.text = "패배\n%d일차에 군정이 무너졌다.\nR: 다시 시작" % state.day
+        _outcome.text = "패배\n%d일차에 병력이 전멸했다.\nR: 다시 시작" % state.day
 
 
 func _build_top_bar() -> void:

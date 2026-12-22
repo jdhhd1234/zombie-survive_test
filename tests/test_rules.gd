@@ -12,8 +12,7 @@ func _process(_delta: float) -> bool:
     _test_spawn()
     _test_zone_recapture()
     _test_soldiers_fire()
-    _test_repair_needs_control()
-    _test_daily_food()
+    _test_horde_hears_and_relays()
     _test_outcomes()
     _test_unit_poses()
     _test_obstacle_path()
@@ -38,36 +37,30 @@ func _world() -> Dictionary:
     var crowd := CrowdSystem.new()
     MAIN.spawn_units(crowd, zones, squads)
     return {
-        "state": GameState.new(1), "zones": zones, "squads": squads,
+        "state": GameState.new(), "zones": zones, "squads": squads,
         "crowd": crowd,
     }
 
 
 func _run(world: Dictionary, seconds: float) -> void:
     var battle := BattleRules.new()
-    var daily := DailyRules.new()
     var state: GameState = world.state
     var time := 0.0
     while time < seconds and state.outcome.is_empty():
         world.crowd.update(Balance.SIM_STEP)
         battle.step(state, world.zones, world.squads, world.crowd,
                 Balance.SIM_STEP)
-        state.day_time += Balance.SIM_STEP
-        if state.day_time >= Balance.DAY_LENGTH:
-            state.day_time -= Balance.DAY_LENGTH
-            daily.end_day(state, world.zones, world.squads, world.crowd)
         time += Balance.SIM_STEP
 
 
 func _test_spawn() -> void:
     var world := _world()
     var zombies := 0
-    var civilians := 0
     for zone in world.zones:
         zombies += zone.zombies
-        civilians += zone.civilians
-    _check(world.crowd.get_unit_count() == 20 + zombies + civilians,
-            "every soldier, zombie and civilian is a crowd unit")
+    _check(zombies >= 100, "the city holds at least 100 zombies")
+    _check(world.crowd.get_unit_count() == 20 + zombies,
+            "every soldier and zombie is a crowd unit")
     _check(world.crowd.get_group_size(0) == Scenario.SQUAD_SIZE,
             "squad 0 has its soldiers")
 
@@ -75,17 +68,16 @@ func _test_spawn() -> void:
 func _test_zone_recapture() -> void:
     var world := _world()
     var zone: Zone = world.zones[1]
-    for squad_id in 6:
+    for squad_id in 16:
         world.crowd.set_group_target(squad_id,
-                zone.center() + Vector3(0.0, 0.0, (squad_id - 2.5) * 3.0))
-    _run(world, 200.0)
+                zone.center() + Vector3(-30.0, 0.0, (squad_id - 7.5) * 2.5))
+    _run(world, 240.0)
 
     var state: GameState = world.state
-    _check(zone.controlled, "six soldiers retake the north residential zone")
+    _check(zone.controlled, "the infantry retakes the north residential zone")
     _check(world.crowd.get_group_size(Balance.ZOMBIE_GROUP_BASE + 1) == 0,
             "killed zombies are removed from the crowd")
-    _check(state.civilians > 0, "survivors are rescued")
-    _check(state.ammo < Balance.START_AMMO, "fighting uses ammo")
+    _check(state.zombies_killed > 0, "kills are counted")
 
     # 혼자 큰 무리에 뛰어든 분대는 피해를 입는다.
     world = _world()
@@ -121,52 +113,42 @@ func _test_soldiers_fire() -> void:
     _check(shots > 0, "soldiers fire at a zombie in range")
 
 
-func _test_repair_needs_control() -> void:
-    var world := _world()
-    var plant: Zone = world.zones[5]
-    world.crowd.set_group_target(Scenario.INFANTRY_COUNT, plant.center())
-    var repaired_while_infested := false
-    for i in 400:
-        _run(world, Balance.SIM_STEP)
-        if plant.zombies > 0 and plant.repair > 0.0:
-            repaired_while_infested = true
-    _check(not repaired_while_infested,
-            "engineers cannot repair an infested zone")
-
-    # 기지에서 발전소로 가는 직선 경로가 남부 주택가를 지나므로 함께 비운다.
-    for zone_id in [4, 5]:
-        world.zones[zone_id].zombies = 0
-        world.crowd.remove_units(Balance.ZOMBIE_GROUP_BASE + zone_id, 9999)
-    world.crowd.set_group_target(Scenario.INFANTRY_COUNT + 1,
-            plant.center())
-    _run(world, 60.0)
-    _check(plant.repair > 0.0, "engineers repair a cleared zone")
-
-
-func _test_daily_food() -> void:
-    var world := _world()
-    var state: GameState = world.state
-    var food := state.food
-    DailyRules.new().end_day(state, world.zones, world.squads, world.crowd)
-    _check(is_equal_approx(food - state.food, 20.0),
-            "20 soldiers eat 20 rations a day")
-    _check(state.day == 2, "day advances")
+func _test_horde_hears_and_relays() -> void:
+    # 병사 넷이 미끼 좀비를 쏜다. 70m 밖 좀비는 총소리를 듣고, 98m 밖 좀비는
+    # 들을 수 없지만 들은 좀비의 울부짖음을 전해 듣고 다가와야 한다.
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(0, Balance.SOLDIER_SPEED, Balance.SQUAD_SPACING, false)
+    crowd.add_units(Balance.KIND_INFANTRY, 0, Vector3.ZERO, 4)
+    var starts: Array[float] = [12.0, 70.0, 98.0]
+    for i in starts.size():
+        crowd.set_formation(100 + i, 0.0, Balance.CROWD_SPACING, true)
+        crowd.add_units(Balance.KIND_ZOMBIE, 100 + i,
+                Vector3(starts[i], 0, 0), 1)
+    var alerted := 0
+    for step in 60:
+        _step(crowd)
+        alerted = maxi(alerted, crowd.get_alerted_zombie_count())
+    _check(crowd.get_group_center(101).x < 65.0,
+            "a zombie that hears gunfire closes in (x=%.1f)"
+            % crowd.get_group_center(101).x)
+    _check(crowd.get_group_center(102).x < 93.0,
+            "a zombie out of earshot follows the relayed shout (x=%.1f)"
+            % crowd.get_group_center(102).x)
+    _check(alerted >= 2, "the alarm spreads through the horde")
 
 
 func _test_outcomes() -> void:
+    var battle := BattleRules.new()
     var world := _world()
     for zone in world.zones:
-        zone.controlled = true
-        zone.restored = not zone.facility.is_empty()
-    DailyRules.new().end_day(world.state, world.zones, world.squads,
-            world.crowd)
-    _check(world.state.outcome == "win", "all zones and utilities win")
+        zone.zombies = 0
+    battle.check_outcome(world.state, world.zones, world.squads)
+    _check(world.state.outcome == "win", "killing every zombie wins")
 
     world = _world()
     for squad in world.squads:
         squad.soldiers = 0
-    DailyRules.new().end_day(world.state, world.zones, world.squads,
-            world.crowd)
+    battle.check_outcome(world.state, world.zones, world.squads)
     _check(world.state.outcome == "lose", "losing every soldier loses")
 
 

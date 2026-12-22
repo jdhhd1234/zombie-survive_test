@@ -21,4 +21,11 @@ struct AgentData
     std::vector<float> stagger;  // 좀비가 총에 맞고 비틀거리는 남은 시간
     std::vector<std::uint8_t> aggro; // 1이면 병사를 발견한 좀비
     std::vector<std::uint8_t> state; // 병사 상태(SOLDIER_*)
+
+    // 좀비 군집(HordeSignals): 보거나 듣거나 전해 받은 병사 위치(대략)
+    std::vector<float> leadX;
+    std::vector<float> leadZ;
+    std::vector<float> leadTime;            // 이 정보를 믿고 따라갈 남은 시간. 0이면 정보 없음
+    std::vector<std::uint8_t> leadHops;     // 직접 보거나 들었으면 0, 전해 들을 때마다 1씩 는다
+    std::vector<float> shoutTimer;          // 다시 울부짖을 수 있을 때까지 남은 시간
 };

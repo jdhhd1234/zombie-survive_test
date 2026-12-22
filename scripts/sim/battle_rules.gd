@@ -1,6 +1,7 @@
 class_name BattleRules
 extends RefCounted
-## 일정 간격으로 실행되는 규칙: 분대 위치 판정, 전투 결과 반영, 구조, 시설 복구.
+## 일정 간격으로 실행되는 규칙: 병사 위치 판정, 전투 결과 반영, 구역 탈환, 승패.
+## 병사와 좀비 개개의 판단과 좀비 군집 신호는 C++ 전투(CrowdSystem)에서 계산한다.
 
 
 func step(
@@ -11,26 +12,39 @@ func step(
         delta: float,
 ) -> void:
     _locate_squads(zones, squads, crowd)
-    _set_skills(state, squads, crowd)
-    crowd.update_combat(delta, state.ammo > 0.0)
+    _set_skills(squads, crowd)
+    crowd.update_combat(delta, true)
     _apply_combat(state, zones, squads, crowd, delta)
 
     for zone in zones:
         if zone.zombies == 0 and not zone.controlled:
-            _secure(state, zone, crowd)
-        var present := _squads_in(zone, squads)
-        if present.is_empty():
-            continue
+            zone.controlled = true
+            state.notify("%s 탈환." % zone.display_name)
+    for squad in squads:
+        if squad.zone_id == Scenario.BASE_ZONE:
+            squad.fatigue = maxf(
+                    0.0, squad.fatigue - Balance.FATIGUE_RECOVERY * delta)
+    check_outcome(state, zones, squads)
+
+
+## 좀비를 모두 잡으면 승리, 병사를 모두 잃으면 패배.
+func check_outcome(
+        state: GameState, zones: Array[Zone], squads: Array[Squad]
+) -> void:
+    if not state.outcome.is_empty():
+        return
+    var soldiers := 0
+    for squad in squads:
+        soldiers += squad.soldiers
+    if soldiers == 0:
+        state.outcome = "lose"
+        state.notify("병력이 전멸했다.")
+        return
+    for zone in zones:
         if zone.zombies > 0:
-            # 구역에 들어와 자리 잡은 분대는 숨을 수 없다. 남은 좀비가 모두 몰려온다.
-            crowd.alert_group(Balance.ZOMBIE_GROUP_BASE + zone.id)
-        else:
-            _repair(state, zone, present, delta)
-            _scavenge(state, zone, present, delta)
-        if zone.id == Scenario.BASE_ZONE:
-            for squad in present:
-                squad.fatigue = maxf(
-                        0.0, squad.fatigue - Balance.FATIGUE_RECOVERY * delta)
+            return
+    state.outcome = "win"
+    state.notify("도시의 좀비를 모두 소탕했다.")
 
 
 func _locate_squads(
@@ -48,22 +62,10 @@ func _locate_squads(
                 break
 
 
-func _squads_in(zone: Zone, squads: Array[Squad]) -> Array[Squad]:
-    var present: Array[Squad] = []
+## 병과와 피로를 사격 실력으로 넘긴다.
+func _set_skills(squads: Array[Squad], crowd: CrowdSystem) -> void:
     for squad in squads:
-        if squad.zone_id == zone.id and squad.soldiers > 0:
-            present.append(squad)
-    return present
-
-
-## 분대 전체에 걸리는 조건(병과, 피로, 사기)을 사격 실력으로 넘긴다.
-## 병사 개인의 판단과 연결망을 통한 협조는 C++ 전투에서 계산한다.
-func _set_skills(
-        state: GameState, squads: Array[Squad], crowd: CrowdSystem
-) -> void:
-    var morale := 0.5 + state.morale / 200.0
-    for squad in squads:
-        var skill := (1.0 - 0.5 * squad.fatigue) * morale
+        var skill := 1.0 - 0.5 * squad.fatigue
         if squad.kind == Balance.KIND_ENGINEER:
             skill *= Balance.ENGINEER_SKILL
         crowd.set_group_skill(squad.id, skill)
@@ -76,111 +78,19 @@ func _apply_combat(
         crowd: CrowdSystem,
         delta: float,
 ) -> void:
-    var shots := 0
     for squad in squads:
-        var fired := crowd.get_combat_shots(squad.id)
-        shots += fired
-        if fired > 0:
+        if crowd.get_combat_shots(squad.id) > 0:
             squad.fatigue = minf(
                     1.0, squad.fatigue + Balance.FATIGUE_GAIN * delta)
         var fallen := crowd.get_combat_deaths(squad.id)
-        if fallen > 0:
-            _take_losses(state, squad, fallen)
-    state.ammo = maxf(0.0, state.ammo - shots * Balance.AMMO_PER_SHOT)
+        if fallen == 0:
+            continue
+        squad.soldiers = maxi(0, squad.soldiers - fallen)
+        state.soldiers_lost += fallen
+        state.notify("%s 전사." % squad.display_name)
 
     for zone in zones:
         var killed := crowd.get_combat_deaths(
                 Balance.ZOMBIE_GROUP_BASE + zone.id)
         zone.zombies = maxi(0, zone.zombies - killed)
-
-
-func _take_losses(state: GameState, squad: Squad, count: int) -> void:
-    squad.soldiers = maxi(0, squad.soldiers - count)
-    var bitten := state.roll(count, Balance.BITE_CHANCE)
-    squad.infected += bitten
-    state.losses_today += count - bitten
-
-
-func _secure(state: GameState, zone: Zone, crowd: CrowdSystem) -> void:
-    zone.controlled = true
-    if zone.id == Scenario.BASE_ZONE:
-        state.notify("기지 안의 감염자를 모두 제압했다.")
-        return
-
-    var found: PackedStringArray = []
-    for key in zone.loot:
-        var amount: float = zone.loot[key]
-        state.set(key, state.get(key) + amount)
-        found.append("%s %d" % [_resource_name(key), int(amount)])
-    zone.loot = {}
-
-    var rescued := zone.civilians
-    var infected := int(rescued * Balance.RESCUE_INFECTED_RATIO)
-    var group := Balance.CIVILIAN_GROUP_BASE + zone.id
-    crowd.remove_units(group, infected)
-    crowd.set_group_target(group, Scenario.civilian_camp(zone.id))
-    state.civilians += rescued - infected
-    state.infected_civilians += infected
-    zone.civilians = 0
-
-    var text := "%s 탈환. 민간인 %d명 구조(감염 의심 %d명)." % [
-        zone.display_name, rescued, infected]
-    if not found.is_empty():
-        text += " 확보: " + ", ".join(found)
-    state.notify(text)
-
-
-func _repair(
-        state: GameState, zone: Zone, present: Array[Squad], delta: float
-) -> void:
-    if zone.facility.is_empty() or zone.restored:
-        return
-    var engineers := 0
-    for squad in present:
-        if squad.kind == Balance.KIND_ENGINEER:
-            engineers += squad.soldiers
-    if engineers == 0 or state.fuel <= 0.0:
-        return
-
-    state.fuel = maxf(0.0, state.fuel - Balance.REPAIR_FUEL * delta)
-    zone.repair = minf(
-            1.0, zone.repair + engineers * Balance.REPAIR_RATE * delta)
-    if zone.repair >= 1.0:
-        zone.restored = true
-        state.notify("%s 복구 완료." % zone.facility_name())
-
-
-func _scavenge(
-        state: GameState, zone: Zone, present: Array[Squad], delta: float
-) -> void:
-    if zone.supplies.is_empty():
-        return
-    var searchers := 0
-    for squad in present:
-        if squad.kind == Balance.KIND_INFANTRY:
-            searchers += squad.soldiers
-    if searchers == 0:
-        return
-
-    var amount := searchers * Balance.SCAVENGE_RATE * delta
-    for key in zone.supplies.keys():
-        var found := minf(amount, zone.supplies[key])
-        zone.supplies[key] -= found
-        state.set(key, state.get(key) + found)
-        if zone.supplies[key] <= 0.0:
-            zone.supplies.erase(key)
-    if zone.supplies.is_empty():
-        state.notify("%s 수색 완료. 남은 물자가 없다." % zone.display_name)
-
-
-func _resource_name(key: String) -> String:
-    match key:
-        "ammo":
-            return "탄약"
-        "fuel":
-            return "연료"
-        "food":
-            return "식량"
-        "meds":
-            return "의약품"
-    return key
+        state.zombies_killed += killed

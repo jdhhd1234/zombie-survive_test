@@ -6,7 +6,7 @@ extends SceneTree
 ## fight를 주면 병사 넷을 북부 주택가로 보내 교전 장면(총 VFX)을 담는다.
 
 const WAIT_FRAMES: int = 180
-const FIGHT_FRAMES: int = 1100
+const FIGHT_FRAMES: int = 700
 const FIGHT_SQUADS: int = 4
 
 var _frames: int = 0

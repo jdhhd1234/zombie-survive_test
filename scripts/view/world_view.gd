@@ -80,16 +80,8 @@ func _label_text(zone: Zone) -> String:
     var lines: PackedStringArray = [zone.display_name]
     if zone.zombies > 0:
         lines.append("좀비 %d" % zone.zombies)
-    if zone.civilians > 0:
-        lines.append("생존자 %d" % zone.civilians)
-    if zone.controlled and zone.supply_left() > 0.0:
-        lines.append("수색 가능 물자 %d" % int(zone.supply_left()))
-    if not zone.facility.is_empty():
-        if zone.restored:
-            lines.append("%s 가동" % zone.facility_name())
-        else:
-            lines.append("%s 정지 (%d%%)" % [
-                zone.facility_name(), int(zone.repair * 100.0)])
+    if zone.controlled and zone.id != Scenario.BASE_ZONE:
+        lines.append("통제")
     return "\n".join(lines)
 
 

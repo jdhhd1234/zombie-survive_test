@@ -69,33 +69,6 @@ void CombatSenses::findThreats(const CrowdData& crowd, CombatScratch& scratch)
             }
         }
 
-        // 보이는 병사가 없으면 소리를 따라간다. 처음 보는 좀비는 방금 총을 쏜 병사의 소리를,
-        // 경보를 들은 좀비는 더 먼 병사의 기척을 듣는다. 다가가면서 시야에 들어오므로
-        // 가장 가까운 병사를 찾을 필요는 없다.
-        if (best < 0)
-        {
-            const bool alerted = agent.aggro[i] != 0;
-            float radius = NOISE_RADIUS;
-            if (alerted)
-            {
-                radius = HUNT_RADIUS;
-            }
-            const float radiusSq = radius * radius;
-            scratch.soldierGrid.query(crowd.x[i], crowd.z[i], radius, scratch.nearby);
-            for (const int j : scratch.nearby)
-            {
-                const float dx = crowd.x[j] - crowd.x[i];
-                const float dz = crowd.z[j] - crowd.z[i];
-                const float distanceSq = dx * dx + dz * dz;
-                if ((alerted || agent.cooldown[j] > 0.0f) && distanceSq < radiusSq)
-                {
-                    bestSq = distanceSq;
-                    best = j;
-                    break;
-                }
-            }
-        }
-
         scratch.threatTarget[i] = best;
         if (best >= 0)
         {

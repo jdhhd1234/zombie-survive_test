@@ -1,12 +1,13 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3 uid="uid://7pqri21gj2ry"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/view/rts_camera.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/view/world_view.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/view/crowd_view.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/view/squad_markers.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/view/gunfire_view.gd" id="7"]
+[ext_resource type="Script" uid="uid://cbx28a2eth0ey" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" uid="uid://y7yhb5micrpv" path="res://scripts/view/rts_camera.gd" id="2"]
+[ext_resource type="Script" uid="uid://bvk8ucbhyem16" path="res://scripts/view/world_view.gd" id="3"]
+[ext_resource type="Script" uid="uid://bv0r7rgjcpk7c" path="res://scripts/view/crowd_view.gd" id="4"]
+[ext_resource type="Script" uid="uid://cbx3fee0bml5s" path="res://scripts/view/squad_markers.gd" id="5"]
+[ext_resource type="Script" uid="uid://dllnohkihcwop" path="res://scripts/ui/hud.gd" id="6"]
+[ext_resource type="Script" uid="uid://c5krbem4y4up2" path="res://scripts/view/gunfire_view.gd" id="7"]
+[ext_resource type="Script" uid="uid://d2a46hyqt6k55" path="res://scripts/view/horde_view.gd" id="8"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -15,33 +16,38 @@ ambient_light_source = 2
 ambient_light_color = Color(0.78, 0.78, 0.82, 1)
 ambient_light_energy = 0.55
 
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node3D" unique_id=1358244269]
 script = ExtResource("1")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=431595497]
 environment = SubResource("1")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2020214098]
 shadow_enabled = true
 directional_shadow_max_distance = 600.0
 
-[node name="Camera" type="Camera3D" parent="."]
+[node name="Camera" type="Camera3D" parent="." unique_id=1702782605]
 far = 2000.0
 script = ExtResource("2")
 
-[node name="World" type="Node3D" parent="."]
+[node name="World" type="Node3D" parent="." unique_id=1477181288]
 script = ExtResource("3")
 
-[node name="Crowd" type="Node3D" parent="."]
+[node name="Crowd" type="Node3D" parent="." unique_id=1112418736]
 script = ExtResource("4")
 
-[node name="Markers" type="Node3D" parent="."]
+[node name="Markers" type="Node3D" parent="." unique_id=1743508951]
 script = ExtResource("5")
 
-[node name="Gunfire" type="Node3D" parent="."]
+[node name="Gunfire" type="Node3D" parent="." unique_id=977073817]
 script = ExtResource("7")
 
-[node name="Ui" type="CanvasLayer" parent="."]
+[node name="Horde" type="Node3D" parent="." unique_id=1590724613]
+script = ExtResource("8")
 
-[node name="Hud" type="Control" parent="Ui"]
+[node name="Ui" type="CanvasLayer" parent="." unique_id=1079845456]
+
+[node name="Hud" type="Control" parent="Ui" unique_id=80438467]
+layout_mode = 3
+anchors_preset = 0
 script = ExtResource("6")

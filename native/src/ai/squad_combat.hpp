@@ -3,6 +3,7 @@
 #include "combat_data.hpp"
 #include "combat_random.hpp"
 #include "combat_senses.hpp"
+#include "horde_signals.hpp"
 #include "soldier_brain.hpp"
 #include "zombie_brain.hpp"
 
@@ -13,18 +14,20 @@ class SquadCombat
 public:
     void setSeed(int seed);
     void update(CrowdData& crowd, const GroupData& groups, bool hasAmmo, float delta);
-    // 무리 전체가 병사의 존재를 알아채고 찾아 나선다.
-    void alertGroup(CrowdData& crowd, int group);
 
     int getDeaths(int group) const;
     int getShots(int group) const;
     const std::vector<float>& getShotEvents() const;
+    const std::vector<float>& getShoutEvents() const;
+    // 병사 위치를 알고(보거나 듣거나 전해 받아) 움직이는 좀비 수
+    int countAlertedZombies(const CrowdData& crowd) const;
 
 private:
     void countDeaths(const CrowdData& crowd);
     bool hasGroup(int group) const;
 
     CombatSenses senses;
+    HordeSignals horde;
     SoldierBrain soldiers;
     ZombieBrain zombies;
     CombatScratch scratch;

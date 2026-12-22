@@ -114,11 +114,6 @@ void CrowdSystem::setGroupSkill(int group, float skill)
     mover.setSkill(groups, group, skill);
 }
 
-void CrowdSystem::alertGroup(int group)
-{
-    combat.alertGroup(crowd, group);
-}
-
 void CrowdSystem::setCombatSeed(int seed)
 {
     combat.setSeed(seed);
@@ -136,12 +131,26 @@ int CrowdSystem::getCombatShots(int group) const
 
 godot::PackedFloat32Array CrowdSystem::getShotEvents() const
 {
-    const std::vector<float>& events = combat.getShotEvents();
+    return toPacked(combat.getShotEvents());
+}
+
+godot::PackedFloat32Array CrowdSystem::getShoutEvents() const
+{
+    return toPacked(combat.getShoutEvents());
+}
+
+int CrowdSystem::getAlertedZombieCount() const
+{
+    return combat.countAlertedZombies(crowd);
+}
+
+godot::PackedFloat32Array CrowdSystem::toPacked(const std::vector<float>& values) const
+{
     godot::PackedFloat32Array result;
-    result.resize(static_cast<std::int64_t>(events.size()));
-    for (std::size_t i = 0; i < events.size(); ++i)
+    result.resize(static_cast<std::int64_t>(values.size()));
+    for (std::size_t i = 0; i < values.size(); ++i)
     {
-        result.set(static_cast<std::int64_t>(i), events[i]);
+        result.set(static_cast<std::int64_t>(i), values[i]);
     }
     return result;
 }
@@ -226,10 +235,11 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("update_combat", "delta", "has_ammo"), &CrowdSystem::updateCombat);
     ClassDB::bind_method(D_METHOD("set_group_skill", "group", "skill"), &CrowdSystem::setGroupSkill);
     ClassDB::bind_method(D_METHOD("set_combat_seed", "seed"), &CrowdSystem::setCombatSeed);
-    ClassDB::bind_method(D_METHOD("alert_group", "group"), &CrowdSystem::alertGroup);
     ClassDB::bind_method(D_METHOD("get_combat_deaths", "group"), &CrowdSystem::getCombatDeaths);
     ClassDB::bind_method(D_METHOD("get_combat_shots", "group"), &CrowdSystem::getCombatShots);
     ClassDB::bind_method(D_METHOD("get_shot_events"), &CrowdSystem::getShotEvents);
+    ClassDB::bind_method(D_METHOD("get_shout_events"), &CrowdSystem::getShoutEvents);
+    ClassDB::bind_method(D_METHOD("get_alerted_zombie_count"), &CrowdSystem::getAlertedZombieCount);
     ClassDB::bind_method(D_METHOD("add_obstacle", "center", "size", "yaw", "cover"), &CrowdSystem::addObstacle);
     ClassDB::bind_method(D_METHOD("clear_obstacles"), &CrowdSystem::clearObstacles);
     ClassDB::bind_method(D_METHOD("get_obstacle_count"), &CrowdSystem::getObstacleCount);

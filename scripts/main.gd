@@ -13,7 +13,6 @@ var speed: float = 1.0
 var selection := UnitSelection.new()
 
 var _battle := BattleRules.new()
-var _daily := DailyRules.new()
 var _step_time: float = 0.0
 var _drag_start := Vector2.ZERO
 var _drag_pressed: bool = false
@@ -24,6 +23,7 @@ var _drag_pressed: bool = false
 @onready var crowd_view: CrowdView = $Crowd
 @onready var markers: SquadMarkers = $Markers
 @onready var gunfire: GunfireView = $Gunfire
+@onready var horde: HordeView = $Horde
 @onready var hud: Hud = $Ui/Hud
 
 
@@ -31,7 +31,7 @@ func _ready() -> void:
     sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
     var library := AssetLibrary.new()
 
-    state = GameState.new(20261216)
+    state = GameState.new()
     zones = Scenario.create_zones()
     squads = Scenario.create_squads()
     crowd = CrowdSystem.new()
@@ -50,7 +50,8 @@ func _ready() -> void:
     hud.speed_pressed.connect(_set_speed)
     hud.zone_pressed.connect(_focus_zone)
     state.message.connect(hud.add_message)
-    state.notify("포트 브래넌 기지. 병력 20명으로 도시를 되찾아야 한다.")
+    state.notify("포트 브래넌 기지. 병력 20명으로 도시의 좀비를 소탕하라. "
+            + "총소리를 들은 좀비는 서로 알리며 몰려온다.")
 
 
 static func spawn_units(
@@ -61,18 +62,11 @@ static func spawn_units(
                 Balance.SQUAD_SPACING, false)
         target.add_units(squad.kind, squad.id,
                 Scenario.squad_start(squad.id), squad.soldiers)
-    target.set_formation(Balance.BASE_CIVILIAN_GROUP,
-            Balance.CIVILIAN_SPEED, Balance.SQUAD_SPACING, false)
     for zone in zone_list:
         var zombie_group := Balance.ZOMBIE_GROUP_BASE + zone.id
-        var civilian_group := Balance.CIVILIAN_GROUP_BASE + zone.id
         target.set_formation(zombie_group, 0.0, Balance.CROWD_SPACING, true)
-        target.set_formation(civilian_group, Balance.CIVILIAN_SPEED,
-                Balance.CROWD_SPACING, true)
         target.add_units(Balance.KIND_ZOMBIE, zombie_group, zone.center(),
                 zone.zombies)
-        target.add_units(Balance.KIND_CIVILIAN, civilian_group,
-                zone.center() + Vector3(20, 0, 20), zone.civilians)
 
 
 func _process(delta: float) -> void:
@@ -97,11 +91,12 @@ func _advance(sim_delta: float) -> void:
         _step_time -= Balance.SIM_STEP
         _battle.step(state, zones, squads, crowd, Balance.SIM_STEP)
         gunfire.add_shots(crowd.get_shot_events())
+        horde.add_shouts(crowd.get_shout_events())
 
     state.day_time += sim_delta
     if state.day_time >= Balance.DAY_LENGTH:
         state.day_time -= Balance.DAY_LENGTH
-        _daily.end_day(state, zones, squads, crowd)
+        state.day += 1
 
 
 ## 드래그 중의 움직임과 놓기는 UI 위에서 일어나도 받아야 하므로 여기서 처리한다.

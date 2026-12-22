@@ -90,13 +90,11 @@ func _detail_text(
     var lines: PackedStringArray = [
         "%s (%s)" % [squad.display_name, squad.kind_name()],
         "상태: %s" % _state_name(squad, crowd),
-        "피로 %d%%   치료 중 %d명" % [
-            int(squad.fatigue * 100.0), squad.infected],
+        "피로 %d%%" % int(squad.fatigue * 100.0),
+        "기지 안에서 쉬면 피로가 풀린다.",
     ]
     if squad.kind == Balance.KIND_ENGINEER:
-        lines.append("탈환한 구역의 시설을 복구할 수 있다.")
-    else:
-        lines.append("통제 구역에서 물자를 수색한다.")
+        lines.append("공병은 사격 실력이 보병의 절반이다.")
     return "\n".join(lines)
 
 

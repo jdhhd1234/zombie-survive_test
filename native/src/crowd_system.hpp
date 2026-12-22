@@ -40,12 +40,14 @@ public:
     // 전투 한 단계를 진행하고 죽은 유닛을 지운다. 결과는 get_combat_*로 읽는다.
     void updateCombat(float delta, bool hasAmmo);
     void setGroupSkill(int group, float skill);
-    void alertGroup(int group);
     void setCombatSeed(int seed);
     int getCombatDeaths(int group) const;
     int getCombatShots(int group) const;
     // 마지막 전투 단계의 사격 기록. 한 발에 SHOT_EVENT_FIELDS개(쏜 x, z, 맞은 곳 x, z, 명중 여부)
     godot::PackedFloat32Array getShotEvents() const;
+    // 마지막 전투 단계에 울부짖은 좀비 위치. 한 번에 x, z
+    godot::PackedFloat32Array getShoutEvents() const;
+    int getAlertedZombieCount() const;
     // 무리에서 지금 state(SOLDIER_*) 상태인 병사 수
     int getGroupStateCount(int group, int state) const;
 
@@ -61,6 +63,7 @@ protected:
 
 private:
     bool isValidSlot(int kind, int lod) const;
+    godot::PackedFloat32Array toPacked(const std::vector<float>& values) const;
 
     CrowdData crowd;
     GroupData groups;

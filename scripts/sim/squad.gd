@@ -6,7 +6,6 @@ var id: int
 var display_name: String
 var kind: int
 var soldiers: int
-var infected: int = 0
 var fatigue: float = 0.0
 var zone_id: int = -1
 var moving: bool = false

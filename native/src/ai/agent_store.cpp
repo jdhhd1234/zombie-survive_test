@@ -17,6 +17,11 @@ void AgentStore::push(AgentData& agent, int kind, std::uint32_t uid)
     agent.stagger.push_back(0.0f);
     agent.aggro.push_back(0);
     agent.state.push_back(SOLDIER_ADVANCE);
+    agent.leadX.push_back(0.0f);
+    agent.leadZ.push_back(0.0f);
+    agent.leadTime.push_back(0.0f);
+    agent.leadHops.push_back(0);
+    agent.shoutTimer.push_back(0.0f);
 }
 
 void AgentStore::moveLast(AgentData& agent, std::size_t index)
@@ -29,4 +34,9 @@ void AgentStore::moveLast(AgentData& agent, std::size_t index)
     moveLastTo(agent.stagger, index);
     moveLastTo(agent.aggro, index);
     moveLastTo(agent.state, index);
+    moveLastTo(agent.leadX, index);
+    moveLastTo(agent.leadZ, index);
+    moveLastTo(agent.leadTime, index);
+    moveLastTo(agent.leadHops, index);
+    moveLastTo(agent.shoutTimer, index);
 }

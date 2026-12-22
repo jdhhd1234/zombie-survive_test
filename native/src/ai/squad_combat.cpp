@@ -11,21 +11,15 @@ void SquadCombat::update(CrowdData& crowd, const GroupData& groups, bool hasAmmo
     report.deaths.assign(groupCount, 0);
     report.shots.assign(groupCount, 0);
     report.shotEvents.clear();
+    report.shoutEvents.clear();
     senses.sense(crowd, scratch);
+    horde.age(crowd, scratch, delta);
+    horde.spot(crowd, scratch);
+    horde.relay(crowd, scratch, random, report);
     zombies.update(crowd, scratch, delta);
     soldiers.update(crowd, groups, scratch, random, hasAmmo, delta, report);
+    horde.hearShots(crowd, scratch, random, report.shotEvents);
     countDeaths(crowd);
-}
-
-void SquadCombat::alertGroup(CrowdData& crowd, int group)
-{
-    for (std::size_t i = 0; i < crowd.x.size(); ++i)
-    {
-        if (crowd.group[i] == group && crowd.kind[i] == UNIT_KIND_ZOMBIE)
-        {
-            crowd.agent.aggro[i] = 1;
-        }
-    }
 }
 
 int SquadCombat::getDeaths(int group) const
@@ -49,6 +43,24 @@ int SquadCombat::getShots(int group) const
 const std::vector<float>& SquadCombat::getShotEvents() const
 {
     return report.shotEvents;
+}
+
+const std::vector<float>& SquadCombat::getShoutEvents() const
+{
+    return report.shoutEvents;
+}
+
+int SquadCombat::countAlertedZombies(const CrowdData& crowd) const
+{
+    int count = 0;
+    for (std::size_t i = 0; i < crowd.x.size(); ++i)
+    {
+        if (crowd.kind[i] == UNIT_KIND_ZOMBIE && crowd.agent.hp[i] > 0.0f && crowd.agent.aggro[i] != 0)
+        {
+            ++count;
+        }
+    }
+    return count;
 }
 
 void SquadCombat::countDeaths(const CrowdData& crowd)
