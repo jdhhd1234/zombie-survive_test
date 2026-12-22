@@ -8,7 +8,7 @@ const IDLE := Color(0.92, 0.95, 1.0)
 const LABEL_DISTANCE: float = 200.0
 
 var _labels: Array[Label3D] = []
-var _ring: MeshInstance3D
+var _rings: Array[MeshInstance3D] = []
 
 
 func setup(squads: Array[Squad], font: Font) -> void:
@@ -31,32 +31,36 @@ func setup(squads: Array[Squad], font: Font) -> void:
     torus.inner_radius = 9.0
     torus.outer_radius = 10.0
     torus.material = material
-    _ring = MeshInstance3D.new()
-    _ring.mesh = torus
-    _ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    _ring.visible = false
-    add_child(_ring)
+    for squad in squads:
+        var ring := MeshInstance3D.new()
+        ring.mesh = torus
+        ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        ring.visible = false
+        add_child(ring)
+        _rings.append(ring)
 
 
-func refresh(squads: Array[Squad], crowd: CrowdSystem, selected: int) -> void:
-    _ring.visible = false
+func refresh(
+        squads: Array[Squad], crowd: CrowdSystem, selection: UnitSelection
+) -> void:
     var camera := get_viewport().get_camera_3d()
     for squad in squads:
         var label := _labels[squad.id]
+        var ring := _rings[squad.id]
+        var chosen := selection.has(squad.id)
         var center := crowd.get_group_center(squad.id)
         var near := camera.position.distance_to(center) < LABEL_DISTANCE
-        label.visible = squad.soldiers > 0 and (near or squad.id == selected)
+        label.visible = squad.soldiers > 0 and (near or chosen)
+        ring.visible = squad.soldiers > 0 and chosen
         if not label.visible:
             continue
         label.position = center + Vector3(0, 4, 0)
         label.text = squad.display_name
         label.modulate = IDLE
-        if squad.id == selected:
+        if chosen:
             label.modulate = SELECTED
-        if squad.id == selected:
-            _ring.position = center + Vector3(0, 0.3, 0)
+            ring.position = center + Vector3(0, 0.3, 0)
             # 확대하면 고리가 병사 한 명을 둘러쌀 만큼 작아진다.
             var ring_scale := clampf(
                     camera.position.distance_to(center) / 150.0, 0.12, 1.0)
-            _ring.scale = Vector3.ONE * ring_scale
-            _ring.visible = true
+            ring.scale = Vector3.ONE * ring_scale

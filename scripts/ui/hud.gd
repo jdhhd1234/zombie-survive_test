@@ -15,7 +15,7 @@ const LOG_HEIGHT: float = 120.0
 const SPEEDS: Array[float] = [0.0, 1.0, 2.0, 4.0]
 const SPEED_NAMES: Array[String] = ["정지", "1배", "2배", "4배"]
 const HELP_TEXT: String = (
-        "좌클릭 선택  우클릭 이동  WASD/휠버튼 드래그 이동  "
+        "좌클릭/드래그 선택(Shift 추가)  우클릭 이동  WASD/휠버튼 드래그 이동  "
         + "Q/E 회전  휠 확대  Space 정지  1~3 속도")
 
 var _clock: Label
@@ -24,6 +24,7 @@ var _troops: TroopPanel
 var _base: BasePanel
 var _log: Label
 var _outcome: Label
+var _selection_box: Panel
 var _messages: PackedStringArray = []
 
 
@@ -47,6 +48,22 @@ func setup(squads: Array[Squad], zones: Array[Zone]) -> void:
 
     _build_log()
     _build_outcome()
+    _selection_box = Panel.new()
+    _selection_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _selection_box.add_theme_stylebox_override(
+            "panel", HudStyle.selection_box())
+    _selection_box.visible = false
+    add_child(_selection_box)
+
+
+func show_selection_box(rect: Rect2) -> void:
+    _selection_box.position = rect.position
+    _selection_box.size = rect.size
+    _selection_box.visible = true
+
+
+func hide_selection_box() -> void:
+    _selection_box.visible = false
 
 
 func add_message(text: String) -> void:
@@ -61,7 +78,7 @@ func refresh(
         zones: Array[Zone],
         squads: Array[Squad],
         crowd: CrowdSystem,
-        selected: int,
+        selection: UnitSelection,
         hovered: Zone,
         speed: float,
 ) -> void:
@@ -69,7 +86,7 @@ func refresh(
     _clock.text = "%d일차  %02d시" % [state.day, hour]
     for i in SPEEDS.size():
         _speed_buttons[i].set_pressed_no_signal(SPEEDS[i] == speed)
-    _troops.refresh(squads, crowd, selected)
+    _troops.refresh(squads, crowd, selection)
     _base.refresh(state, zones, squads, hovered)
 
     _outcome.visible = not state.outcome.is_empty()

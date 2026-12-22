@@ -1,19 +1,22 @@
 extends Node3D
 ## 게임 진행: 시간, 규칙 실행, 입력, 화면 갱신을 연결한다.
 
-const SELECT_RADIUS: float = 3.0
 const MAX_STEPS_PER_FRAME: int = 20
+# 마우스를 이만큼(픽셀) 넘게 끌어야 박스 선택으로 본다.
+const DRAG_THRESHOLD: float = 6.0
 
 var state: GameState
 var zones: Array[Zone]
 var squads: Array[Squad]
 var crowd: CrowdSystem
 var speed: float = 1.0
-var selected: int = -1
+var selection := UnitSelection.new()
 
 var _battle := BattleRules.new()
 var _daily := DailyRules.new()
 var _step_time: float = 0.0
+var _drag_start := Vector2.ZERO
+var _drag_pressed: bool = false
 
 @onready var camera: RtsCamera = $Camera
 @onready var sun: DirectionalLight3D = $Sun
@@ -75,13 +78,14 @@ static func spawn_units(
 func _process(delta: float) -> void:
     if state.outcome.is_empty() and speed > 0.0:
         _advance(delta * speed)
+    _drop_dead_from_selection()
     world.refresh(zones)
-    markers.refresh(squads, crowd, selected)
+    markers.refresh(squads, crowd, selection)
     # 가까이 볼수록 그림자를 좁은 범위에 촘촘히 그린다.
     sun.directional_shadow_max_distance = clampf(
             camera.distance * 3.0, 80.0, 600.0)
     var mouse := get_viewport().get_mouse_position()
-    hud.refresh(state, zones, squads, crowd, selected,
+    hud.refresh(state, zones, squads, crowd, selection,
             _zone_at(camera.ground_point(mouse)), speed)
 
 
@@ -100,14 +104,31 @@ func _advance(sim_delta: float) -> void:
         _daily.end_day(state, zones, squads, crowd)
 
 
+## 드래그 중의 움직임과 놓기는 UI 위에서 일어나도 받아야 하므로 여기서 처리한다.
+func _input(event: InputEvent) -> void:
+    if not _drag_pressed:
+        return
+    var motion := event as InputEventMouseMotion
+    if motion != null:
+        if _drag_start.distance_to(motion.position) > DRAG_THRESHOLD:
+            hud.show_selection_box(_drag_rect(motion.position))
+        return
+    var button := event as InputEventMouseButton
+    if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+        return
+    if not button.pressed:
+        _finish_drag(button.position)
+        get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
     var button := event as InputEventMouseButton
     if button != null and button.pressed:
-        var point := camera.ground_point(button.position)
         if button.button_index == MOUSE_BUTTON_LEFT:
-            _select_at(point)
+            _drag_pressed = true
+            _drag_start = button.position
         elif button.button_index == MOUSE_BUTTON_RIGHT:
-            _order_move(point)
+            _order_move(camera.ground_point(button.position))
         return
 
     var key := event as InputEventKey
@@ -126,30 +147,38 @@ func _unhandled_input(event: InputEvent) -> void:
         KEY_3:
             _set_speed(4.0)
         KEY_ESCAPE:
-            selected = -1
+            selection.clear()
         KEY_R:
             if not state.outcome.is_empty():
                 get_tree().reload_current_scene()
 
 
-func _select_at(point: Vector3) -> void:
-    selected = -1
-    var best := SELECT_RADIUS
-    for squad in squads:
-        if squad.soldiers == 0:
-            continue
-        var distance := crowd.get_group_center(squad.id).distance_to(point)
-        if distance < best:
-            best = distance
-            selected = squad.id
+func _finish_drag(release: Vector2) -> void:
+    _drag_pressed = false
+    hud.hide_selection_box()
+    var additive := Input.is_key_pressed(KEY_SHIFT)
+    if _drag_start.distance_to(release) <= DRAG_THRESHOLD:
+        selection.pick_nearest(
+                camera.ground_point(release), squads, crowd, additive)
+        return
+    selection.pick_in_rect(
+            _drag_rect(release), camera, squads, crowd, additive)
+
+
+func _drag_rect(corner: Vector2) -> Rect2:
+    return Rect2(_drag_start, Vector2.ZERO).expand(corner)
 
 
 func _select_squad(squad_id: int) -> void:
-    if selected == squad_id:
-        selected = -1
-        return
-    selected = squad_id
-    camera.focus_on(crowd.get_group_center(squad_id), 60.0)
+    selection.toggle(squad_id, Input.is_key_pressed(KEY_SHIFT))
+    if selection.has(squad_id):
+        camera.focus_on(crowd.get_group_center(squad_id), 60.0)
+
+
+func _drop_dead_from_selection() -> void:
+    for squad in squads:
+        if squad.soldiers == 0 and selection.has(squad.id):
+            selection.ids.erase(squad.id)
 
 
 func _focus_zone(zone_id: int) -> void:
@@ -157,11 +186,14 @@ func _focus_zone(zone_id: int) -> void:
 
 
 func _order_move(point: Vector3) -> void:
-    if selected < 0 or not state.outcome.is_empty():
+    if selection.is_empty() or not state.outcome.is_empty():
         return
-    point.x = clampf(point.x, -55.0, 465.0)
-    point.z = clampf(point.z, -100.0, 100.0)
-    crowd.set_group_target(selected, point)
+    var targets := selection.formation_targets(point, crowd)
+    for squad_id in targets:
+        var target: Vector3 = targets[squad_id]
+        target.x = clampf(target.x, -55.0, 465.0)
+        target.z = clampf(target.z, -100.0, 100.0)
+        crowd.set_group_target(squad_id, target)
 
 
 func _set_speed(value: float) -> void:

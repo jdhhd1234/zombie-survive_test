@@ -49,7 +49,9 @@ func setup(squads: Array[Squad]) -> void:
     column.add_child(_detail)
 
 
-func refresh(squads: Array[Squad], crowd: CrowdSystem, selected: int) -> void:
+func refresh(
+        squads: Array[Squad], crowd: CrowdSystem, selection: UnitSelection
+) -> void:
     var alive := 0
     var engaged := 0
     var infantry := 0
@@ -59,7 +61,7 @@ func refresh(squads: Array[Squad], crowd: CrowdSystem, selected: int) -> void:
         var row := _rows[squad.id]
         row.text = "%s   %s   피로 %d%%" % [
             squad.display_name, state, int(squad.fatigue * 100.0)]
-        row.set_pressed_no_signal(squad.id == selected)
+        row.set_pressed_no_signal(selection.has(squad.id))
         row.disabled = squad.soldiers == 0
         row.add_theme_color_override("font_color", _state_color(state))
         if squad.soldiers == 0:
@@ -73,15 +75,18 @@ func refresh(squads: Array[Squad], crowd: CrowdSystem, selected: int) -> void:
             infantry += 1
     _summary.text = "생존 %d / %d   교전 중 %d\n보병 %d   공병 %d" % [
         alive, squads.size(), engaged, infantry, engineers]
-    _detail.text = _detail_text(squads, crowd, selected)
+    _detail.text = _detail_text(squads, crowd, selection)
 
 
 func _detail_text(
-        squads: Array[Squad], crowd: CrowdSystem, selected: int
+        squads: Array[Squad], crowd: CrowdSystem, selection: UnitSelection
 ) -> String:
-    if selected < 0:
-        return "목록이나 지도에서 병사를 고르세요.\n우클릭으로 이동 명령."
-    var squad := squads[selected]
+    if selection.is_empty():
+        return ("지도에서 클릭하거나 드래그해 병사를 고르세요.\n"
+                + "Shift: 추가 선택   우클릭: 이동 명령")
+    if selection.ids.size() > 1:
+        return _group_text(squads, crowd, selection)
+    var squad := squads[selection.ids[0]]
     var lines: PackedStringArray = [
         "%s (%s)" % [squad.display_name, squad.kind_name()],
         "상태: %s" % _state_name(squad, crowd),
@@ -93,6 +98,29 @@ func _detail_text(
     else:
         lines.append("통제 구역에서 물자를 수색한다.")
     return "\n".join(lines)
+
+
+func _group_text(
+        squads: Array[Squad], crowd: CrowdSystem, selection: UnitSelection
+) -> String:
+    var infantry := 0
+    var engineers := 0
+    var engaged := 0
+    var fatigue := 0.0
+    for squad_id in selection.ids:
+        var squad := squads[squad_id]
+        if squad.kind == Balance.KIND_ENGINEER:
+            engineers += 1
+        else:
+            infantry += 1
+        var state := _state_name(squad, crowd)
+        if state == "교전" or state == "재장전":
+            engaged += 1
+        fatigue += squad.fatigue
+    var count := selection.ids.size()
+    return "%d명 선택 (보병 %d, 공병 %d)\n교전 중 %d명\n평균 피로 %d%%\n%s" % [
+        count, infantry, engineers, engaged,
+        int(fatigue / count * 100.0), "우클릭하면 대형을 지어 이동한다."]
 
 
 func _state_name(squad: Squad, crowd: CrowdSystem) -> String:

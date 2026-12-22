@@ -23,6 +23,14 @@ static func make_theme() -> Theme:
     return theme
 
 
+static func selection_box() -> StyleBoxFlat:
+    var box := StyleBoxFlat.new()
+    box.bg_color = Color(0.55, 0.85, 0.45, 0.15)
+    box.border_color = Color(0.65, 0.95, 0.5, 0.9)
+    box.set_border_width_all(1)
+    return box
+
+
 static func title(text: String) -> Label:
     var label := Label.new()
     label.text = text
