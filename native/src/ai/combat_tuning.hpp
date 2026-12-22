@@ -6,7 +6,7 @@
 
 // 병사
 constexpr float SOLDIER_HP = 100.0f;
-constexpr float FIRE_RANGE = 22.0f;
+constexpr float FIRE_RANGE = 70.0f;
 constexpr float FIRE_INTERVAL = 0.5f;
 constexpr int MAGAZINE_SIZE = 20;
 constexpr float RELOAD_TIME = 3.0f;
