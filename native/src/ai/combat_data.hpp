@@ -24,4 +24,8 @@ struct CombatReport
 {
     std::vector<int> deaths;
     std::vector<int> shots;
+    // 이번 단계의 사격 한 발마다 SHOT_EVENT_FIELDS개: 쏜 x, z, 맞은 곳 x, z, 명중(1) 또는 빗나감(0)
+    std::vector<float> shotEvents;
 };
+
+constexpr int SHOT_EVENT_FIELDS = 5;

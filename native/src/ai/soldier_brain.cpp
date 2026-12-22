@@ -50,8 +50,10 @@ void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, CombatScrat
         {
             continue;
         }
-        fire(crowd, groups, random, i, static_cast<std::size_t>(target), distance, hasAmmo);
+        const std::size_t zombie = static_cast<std::size_t>(target);
+        const bool hit = fire(crowd, groups, random, i, zombie, distance, hasAmmo);
         ++report.shots[static_cast<std::size_t>(crowd.group[i])];
+        recordShot(crowd, random, i, zombie, hit, report);
     }
 }
 
@@ -76,7 +78,7 @@ int SoldierBrain::nearestZombie(const CrowdData& crowd, CombatScratch& scratch, 
     return best;
 }
 
-void SoldierBrain::fire(CrowdData& crowd, const GroupData& groups, CombatRandom& random, std::size_t soldier,
+bool SoldierBrain::fire(CrowdData& crowd, const GroupData& groups, CombatRandom& random, std::size_t soldier,
     std::size_t zombie, float distance, bool hasAmmo)
 {
     AgentData& agent = crowd.agent;
@@ -88,7 +90,8 @@ void SoldierBrain::fire(CrowdData& crowd, const GroupData& groups, CombatRandom&
     }
 
     agent.cooldown[soldier] = FIRE_INTERVAL * (0.85f + 0.3f * random.next());
-    if (random.next() < chance)
+    const bool hit = random.next() < chance;
+    if (hit)
     {
         agent.hp[zombie] -= HIT_DAMAGE;
         agent.stagger[zombie] = STAGGER_TIME;
@@ -97,11 +100,32 @@ void SoldierBrain::fire(CrowdData& crowd, const GroupData& groups, CombatRandom&
 
     if (!hasAmmo)
     {
-        return;
+        return hit;
     }
     --agent.rounds[soldier];
     if (agent.rounds[soldier] <= 0)
     {
         agent.reload[soldier] = RELOAD_TIME;
     }
+    return hit;
+}
+
+void SoldierBrain::recordShot(const CrowdData& crowd, CombatRandom& random, std::size_t soldier,
+    std::size_t zombie, bool hit, CombatReport& report) const
+{
+    float endX = crowd.x[zombie];
+    float endZ = crowd.z[zombie];
+    if (!hit)
+    {
+        // 빗나간 탄은 표적 옆 땅에 떨어진다.
+        endX += (random.next() - 0.5f) * 2.0f * MISS_SPREAD;
+        endZ += (random.next() - 0.5f) * 2.0f * MISS_SPREAD;
+    }
+    float hitFlag = 0.0f;
+    if (hit)
+    {
+        hitFlag = 1.0f;
+    }
+    report.shotEvents.insert(report.shotEvents.end(),
+        { crowd.x[soldier], crowd.z[soldier], endX, endZ, hitFlag });
 }

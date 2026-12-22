@@ -1,33 +1,51 @@
 class_name Hud
 extends Control
-## 자원 표시줄, 분대 목록, 사건 기록, 선택 정보, 결과 화면.
+## 화면 배치: 위 시간 막대, 왼쪽 병력 관리, 오른쪽 기지 및 자원 관리,
+## 아래 가운데 사건 기록, 결과 화면.
 
 signal squad_pressed(squad_id: int)
 signal speed_pressed(speed: float)
+signal zone_pressed(zone_id: int)
 
-const MAX_MESSAGES: int = 9
+const MAX_MESSAGES: int = 5
+const SIDE_WIDTH: float = 260.0
+const MARGIN: float = 8.0
+const TOP_HEIGHT: float = 44.0
+const LOG_HEIGHT: float = 120.0
 const SPEEDS: Array[float] = [0.0, 1.0, 2.0, 4.0]
 const SPEED_NAMES: Array[String] = ["정지", "1배", "2배", "4배"]
 const HELP_TEXT: String = (
-        "좌클릭: 병사 선택   우클릭: 이동 명령   WASD: 카메라   "
-        + "휠: 확대   Space: 정지   1~3: 속도")
+        "좌클릭 선택  우클릭 이동  WASD/휠버튼 드래그 이동  "
+        + "Q/E 회전  휠 확대  Space 정지  1~3 속도")
 
-var _status: Label
-var _squad_buttons: Array[Button] = []
+var _clock: Label
 var _speed_buttons: Array[Button] = []
+var _troops: TroopPanel
+var _base: BasePanel
 var _log: Label
-var _info: Label
 var _outcome: Label
 var _messages: PackedStringArray = []
 
 
-func setup(squads: Array[Squad]) -> void:
+func setup(squads: Array[Squad], zones: Array[Zone]) -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     mouse_filter = Control.MOUSE_FILTER_IGNORE
+    theme = HudStyle.make_theme()
     _build_top_bar()
-    _build_squad_list(squads)
-    _log = _build_corner_panel(Control.PRESET_BOTTOM_LEFT, 520)
-    _info = _build_corner_panel(Control.PRESET_BOTTOM_RIGHT, 340)
+
+    _troops = TroopPanel.new()
+    add_child(_troops)
+    _troops.setup(squads)
+    _place_side(_troops, false)
+    _troops.squad_pressed.connect(squad_pressed.emit)
+
+    _base = BasePanel.new()
+    add_child(_base)
+    _base.setup(zones)
+    _place_side(_base, true)
+    _base.zone_pressed.connect(zone_pressed.emit)
+
+    _build_log()
     _build_outcome()
 
 
@@ -40,20 +58,19 @@ func add_message(text: String) -> void:
 
 func refresh(
         state: GameState,
+        zones: Array[Zone],
         squads: Array[Squad],
+        crowd: CrowdSystem,
         selected: int,
         hovered: Zone,
         speed: float,
 ) -> void:
-    _status.text = _status_text(state, squads)
-    for squad in squads:
-        var button := _squad_buttons[squad.id]
-        button.text = _squad_text(squad, hovered)
-        button.set_pressed_no_signal(squad.id == selected)
-        button.disabled = squad.soldiers == 0
+    var hour := int(state.day_time / Balance.DAY_LENGTH * 24.0)
+    _clock.text = "%d일차  %02d시" % [state.day, hour]
     for i in SPEEDS.size():
         _speed_buttons[i].set_pressed_no_signal(SPEEDS[i] == speed)
-    _info.text = _info_text(squads, selected, hovered)
+    _troops.refresh(squads, crowd, selected)
+    _base.refresh(state, zones, squads, hovered)
 
     _outcome.visible = not state.outcome.is_empty()
     if state.outcome == "win":
@@ -62,75 +79,31 @@ func refresh(
         _outcome.text = "패배\n%d일차에 군정이 무너졌다.\nR: 다시 시작" % state.day
 
 
-func _status_text(state: GameState, squads: Array[Squad]) -> String:
-    var soldiers := 0
-    var infected := 0
-    for squad in squads:
-        soldiers += squad.soldiers
-        infected += squad.infected
-    var people := soldiers + infected + state.civilians \
-            + state.infected_civilians
-    var food_days := state.food / maxf(1.0, people * Balance.FOOD_PER_PERSON)
-    var hour := int(state.day_time / Balance.DAY_LENGTH * 24.0)
-    return ("%d일차 %02d시   탄약 %d   연료 %d   식량 %d (%.1f일분)   "
-            + "의약품 %d   병력 %d (감염 %d)   민간인 %d (감염 %d)   "
-            + "사기 %d   치안 %d") % [
-        state.day, hour, int(state.ammo), int(state.fuel), int(state.food),
-        food_days, int(state.meds), soldiers, infected, state.civilians,
-        state.infected_civilians, int(state.morale), int(state.security),
-    ]
-
-
-func _squad_text(squad: Squad, _hovered: Zone) -> String:
-    var where := "대기"
-    if squad.moving:
-        where = "이동 중"
-    if squad.soldiers == 0:
-        where = "전멸"
-    return "%s  %s  피로 %d%%" % [
-        squad.display_name, where, int(squad.fatigue * 100.0)]
-
-
-func _info_text(squads: Array[Squad], selected: int, hovered: Zone) -> String:
-    var lines: PackedStringArray = []
-    if selected >= 0:
-        var squad := squads[selected]
-        lines.append("선택: %s" % squad.display_name)
-        lines.append("병력 %d명, 치료 중 %d명, 피로 %d%%" % [
-            squad.soldiers, squad.infected, int(squad.fatigue * 100.0)])
-        if squad.kind == Balance.KIND_ENGINEER:
-            lines.append("탈환한 구역의 시설을 복구할 수 있다.")
-        lines.append("")
-    if hovered != null:
-        lines.append(hovered.display_name)
-        var status := "감염 구역"
-        if hovered.controlled:
-            status = "통제 중"
-        lines.append("상태: %s" % status)
-        lines.append("좀비 %d, 생존자 %d" % [
-            hovered.zombies, hovered.civilians])
-        if not hovered.facility.is_empty():
-            lines.append("%s 복구 %d%%" % [
-                hovered.facility_name(), int(hovered.repair * 100.0)])
-        if hovered.supply_left() > 0.0:
-            lines.append("수색 가능 물자 %d (탈환 후 보병 배치)"
-                    % int(hovered.supply_left()))
-    if lines.is_empty():
-        lines.append(HELP_TEXT.replace("   ", "\n"))
-    return "\n".join(lines)
-
-
 func _build_top_bar() -> void:
     var panel := PanelContainer.new()
-    panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
     add_child(panel)
+    panel.anchor_right = 1.0
+    panel.offset_left = MARGIN
+    panel.offset_right = -MARGIN
+    panel.offset_top = MARGIN
+    panel.offset_bottom = TOP_HEIGHT
     var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 8)
     panel.add_child(row)
 
-    _status = Label.new()
-    _status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _status.clip_text = true
-    row.add_child(_status)
+    _clock = Label.new()
+    _clock.add_theme_font_size_override("font_size", 18)
+    _clock.add_theme_color_override("font_color", HudStyle.TITLE_COLOR)
+    _clock.custom_minimum_size = Vector2(140, 0)
+    row.add_child(_clock)
+
+    var help := Label.new()
+    help.text = HELP_TEXT
+    help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    help.clip_text = true
+    help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    help.modulate = Color(1, 1, 1, 0.7)
+    row.add_child(help)
 
     for i in SPEEDS.size():
         var button := Button.new()
@@ -142,45 +115,46 @@ func _build_top_bar() -> void:
         _speed_buttons.append(button)
 
 
-func _build_squad_list(squads: Array[Squad]) -> void:
-    var panel := PanelContainer.new()
-    panel.position = Vector2(8, 48)
-    add_child(panel)
-    var column := VBoxContainer.new()
-    panel.add_child(column)
-    var title := Label.new()
-    title.text = "병사"
-    column.add_child(title)
-    # 병사가 많아 두 줄로 나눠 화면을 덜 가린다.
-    var grid := GridContainer.new()
-    grid.columns = 2
-    column.add_child(grid)
-    for squad in squads:
-        var button := Button.new()
-        button.toggle_mode = true
-        button.focus_mode = Control.FOCUS_NONE
-        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        button.custom_minimum_size = Vector2(230, 0)
-        button.pressed.connect(squad_pressed.emit.bind(squad.id))
-        grid.add_child(button)
-        _squad_buttons.append(button)
+func _place_side(panel: Control, right_side: bool) -> void:
+    panel.anchor_top = 0.0
+    panel.anchor_bottom = 1.0
+    panel.offset_top = TOP_HEIGHT + MARGIN
+    panel.offset_bottom = -MARGIN
+    if right_side:
+        panel.anchor_left = 1.0
+        panel.anchor_right = 1.0
+        panel.offset_left = -MARGIN - SIDE_WIDTH
+        panel.offset_right = -MARGIN
+    else:
+        panel.anchor_left = 0.0
+        panel.anchor_right = 0.0
+        panel.offset_left = MARGIN
+        panel.offset_right = MARGIN + SIDE_WIDTH
 
 
-func _build_corner_panel(preset: Control.LayoutPreset, width: float) -> Label:
+func _build_log() -> void:
     var panel := PanelContainer.new()
     panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    # 배경만 옅게 해서 뒤의 전장이 비쳐 보이게 한다.
+    panel.self_modulate = Color(1, 1, 1, 0.55)
     add_child(panel)
-    var label := Label.new()
-    label.custom_minimum_size = Vector2(width, 0)
-    label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    panel.add_child(label)
-    panel.set_anchors_and_offsets_preset(
-            preset, Control.PRESET_MODE_MINSIZE, 8)
-    # 글이 늘면 화면 안쪽(위)으로 커지게 한다.
-    panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-    if preset == Control.PRESET_BOTTOM_RIGHT:
-        panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-    return label
+    panel.anchor_left = 0.0
+    panel.anchor_right = 1.0
+    panel.anchor_top = 1.0
+    panel.anchor_bottom = 1.0
+    panel.offset_left = SIDE_WIDTH + MARGIN * 2.0
+    panel.offset_right = -SIDE_WIDTH - MARGIN * 2.0
+    panel.offset_top = -MARGIN - LOG_HEIGHT
+    panel.offset_bottom = -MARGIN
+    # 글이 넘치면 패널이 잘라낸다. Label.clip_text는 줄바꿈과 함께 쓰면 높이가 0이 된다.
+    panel.clip_contents = true
+    _log = Label.new()
+    _log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _log.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+    _log.size_flags_vertical = Control.SIZE_FILL
+    _log.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _log.add_theme_font_size_override("font_size", 14)
+    panel.add_child(_log)
 
 
 func _build_outcome() -> void:

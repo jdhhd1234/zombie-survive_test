@@ -20,6 +20,7 @@ var _step_time: float = 0.0
 @onready var world: WorldView = $World
 @onready var crowd_view: CrowdView = $Crowd
 @onready var markers: SquadMarkers = $Markers
+@onready var gunfire: GunfireView = $Gunfire
 @onready var hud: Hud = $Ui/Hud
 
 
@@ -41,9 +42,10 @@ func _ready() -> void:
     world.register_obstacles(crowd, library)
     crowd_view.setup(crowd, library)
     markers.setup(squads, library.font)
-    hud.setup(squads)
+    hud.setup(squads, zones)
     hud.squad_pressed.connect(_select_squad)
     hud.speed_pressed.connect(_set_speed)
+    hud.zone_pressed.connect(_focus_zone)
     state.message.connect(hud.add_message)
     state.notify("포트 브래넌 기지. 병력 20명으로 도시를 되찾아야 한다.")
 
@@ -75,8 +77,11 @@ func _process(delta: float) -> void:
         _advance(delta * speed)
     world.refresh(zones)
     markers.refresh(squads, crowd, selected)
+    # 가까이 볼수록 그림자를 좁은 범위에 촘촘히 그린다.
+    sun.directional_shadow_max_distance = clampf(
+            camera.distance * 3.0, 80.0, 600.0)
     var mouse := get_viewport().get_mouse_position()
-    hud.refresh(state, squads, selected,
+    hud.refresh(state, zones, squads, crowd, selected,
             _zone_at(camera.ground_point(mouse)), speed)
 
 
@@ -87,6 +92,7 @@ func _advance(sim_delta: float) -> void:
     while _step_time >= Balance.SIM_STEP:
         _step_time -= Balance.SIM_STEP
         _battle.step(state, zones, squads, crowd, Balance.SIM_STEP)
+        gunfire.add_shots(crowd.get_shot_events())
 
     state.day_time += sim_delta
     if state.day_time >= Balance.DAY_LENGTH:
@@ -141,8 +147,13 @@ func _select_at(point: Vector3) -> void:
 func _select_squad(squad_id: int) -> void:
     if selected == squad_id:
         selected = -1
-    else:
-        selected = squad_id
+        return
+    selected = squad_id
+    camera.focus_on(crowd.get_group_center(squad_id), 60.0)
+
+
+func _focus_zone(zone_id: int) -> void:
+    camera.focus_on(zones[zone_id].center(), 180.0)
 
 
 func _order_move(point: Vector3) -> void:

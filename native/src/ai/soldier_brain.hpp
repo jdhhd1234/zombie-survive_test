@@ -14,6 +14,10 @@ public:
 private:
     // 사거리 안 가장 가까운 좀비. 없으면 -1
     int nearestZombie(const CrowdData& crowd, CombatScratch& scratch, std::size_t soldier, float& distance) const;
-    void fire(CrowdData& crowd, const GroupData& groups, CombatRandom& random, std::size_t soldier,
+    // 명중하면 true
+    bool fire(CrowdData& crowd, const GroupData& groups, CombatRandom& random, std::size_t soldier,
         std::size_t zombie, float distance, bool hasAmmo);
+    // 화면 효과용으로 사격 한 발을 남긴다.
+    void recordShot(const CrowdData& crowd, CombatRandom& random, std::size_t soldier, std::size_t zombie,
+        bool hit, CombatReport& report) const;
 };

@@ -44,6 +44,8 @@ public:
     void setCombatSeed(int seed);
     int getCombatDeaths(int group) const;
     int getCombatShots(int group) const;
+    // 마지막 전투 단계의 사격 기록. 한 발에 SHOT_EVENT_FIELDS개(쏜 x, z, 맞은 곳 x, z, 명중 여부)
+    godot::PackedFloat32Array getShotEvents() const;
     // 무리에서 지금 state(SOLDIER_*) 상태인 병사 수
     int getGroupStateCount(int group, int state) const;
 

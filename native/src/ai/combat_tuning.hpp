@@ -15,6 +15,7 @@ constexpr float RANGE_FALLOFF = 0.5f;     // 최대 사거리에서 명중률이
 constexpr float MELEE_RANGE = 2.0f;       // 탄약이 없을 때 개머리판으로 칠 수 있는 거리
 constexpr float NO_AMMO_AIM = 0.5f;
 constexpr float HIT_DAMAGE = 50.0f;
+constexpr float MISS_SPREAD = 1.5f;       // 화면 효과: 빗나간 탄이 표적에서 떨어지는 최대 거리
 
 // 좀비
 constexpr float ZOMBIE_HP = 100.0f;

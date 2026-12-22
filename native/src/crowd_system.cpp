@@ -134,6 +134,18 @@ int CrowdSystem::getCombatShots(int group) const
     return combat.getShots(group);
 }
 
+godot::PackedFloat32Array CrowdSystem::getShotEvents() const
+{
+    const std::vector<float>& events = combat.getShotEvents();
+    godot::PackedFloat32Array result;
+    result.resize(static_cast<std::int64_t>(events.size()));
+    for (std::size_t i = 0; i < events.size(); ++i)
+    {
+        result.set(static_cast<std::int64_t>(i), events[i]);
+    }
+    return result;
+}
+
 int CrowdSystem::getGroupStateCount(int group, int state) const
 {
     int count = 0;
@@ -217,6 +229,7 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("alert_group", "group"), &CrowdSystem::alertGroup);
     ClassDB::bind_method(D_METHOD("get_combat_deaths", "group"), &CrowdSystem::getCombatDeaths);
     ClassDB::bind_method(D_METHOD("get_combat_shots", "group"), &CrowdSystem::getCombatShots);
+    ClassDB::bind_method(D_METHOD("get_shot_events"), &CrowdSystem::getShotEvents);
     ClassDB::bind_method(D_METHOD("add_obstacle", "center", "size", "yaw", "cover"), &CrowdSystem::addObstacle);
     ClassDB::bind_method(D_METHOD("clear_obstacles"), &CrowdSystem::clearObstacles);
     ClassDB::bind_method(D_METHOD("get_obstacle_count"), &CrowdSystem::getObstacleCount);
@@ -230,6 +243,7 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_capacity", "kind", "lod"), &CrowdSystem::getCapacity);
 
     BIND_CONSTANT(UNIT_KIND_COUNT);
+    BIND_CONSTANT(SHOT_EVENT_FIELDS);
     BIND_CONSTANT(LOD_COUNT);
     BIND_CONSTANT(POSE_COUNT);
     BIND_CONSTANT(CLIP_FIELDS);

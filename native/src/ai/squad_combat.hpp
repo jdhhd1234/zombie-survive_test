@@ -18,6 +18,7 @@ public:
 
     int getDeaths(int group) const;
     int getShots(int group) const;
+    const std::vector<float>& getShotEvents() const;
 
 private:
     void countDeaths(const CrowdData& crowd);

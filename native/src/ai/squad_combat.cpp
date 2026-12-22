@@ -10,6 +10,7 @@ void SquadCombat::update(CrowdData& crowd, const GroupData& groups, bool hasAmmo
     const std::size_t groupCount = groups.targetX.size();
     report.deaths.assign(groupCount, 0);
     report.shots.assign(groupCount, 0);
+    report.shotEvents.clear();
     senses.sense(crowd, scratch);
     zombies.update(crowd, scratch, delta);
     soldiers.update(crowd, groups, scratch, random, hasAmmo, delta, report);
@@ -43,6 +44,11 @@ int SquadCombat::getShots(int group) const
         return 0;
     }
     return report.shots[static_cast<std::size_t>(group)];
+}
+
+const std::vector<float>& SquadCombat::getShotEvents() const
+{
+    return report.shotEvents;
 }
 
 void SquadCombat::countDeaths(const CrowdData& crowd)

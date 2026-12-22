@@ -55,4 +55,8 @@ func refresh(squads: Array[Squad], crowd: CrowdSystem, selected: int) -> void:
             label.modulate = SELECTED
         if squad.id == selected:
             _ring.position = center + Vector3(0, 0.3, 0)
+            # 확대하면 고리가 병사 한 명을 둘러쌀 만큼 작아진다.
+            var ring_scale := clampf(
+                    camera.position.distance_to(center) / 150.0, 0.12, 1.0)
+            _ring.scale = Vector3.ONE * ring_scale
             _ring.visible = true
