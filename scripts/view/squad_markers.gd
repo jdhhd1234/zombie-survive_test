@@ -49,7 +49,7 @@ func refresh(squads: Array[Squad], crowd: CrowdSystem, selected: int) -> void:
         if not label.visible:
             continue
         label.position = center + Vector3(0, 4, 0)
-        label.text = "%s %d" % [squad.display_name, squad.soldiers]
+        label.text = squad.display_name
         label.modulate = IDLE
         if squad.id == selected:
             label.modulate = SELECTED

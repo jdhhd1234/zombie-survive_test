@@ -1,6 +1,6 @@
 class_name Squad
 extends RefCounted
-## 플레이어가 지휘하는 분대. id는 CrowdSystem의 무리 번호와 같다.
+## 플레이어가 지휘하는 병사 한 명(무리 하나). id는 CrowdSystem의 무리 번호와 같다.
 
 var id: int
 var display_name: String

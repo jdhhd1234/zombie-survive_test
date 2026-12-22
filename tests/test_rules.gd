@@ -66,7 +66,7 @@ func _test_spawn() -> void:
     for zone in world.zones:
         zombies += zone.zombies
         civilians += zone.civilians
-    _check(world.crowd.get_unit_count() == 400 + zombies + civilians,
+    _check(world.crowd.get_unit_count() == 20 + zombies + civilians,
             "every soldier, zombie and civilian is a crowd unit")
     _check(world.crowd.get_group_size(0) == Scenario.SQUAD_SIZE,
             "squad 0 has its soldiers")
@@ -75,13 +75,13 @@ func _test_spawn() -> void:
 func _test_zone_recapture() -> void:
     var world := _world()
     var zone: Zone = world.zones[1]
-    for squad_id in [0, 1, 2]:
+    for squad_id in 6:
         world.crowd.set_group_target(squad_id,
-                zone.center() + Vector3(0.0, 0.0, (squad_id - 1) * 14.0))
+                zone.center() + Vector3(0.0, 0.0, (squad_id - 2.5) * 3.0))
     _run(world, 200.0)
 
     var state: GameState = world.state
-    _check(zone.controlled, "three squads retake the north residential zone")
+    _check(zone.controlled, "six soldiers retake the north residential zone")
     _check(world.crowd.get_group_size(Balance.ZOMBIE_GROUP_BASE + 1) == 0,
             "killed zombies are removed from the crowd")
     _check(state.civilians > 0, "survivors are rescued")
@@ -124,7 +124,7 @@ func _test_soldiers_fire() -> void:
 func _test_repair_needs_control() -> void:
     var world := _world()
     var plant: Zone = world.zones[5]
-    world.crowd.set_group_target(8, plant.center())
+    world.crowd.set_group_target(Scenario.INFANTRY_COUNT, plant.center())
     var repaired_while_infested := false
     for i in 400:
         _run(world, Balance.SIM_STEP)
@@ -137,7 +137,8 @@ func _test_repair_needs_control() -> void:
     for zone_id in [4, 5]:
         world.zones[zone_id].zombies = 0
         world.crowd.remove_units(Balance.ZOMBIE_GROUP_BASE + zone_id, 9999)
-    world.crowd.set_group_target(9, plant.center())
+    world.crowd.set_group_target(Scenario.INFANTRY_COUNT + 1,
+            plant.center())
     _run(world, 60.0)
     _check(plant.repair > 0.0, "engineers repair a cleared zone")
 
@@ -147,8 +148,8 @@ func _test_daily_food() -> void:
     var state: GameState = world.state
     var food := state.food
     DailyRules.new().end_day(state, world.zones, world.squads, world.crowd)
-    _check(is_equal_approx(food - state.food, 400.0),
-            "400 soldiers eat 400 rations a day")
+    _check(is_equal_approx(food - state.food, 20.0),
+            "20 soldiers eat 20 rations a day")
     _check(state.day == 2, "day advances")
 
 

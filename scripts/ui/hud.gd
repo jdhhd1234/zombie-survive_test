@@ -9,7 +9,7 @@ const MAX_MESSAGES: int = 9
 const SPEEDS: Array[float] = [0.0, 1.0, 2.0, 4.0]
 const SPEED_NAMES: Array[String] = ["정지", "1배", "2배", "4배"]
 const HELP_TEXT: String = (
-        "좌클릭: 분대 선택   우클릭: 이동 명령   WASD: 카메라   "
+        "좌클릭: 병사 선택   우클릭: 이동 명령   WASD: 카메라   "
         + "휠: 확대   Space: 정지   1~3: 속도")
 
 var _status: Label
@@ -87,16 +87,15 @@ func _squad_text(squad: Squad, _hovered: Zone) -> String:
         where = "이동 중"
     if squad.soldiers == 0:
         where = "전멸"
-    return "%s (%s) %d명  %s  피로 %d%%" % [
-        squad.display_name, squad.kind_name(), squad.soldiers, where,
-        int(squad.fatigue * 100.0)]
+    return "%s  %s  피로 %d%%" % [
+        squad.display_name, where, int(squad.fatigue * 100.0)]
 
 
 func _info_text(squads: Array[Squad], selected: int, hovered: Zone) -> String:
     var lines: PackedStringArray = []
     if selected >= 0:
         var squad := squads[selected]
-        lines.append("선택: %s %s분대" % [squad.display_name, squad.kind_name()])
+        lines.append("선택: %s" % squad.display_name)
         lines.append("병력 %d명, 치료 중 %d명, 피로 %d%%" % [
             squad.soldiers, squad.infected, int(squad.fatigue * 100.0)])
         if squad.kind == Balance.KIND_ENGINEER:
@@ -150,16 +149,20 @@ func _build_squad_list(squads: Array[Squad]) -> void:
     var column := VBoxContainer.new()
     panel.add_child(column)
     var title := Label.new()
-    title.text = "분대"
+    title.text = "병사"
     column.add_child(title)
+    # 병사가 많아 두 줄로 나눠 화면을 덜 가린다.
+    var grid := GridContainer.new()
+    grid.columns = 2
+    column.add_child(grid)
     for squad in squads:
         var button := Button.new()
         button.toggle_mode = true
         button.focus_mode = Control.FOCUS_NONE
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        button.custom_minimum_size = Vector2(420, 0)
+        button.custom_minimum_size = Vector2(230, 0)
         button.pressed.connect(squad_pressed.emit.bind(squad.id))
-        column.add_child(button)
+        grid.add_child(button)
         _squad_buttons.append(button)
 
 

@@ -1,7 +1,7 @@
 extends Node3D
 ## 게임 진행: 시간, 규칙 실행, 입력, 화면 갱신을 연결한다.
 
-const SELECT_RADIUS: float = 15.0
+const SELECT_RADIUS: float = 3.0
 const MAX_STEPS_PER_FRAME: int = 20
 
 var state: GameState
@@ -45,7 +45,7 @@ func _ready() -> void:
     hud.squad_pressed.connect(_select_squad)
     hud.speed_pressed.connect(_set_speed)
     state.message.connect(hud.add_message)
-    state.notify("포트 브래넌 기지. 병력 400명으로 도시를 되찾아야 한다.")
+    state.notify("포트 브래넌 기지. 병력 20명으로 도시를 되찾아야 한다.")
 
 
 static func spawn_units(
