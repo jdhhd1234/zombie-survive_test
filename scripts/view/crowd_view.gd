@@ -23,8 +23,7 @@ func setup(crowd: CrowdSystem, library: AssetLibrary) -> void:
             instance.cast_shadow = (
                     GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
             # 컬링은 C++에서 하므로 엔진의 AABB 계산을 막는다.
-            instance.custom_aabb = AABB(
-                    Vector3(-200, -10, -300), Vector3(900, 60, 600))
+            instance.custom_aabb = Scenario.VIEW_BOX
             add_child(instance)
             _multimeshes.append(multimesh)
 

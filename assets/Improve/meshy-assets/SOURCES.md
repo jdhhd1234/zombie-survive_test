@@ -1,0 +1,34 @@
+# Meshy 커뮤니티 원본
+
+라이선스는 모두 CC0이다(2026-12-23에 각 글에서 확인). 원본 GLB는 용량이 커서 커밋하지 않는다. 다시 만들려면 아래 글에서 받아 `community/<이름>.glb`로 저장하고 `build_community_assets.py`를 실행한다.
+
+| 이름 | 글 |
+|------|----|
+| rifle | https://www.meshy.ai/ko/posts/019c74b1-2dfb-7e48-99cc-e606d315f45f |
+| house_b | https://www.meshy.ai/ko/posts/house-01a12cec-0126-73ee-a8b7-0ee59f5d6015 |
+| shop | https://www.meshy.ai/ko/posts/019fafa3-3221-784f-966a-0f9c0d18f858 |
+| office | https://www.meshy.ai/ko/posts/01a1f47d-1de4-7156-8e61-f1afb422a6e3 |
+| field_hospital | https://www.meshy.ai/ko/posts/0199c014-b37e-7e5b-bbe3-a82f5f12b390 |
+| barracks | https://www.meshy.ai/ko/posts/01a20176-433c-7372-87dc-8e948818f0a8 |
+| water_plant | https://www.meshy.ai/ko/posts/019ca00e-be5f-77dd-a510-31eab2e93082 |
+| military_truck | https://www.meshy.ai/ko/posts/Military-cargo-truck-01a0136b-39b4-7535-be72-b2ae058f7931 |
+| patrol_vehicle | https://www.meshy.ai/ko/posts/0196d658-dd31-7c06-aa1b-ca05c124bb9a |
+| wrecked_car | https://www.meshy.ai/ko/posts/019f8534-308d-7dca-a06a-e3985fc4c97d |
+| wrecked_police_car | https://www.meshy.ai/ko/posts/police-ee-uu-019fce45-dc32-7810-b842-455958d53bb8 |
+| military_tent | https://www.meshy.ai/ko/posts/019cb5b6-2fa4-74f2-86ff-ff9f07d92d43 |
+| watchtower | https://www.meshy.ai/ko/posts/01a16ff6-4060-75cb-8c5a-f20679d057bd |
+| crate_stack | https://www.meshy.ai/ko/posts/019e9594-b9e5-7bac-bfc4-90576c0c46e0 |
+
+# Meshy로 직접 생성한 전차
+
+2026-12-23에 text_to_image로 그림을 만들고 image_to_3d(meshy-smart-topology-latest, meshy-n1)로 바꿨다. 원본은 `m1a2_source.glb`, `t90_source.glb`이고 `build_meshy_tanks.py`가 포탑, 포신, 옥상 기총, 바퀴로 나눈다.
+
+# Meshy로 직접 생성한 작전 에셋
+
+2026-12-23에 text_to_image(nano-banana)로 그림을 만들고 image_to_3d(meshy-t2.5, meshy-n1)로 바꿨다. 에셋 8개에 144크레딧을 썼다. 원본은 `<이름>_source.glb`이고 `build_meshy_operation.py`가 크기와 방향을 맞추고 헬기 로터를 붙인다.
+이름: `transport_heli`, `attack_heli`, `howitzer`, `tower`, `apartment`, `gas_station`, `motel`, `water_tower`
+
+# Meshy로 직접 생성한 도시 건물
+
+2026-12-23에 같은 방법(nano-banana 그림, meshy-t2.5 형태, meshy-n1 텍스처)으로 만들었다. 에셋 5개에 90크레딧을 썼다. 같은 스크립트가 크기를 맞추고, 비어 있던 연립주택 뒷벽을 막고, 색 변형을 만든다.
+이름: `rowhouse`, `warehouse`, `school`, `church`, `supermarket`. 색 변형: `rowhouse_b`, `warehouse_b`, `apartment_b`

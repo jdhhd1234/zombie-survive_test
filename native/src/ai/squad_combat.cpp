@@ -1,4 +1,7 @@
 #include "squad_combat.hpp"
+#include "combat_tuning.hpp"
+
+#include <cmath>
 
 void SquadCombat::setSeed(int seed)
 {
@@ -18,8 +21,15 @@ void SquadCombat::update(CrowdData& crowd, const GroupData& groups, bool hasAmmo
     horde.relay(crowd, scratch, random, report);
     zombies.update(crowd, scratch, delta);
     soldiers.update(crowd, groups, scratch, random, hasAmmo, delta, report);
+    applyStrikes(crowd);
     horde.hearShots(crowd, scratch, random, report.shotEvents);
+    horde.hearShots(crowd, scratch, random, strikeSounds);
     countDeaths(crowd);
+}
+
+void SquadCombat::addStrike(const Strike& strike)
+{
+    strikes.push_back(strike);
 }
 
 int SquadCombat::getDeaths(int group) const
@@ -61,6 +71,34 @@ int SquadCombat::countAlertedZombies(const CrowdData& crowd) const
         }
     }
     return count;
+}
+
+void SquadCombat::applyStrikes(CrowdData& crowd)
+{
+    strikeSounds.clear();
+    for (const Strike& strike : strikes)
+    {
+        if (strike.loud)
+        {
+            strikeSounds.insert(strikeSounds.end(), { strike.fromX, strike.fromZ, strike.x, strike.z, 1.0f });
+        }
+        scratch.zombieGrid.query(strike.x, strike.z, strike.radius, scratch.nearby);
+        for (const int j : scratch.nearby)
+        {
+            const std::size_t zombie = static_cast<std::size_t>(j);
+            const float dx = crowd.x[zombie] - strike.x;
+            const float dz = crowd.z[zombie] - strike.z;
+            const float distance = std::sqrt(dx * dx + dz * dz);
+            if (distance > strike.radius)
+            {
+                continue;
+            }
+            crowd.agent.hp[zombie] -= strike.damage * (1.0f - STRIKE_FALLOFF * distance / strike.radius);
+            crowd.agent.stagger[zombie] = STAGGER_TIME;
+            crowd.agent.aggro[zombie] = 1;
+        }
+    }
+    strikes.clear();
 }
 
 void SquadCombat::countDeaths(const CrowdData& crowd)

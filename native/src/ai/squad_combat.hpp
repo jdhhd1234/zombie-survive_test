@@ -15,6 +15,9 @@ public:
     void setSeed(int seed);
     void update(CrowdData& crowd, const GroupData& groups, bool hasAmmo, float delta);
 
+    // 다음 update에서 적용할 피해를 넣는다.
+    void addStrike(const Strike& strike);
+
     int getDeaths(int group) const;
     int getShots(int group) const;
     const std::vector<float>& getShotEvents() const;
@@ -23,6 +26,7 @@ public:
     int countAlertedZombies(const CrowdData& crowd) const;
 
 private:
+    void applyStrikes(CrowdData& crowd);
     void countDeaths(const CrowdData& crowd);
     bool hasGroup(int group) const;
 
@@ -33,4 +37,6 @@ private:
     CombatScratch scratch;
     CombatReport report;
     CombatRandom random;
+    std::vector<Strike> strikes;
+    std::vector<float> strikeSounds; // shotEvents와 같은 형식
 };

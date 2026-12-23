@@ -8,48 +8,65 @@
 ```
 GDScript (scripts/)                     C++ GDExtension (native/src/)
 main.gd ── 입력, 시간 진행 ──────────▶ CrowdSystem (crowd_system)
-  ├ sim/: 자원, 구역, 하루 규칙          ├ CrowdMover: 이동, 길찾기
+  ├ sim/: 물자, 구역, 습격, 지원          ├ CrowdMover: 이동, 길찾기
   ├ ui/: HUD                             ├ SquadCombat (ai/): 병사·좀비 전투
   └ view/: 지형, 카메라, 유닛 그리기 ◀── ├ CrowdCuller + LodSelector: 화면 크기와 LOD
                                          ├ UnitAnimator: 동작과 프레임
                                          └ CrowdBufferWriter: MultiMesh 버퍼
 ```
 
-GDScript는 게임 규칙(자원, 감염, 사기, 승패)과 화면 구성을 맡는다.
+GDScript는 게임 규칙(물자, 구역, 습격, 지원, 승패)과 화면 구성을 맡는다.
 C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메이션 버퍼)을 맡는다.
 
 ## GDScript: `scripts/`
 
 | 파일 | 역할 |
 |------|------|
-| `main.gd` | 게임 시작점. 유닛 생성, 시간 진행(0.1초 전투 단계와 하루 끝), 마우스·키 입력(병사 선택, 이동 명령, 배속), 화면 갱신을 연결한다 |
+| `main.gd` | 게임 시작점. 유닛 생성, 시간 진행(0.1초 전투 단계), 입력(선택, 이동, 지원 조준, 직접 조종), 시야 갱신, 화면 갱신을 연결한다 |
 
 ### `scripts/sim/`: 게임 규칙과 상태
 
 | 파일 | 역할 |
 |------|------|
-| `balance.gd` | 게임 규칙 수치(시작 자원, 속도, 탄약 소모, 감염률, LOD 기준). 밸런스는 여기서만 바꾼다. 전투 수치는 `native/src/ai/combat_tuning.hpp`에 있다 |
-| `scenario.gd` | 시작 배치. 기지와 6개 도시 구역(좀비·민간인 수, 시설, 물자), 병사 20명(보병 16, 공병 4)과 시작 위치 |
-| `game_state.gd` | 군정부 전체 상태. 자원, 사기, 치안, 감염자, 날짜, 승패, 메시지 신호 |
-| `zone.gd` | 도시 구역 하나. 좀비·민간인 수, 통제 여부, 시설 복구율, 수색할 물자 |
-| `squad.gd` | 플레이어가 지휘하는 병사 한 명. id가 CrowdSystem의 무리 번호와 같다. 병과, 생존 수, 감염, 피로, 있는 구역 |
-| `battle_rules.gd` | 0.1초마다 도는 규칙. 병사 위치 판정, 전투 실행과 결과 반영(탄약 소모, 사상자, 감염), 구역 탈환과 구조, 시설 복구, 물자 수색 |
-| `daily_rules.gd` | 하루가 끝날 때 도는 규칙. 식량·연료 소비, 감염자 치료와 변이, 사기와 탈영, 치안과 폭동, 승패 판정 |
+| `balance.gd` | 게임 규칙 수치와 무리 번호 규칙. 전투 수치는 `native/src/ai/combat_tuning.hpp`에 있다 |
+| `scenario.gd` | 시작 배치. 작전 지역 크기, 도시 블록 지도(`BLOCKS`), 기지와 12개 구역(좀비·생존자 수, 보급), 거리의 떠돌이 좀비, 분대와 예비대, 전차, 헬기장, 곡사포 위치 |
+| `tank_spec.gd` | 전차 기종별 수치(속도, 포탑 회전, 장전, 폭발 반경). M1A2와 T-90 |
+| `tank.gd` | 전차 한 대의 주행, 포탑·옥상 기총 조준, 주포·동축·옥상 기총 사격, 좀비 깔아뭉개기 |
+| `machine_gun.gd` | 전차 기관총 하나의 점사와 명중 판정 |
+| `tank_force.gd` | 전차들의 이동 명령, 전차 폭에 맞춘 길찾기 지도, 서로 비키기 |
+| `tank_shot.gd` | 전차 사격 사건(표현 쪽에 넘기는 데이터) |
+| `game_state.gd` | 작전 전체 상태. 물자, 날짜, 사살·전사·구조·희생 수, 승패와 패배 이유, 메시지와 경보 신호 |
+| `supply.gd` | 소총탄, 포탄, 연료와 20초마다 들어오는 보급 |
+| `horde_force.gd`, `raid.gd` | 습격 예고와 출발, 구역 함락, 전사자가 좀비로 일어나는 규칙 |
+| `fire_support.gd` | 포격, 공격 헬기, 공중 강습, 생존자 구조의 비용·재정비·실행 |
+| `helicopter.gd` | 헬기 한 대의 비행과 임무(사격, 병력 하강, 생존자 탑승) |
+| `zone.gd` | 도시 구역 하나. 좀비 수와 마지막으로 관측한 수, 생존자, 보급량, 함락 진행, 착륙지 |
+| `squad.gd` | 병사 한 명. id가 CrowdSystem의 무리 번호와 같다. 병과, 소속 분대, 투입 여부, 피로 |
+| `battle_rules.gd` | 0.1초마다 도는 규칙. 전투 실행과 결과 반영(탄약, 사상자), 구역 탈환, 승패 판정 |
 
 ### `scripts/ui/`
 
 | 파일 | 역할 |
 |------|------|
-| `hud.gd` | 화면 UI. 위쪽 자원 표시줄, 왼쪽 병사 목록(누르면 선택), 사건 기록, 선택·구역 정보, 결과 화면 |
+| `hud.gd` | 화면 UI 배치. 위 물자·속도, 경보, 도움말, 사건 기록, 결과 화면 |
+| `troop_panel.gd`, `battle_panel.gd`, `support_bar.gd` | 왼쪽 분대 목록, 오른쪽 전황, 아래 지원 단추 |
+| `ops_map.gd` | 전장 위에 겹치는 작전 지도: 구역 이름, 부대표, 관측된 좀비 분포, 습격 화살표, 조준원. 축소할수록 진해진다 |
+| `direct_control.gd` | Tab으로 전차를 직접 모는 입력 |
+| `tank_selection.gd`, `tank_panel.gd` | 전차 선택과 왼쪽 아래 전차 목록 |
 
 ### `scripts/view/`: 3D 화면
 
 | 파일 | 역할 |
 |------|------|
 | `asset_library.gd` | GLB 에셋과 구운 유닛 메시(`assets/models/v2/units/baked/`)를 읽는다. 파일이 없으면 임시 도형을 쓴다 |
-| `world_view.gd` | 지면, 도로, 구역 색 표시, 건물·소품을 배치한다. 건물과 소품을 C++ 충돌·길찾기 장애물로 등록한다 |
+| `world_view.gd` | 구역 바닥과 상태 테두리, 차선을 만들고, `main.tscn`의 `World/Map`과 코드(`_place_from_code`)의 배치를 모아 건물·소품을 그린다. 모델의 실제 크기로 C++ 충돌·길찾기 장애물에 등록한다 |
+| `tank_view.gd` | 전차 노드를 움직인다: 포탑, 포신 반동, 바퀴, 선택 고리. 사격 사건을 효과로 바꾼다 |
+| `blast_view.gd` | 포구 화염과 포탄 폭발 입자 |
+| `air_view.gd` | 헬기 모델과 로터, 헬기장, 곡사포 화염, 포격 폭발 |
+| `city_plan.gd` | 블록 지도를 읽어 건물, 나무, 길가 소품으로 빈 곳을 채운다. 이미 놓인 것은 건드리지 않고, 구조 지점과 전차 길은 비운다 |
+| `vision_view.gd` | 아군 시야 밖을 어둡게 덮는다(`assets/shaders/vision.gdshader`). 픽셀화는 `pixel_grade.gdshader` |
 | `crowd_view.gd` | CrowdSystem이 만든 버퍼를 유닛 종류·LOD별 MultiMesh로 그린다 |
-| `squad_markers.gd` | 병사 머리 위 이름표와 선택 표시 고리 |
+| `squad_markers.gd` | 선택한 병사 발밑의 고리 |
 | `rts_camera.gd` | WASD·방향키 이동과 마우스 휠 확대를 하는 전략 카메라 |
 
 ## C++: `native/src/`
@@ -60,8 +77,11 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `crowd_system.cpp/.hpp` | GDScript가 부르는 유일한 창구(`CrowdSystem`). 유닛 추가·삭제, 이동 명령, 전투 단계, 렌더 버퍼를 아래 클래스에 나눠 맡긴다 |
 | `crowd_data.hpp` | 모든 유닛의 데이터(SoA 배열: 위치, 방향, 종류, 무리, 이동 목표, 경로, 동작)와 무리 데이터(목표, 속도, 간격, 사격 실력) |
 | `crowd_mover.cpp/.hpp` | 무리 단위로 유닛을 만들고 지우고, 대열 자리를 정하고, 목표까지 움직인다. 막히면 길찾기를 요청한다. 죽은 유닛을 배열에서 지운다 |
+| `map_area.hpp` | C++ 격자들이 덮는 작전 지역의 크기 |
 | `nav_data.hpp` | 길찾기 격자, 회전한 직사각형 장애물, 엄폐 지점 자료형 |
 | `nav_world.cpp/.hpp` | 건물·소품 충돌(유닛을 밖으로 밀어냄), 격자 길찾기, 직선 통과 검사, 엄폐 지점 계산 |
+| `body_collider.cpp/.hpp` | 유닛끼리, 유닛과 전차·착륙한 헬기가 겹치지 않게 밀어내고, 큰 물체를 돌아가게 한다. 마지막은 항상 벽이 이긴다 |
+| `vision_map.cpp/.hpp` | 8m 격자의 아군 시야와 보이는 좀비 분포. 시야 밖 좀비는 그리지 않는다 |
 | `crowd_culler.cpp/.hpp` | 카메라 기준으로 유닛마다 화면상 키(px)를 계산한다. 화면 밖이면 0 |
 | `unit_lod.cpp/.hpp` | 화면상 크기와 LOD별 최대 수로 유닛마다 LOD 0~3이나 숨김을 정한다(`LodSelector`) |
 | `unit_lod_system.cpp/.hpp` | `LodSelector`를 GDScript에서 따로 쓸 수 있게 연결한 클래스. 지금 GDScript에서는 쓰지 않는다 |
@@ -74,11 +94,12 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 | 파일 | 역할 |
 |------|------|
-| `squad_combat.cpp/.hpp` | 전투 한 단계의 순서를 정하고, 무리별 사망 수와 사격 수를 모은다. 좀비 무리 경보(`alertGroup`) |
+| `squad_combat.cpp/.hpp` | 전투 한 단계의 순서를 정하고, 무리별 사망 수와 사격 수를 모은다. 전차처럼 무리 밖의 무기가 준 피해(`addStrike`)도 여기서 적용한다 |
 | `combat_senses.cpp/.hpp` | 단계 시작 때 살아 있는 병사·좀비를 격자에 담고, 좀비마다 노릴 병사를 정한다(시야 22m, 총소리 45m, 경보 시 80m) |
-| `soldier_brain.cpp/.hpp` | 병사 판단. 사거리 안 가장 가까운 좀비를 찾아 멈춰서 쏘고(명중 판정, 데미지), 탄창이 비면 재장전한다. 좀비가 없으면 대열로 돌아간다 |
+| `soldier_brain.cpp/.hpp` | 병사 판단. 이동 명령을 받으면 도착할 때까지 걸으면서 쏜다. 명령이 없으면 사거리 안 가장 가까운 좀비를 찾아 멈춰서 쏘고(명중 판정, 데미지), 탄창이 비면 재장전한다. 좀비가 없으면 대열로 돌아간다 |
+| `squad_cohesion.cpp/.hpp`, `cohesion_data.hpp` | 병사 협력 이동 판단. 전투 단계가 아니라 이동(`CrowdSystem::update`)마다 돈다. 목표가 가까운 병사를 한 팀으로 보고 대형 자리, 비켜날 방향, 속도 조절을 정하면 `CrowdMover`가 따른다 |
 | `zombie_brain.cpp/.hpp` | 좀비 판단. 노리는 병사를 쫓아 둘레에 나눠 서고 문다. 총에 맞으면 잠깐 느려진다 |
-| `spatial_grid.cpp/.hpp` | 8m 격자. 주변 유닛을 빠르게 찾는다 |
+| `spatial_grid.cpp/.hpp` | 격자 칸을 정해진 수의 묶음에 담아 맵이 넓어도 비용이 유닛 수에만 비례한다. 주변 유닛을 빠르게 찾는다 |
 | `agent_data.hpp` | 유닛별 전투 상태(체력, 쿨다운, 재장전, 탄창, 비틀거림, 경보, 병사 상태)와 병사 상태 상수 `SOLDIER_*` |
 | `agent_store.cpp/.hpp` | 유닛이 추가·삭제될 때 `AgentData` 배열을 함께 늘리고 줄인다 |
 | `combat_data.hpp` | 전투 단계 중간값(격자, 병사·좀비 표시, 좀비별 표적)과 결과(사망 수, 사격 수) |
@@ -90,8 +111,23 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 역할 | 실행 |
 |------|------|------|
 | `tools/bake_units.gd` | 리그가 있는 유닛 GLB를 MultiMesh용 메시와 본 행렬 텍스처로 굽는다. 에셋을 바꾸면 다시 돌린다 | `godot --headless --path . --script res://tools/bake_units.gd` |
-| `tests/test_rules.gd` | 게임 규칙 테스트(생성, 구역 탈환, 사격, 복구, 식량, 승패, 동작, 길찾기) | `godot --headless --path . --script res://tests/test_rules.gd` |
+| `tests/test_rules.gd` | 게임 규칙 테스트(생성, 구역 탈환, 사격, 승패, 길찾기, 시야, 습격, 보급, 지원, 구조, 직접 조종) | `godot --headless --path . --script res://tests/test_rules.gd` |
 | `tests/scene_shot.gd` | 지정한 카메라 위치의 게임 화면을 PNG로 저장한다 | `godot --path . --script res://tests/scene_shot.gd -- out.png x z distance` |
 | `tests/anim_preview.gd` | 구운 유닛 애니메이션을 PNG로 저장한다 | `godot --path . --script res://tests/anim_preview.gd -- infantry out.png 0 8` |
 
 `assets/Improve/`의 `.py` 파일은 Codex가 Blender에서 에셋을 만들 때 쓰는 스크립트라 여기서는 다루지 않는다.
+
+## 맵 배치 바꾸기
+
+지면, 도로, 건물, 소품은 `scenes/main.tscn`의 `World/Map` 아래에 구역별로 있다.
+
+- **에디터**: `Map` 안의 노드를 옮기거나 돌리거나 지운다. 새로 놓을 때는 `Map`이나 구역 폴더를 고른 채 `assets/models/` 아래 glb를 끌어다 놓는다. 저장하면 그림, 충돌, 길찾기, 엄폐에 모두 반영된다. 숨긴 노드는 놓지 않는다.
+- **한 줄로 놓는 것(철망, 방벽)**: `PropRow` 노드(`prop_row.gd`)를 쓴다. 인스펙터에서 모델, 개수(`count`), 간격(`spacing`), 비울 칸(`gaps`)을 바꾼다. 철망 출입구는 이웃한 두 칸을 비워야 병사가 지나간다.
+- **통과와 엄폐**: 노드나 폴더에 그룹 `passable`(통과), `no_cover`(엄폐 불가)를 단다. 폴더에 달면 안의 모든 노드에 적용된다.
+- **코드**: `world_view.gd`의 `_place_from_code()`에서 `place("props/sandbags", Vector3(70, 0, 0), 90.0)`처럼 부른다. 에디터 배치에 더해진다.
+- glb가 아닌 노드(지면, 도로 등)는 보이기만 하고 유닛을 막지 않는다.
+- 가로등, 신호등, 나무, 기지 문은 길찾기를 막지 않지만 기둥에는 부딪힌다. 기둥 크기는 `world_view.gd`의 `POSTS`에 있다.
+- 그룹을 달지 않아도 통과되거나 엄폐가 안 되는 모델 목록은 `world_view.gd`의 `PASSABLE`, `NO_COVER`이다.
+- 구역 범위와 좀비 수는 `scripts/sim/scenario.gd`에 있다. 장면에 놓은 건물은 구역을 옮겨도 따라가지 않는다.
+- **도시 블록**: `scenario.gd`의 `BLOCKS` 글자를 바꾸면 그 블록의 건물 종류가 바뀐다(R 주택, W 연립과 아파트, C 상가, D 도심, I 공장과 창고, S 학교, P 공원, F 들판). 글자마다 쓰는 건물과 빽빽한 정도는 `city_plan.gd`의 `BUILDINGS`, `CHANCES`에 있다.
+- **맵 크기**: `BLOCKS`, `COLUMNS`, `ROWS`, `AREA`를 늘리고 `native/src/map_area.hpp`가 `AREA`를 덮게 한 뒤 다시 빌드한다.

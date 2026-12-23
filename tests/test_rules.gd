@@ -16,6 +16,24 @@ func _process(_delta: float) -> bool:
     _test_outcomes()
     _test_unit_poses()
     _test_obstacle_path()
+    _test_team_keeps_apart()
+    _test_map_placement()
+    _test_tank_guns()
+    _test_tank_drives()
+    _test_move_order_first()
+    _test_bodies_do_not_overlap()
+    _test_detour_around_tank()
+    _test_tank_hull_stays_out()
+    _test_vision()
+    _test_raid_takes_empty_zone()
+    _test_fallen_rise()
+    _test_supply()
+    _test_fire_support()
+    _test_evacuation()
+    _test_direct_control()
+    _test_walks_past_post()
+    _test_recruits()
+    _test_city_plan()
     if _failures > 0:
         print("FAILED: %d" % _failures)
         quit(1)
@@ -59,14 +77,26 @@ func _test_spawn() -> void:
     for zone in world.zones:
         zombies += zone.zombies
     _check(zombies >= 100, "the city holds at least 100 zombies")
-    _check(world.crowd.get_unit_count() == 20 + zombies,
-            "every soldier and zombie is a crowd unit")
+    var deployed := 0
+    for squad in world.squads:
+        deployed += squad.soldiers
+    _check(world.crowd.get_unit_count() == deployed + zombies,
+            "every deployed soldier and zombie is a crowd unit")
+    _check(world.squads.size() < Balance.ZOMBIE_GROUP_BASE,
+            "soldier groups do not run into zombie groups")
     _check(world.crowd.get_group_size(0) == Scenario.SQUAD_SIZE,
             "squad 0 has its soldiers")
 
 
 func _test_zone_recapture() -> void:
+    # 시작 좀비 수(Scenario)를 바꿔도 규칙 검사는 같은 규모로 한다.
     var world := _world()
+    world.crowd.remove_units(Balance.ZOMBIE_GROUP_BASE + 1,
+            world.zones[1].zombies - 18)
+    world.zones[1].zombies = 18
+    for zone_id in range(2, world.zones.size()):
+        world.crowd.remove_units(Balance.ZOMBIE_GROUP_BASE + zone_id,
+                world.zones[zone_id].zombies)
     var zone: Zone = world.zones[1]
     for squad_id in 16:
         world.crowd.set_group_target(squad_id,
@@ -143,7 +173,11 @@ func _test_outcomes() -> void:
     for zone in world.zones:
         zone.zombies = 0
     battle.check_outcome(world.state, world.zones, world.squads)
-    _check(world.state.outcome == "win", "killing every zombie wins")
+    _check(world.state.outcome == "", "survivors must be flown out first")
+    for zone in world.zones:
+        zone.survivors = 0
+    battle.check_outcome(world.state, world.zones, world.squads)
+    _check(world.state.outcome == "win", "a cleared, emptied city wins")
 
     world = _world()
     for squad in world.squads:
@@ -207,3 +241,562 @@ func _test_obstacle_path() -> void:
     var center := crowd.get_group_center(0)
     _check(center.x > 20.0, "squad walks around the wall (x=%.1f)"
             % center.x)
+
+
+func _test_team_keeps_apart() -> void:
+    # 한 명씩 따로인 병사 16명이 벽을 돌아 함께 갈 때 한 줄로 겹치지 않는다.
+    var crowd := CrowdSystem.new()
+    crowd.add_obstacle(Vector3(20, 0, 0), Vector2(1, 40), 0.0, true)
+    for i in 16:
+        crowd.set_formation(i, Balance.SOLDIER_SPEED, Balance.SQUAD_SPACING,
+                false)
+        crowd.add_units(Balance.KIND_INFANTRY, i, _team_slot(0.0, i), 1)
+        crowd.set_group_target(i, _team_slot(50.0, i))
+    var crowded := 0
+    for step in 300:
+        crowd.update(Balance.SIM_STEP)
+        crowded += _count_overlaps(crowd, 16)
+    print("overlaps on the way: %d" % crowded)
+    _check(crowded < 100, "a team does not bunch up (%d overlaps)" % crowded)
+    for i in 16:
+        _check(not crowd.is_group_moving(i),
+                "soldier %d reaches the formation slot" % i)
+
+    # 건물 안을 찍어도 저마다 다른 빈자리를 받는다.
+    var selection := UnitSelection.new()
+    for i in 16:
+        selection.ids.append(i)
+    crowd.add_obstacle(Vector3(100, 0, 0), Vector2(30, 24), 0.0, true)
+    var targets := selection.formation_targets(Vector3(100, 0, 0), crowd)
+    _check(targets.size() == 16, "every soldier gets a slot")
+    for i in targets:
+        _check(not crowd.is_nav_blocked(targets[i]),
+                "slot %d is outside the building" % i)
+
+    # 같은 자리에 완전히 겹친 병사도 흩어져 멈춘다.
+    crowd = CrowdSystem.new()
+    for i in 6:
+        crowd.set_formation(i, Balance.SOLDIER_SPEED, Balance.SQUAD_SPACING,
+                false)
+        crowd.add_units(Balance.KIND_INFANTRY, i, Vector3.ZERO, 1)
+    for step in 100:
+        crowd.update(Balance.SIM_STEP)
+    _check(_count_overlaps(crowd, 6) == 0, "stacked soldiers spread out")
+
+
+func _team_slot(x: float, index: int) -> Vector3:
+    return Vector3(x + (index / 4) * 2.5, 0.0, (index % 4 - 1.5) * 2.5)
+
+
+func _count_overlaps(crowd: CrowdSystem, count: int) -> int:
+    var overlaps := 0
+    for a in count:
+        for b in a:
+            var gap := crowd.get_group_center(a).distance_to(
+                    crowd.get_group_center(b))
+            if gap < 0.7:
+                overlaps += 1
+    return overlaps
+
+
+func _test_map_placement() -> void:
+    # 에디터에서 놓은 노드와 코드로 놓은 것이 모두 같은 장애물이 된다.
+    var library := AssetLibrary.new()
+    var world := WorldView.new()
+    var map := Node3D.new()
+    map.name = "Map"
+    world.add_child(map)
+    var folder := Node3D.new()
+    folder.position = Vector3(30, 0, 0)
+    map.add_child(folder)
+    var truck: Node3D = load(
+            "res://assets/models/v2/vehicles/military_truck.glb").instantiate()
+    truck.position = Vector3(10, 0, 0)
+    folder.add_child(truck)
+    # 여섯 칸 철망의 가운데 두 칸을 비우고, 통과 그룹을 단 폴더에 모래주머니를 둔다.
+    var row := PropRow.new()
+    row.model = load("res://assets/models/v2/props/chainlink_fence.glb")
+    row.count = 6
+    row.gaps = [2, 3] as Array[int]
+    row.position = Vector3(-60, 0, 0)
+    map.add_child(row)
+    var ghosts := Node3D.new()
+    ghosts.add_to_group(WorldView.PASSABLE_GROUP)
+    map.add_child(ghosts)
+    var bags: Node3D = load(
+            "res://assets/models/v2/props/sandbags.glb").instantiate()
+    bags.position = Vector3(0, 0, -50)
+    ghosts.add_child(bags)
+    root.add_child(world)
+    world.build([] as Array[Zone], library)
+    world.place("props/wall_segment", Vector3(0, 0, 50), 0.0)
+    var crowd := CrowdSystem.new()
+    world.register_obstacles(crowd, library)
+    _check(crowd.get_obstacle_count() == 6, "scene and code both place")
+    _check(crowd.is_nav_blocked(Vector3(-60, 0, 0)), "the fence row blocks")
+    _check(not crowd.is_nav_blocked(Vector3(-50, 0, 0)),
+            "a gap in the fence row is open")
+    _check(not crowd.is_nav_blocked(Vector3(0, 0, -50)),
+            "a prop in a passable folder does not block")
+    _check(crowd.is_nav_blocked(Vector3(40, 0, 3)),
+            "the truck blocks along its real length")
+    _check(not crowd.is_nav_blocked(Vector3(44, 0, 0)),
+            "the truck does not block beside it")
+    _check(crowd.is_nav_blocked(Vector3(0, 0, 50)), "the coded wall blocks")
+    world.free()
+
+
+func _test_tank_guns() -> void:
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(100, 0.0, Balance.CROWD_SPACING, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3(50, 0, 0), 30)
+    crowd.set_formation(101, 0.0, Balance.CROWD_SPACING, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 101, Vector3(0, 0, -150), 10)
+    var tank := Tank.new(TankSpec.m1a2(), Vector3.ZERO, 0.0)
+    var kinds: Dictionary = {}
+    var killed := 0
+    for step in 80:
+        tank.move(Balance.SIM_STEP)
+        tank.fight(crowd, Balance.SIM_STEP)
+        _step(crowd)
+        killed += crowd.get_combat_deaths(100)
+        for shot in tank.shots:
+            kinds[shot.kind] = true
+        tank.shots.clear()
+    _check(kinds.size() == 4,
+            "cannon, coax, roof gun and blast all happen (%s)" % kinds)
+    _check(killed == 30 - crowd.get_group_size(100) and killed > 10,
+            "tank kills are counted (%d)" % killed)
+    _check(absf(angle_difference(tank.turret_yaw, PI * 0.5)) < 0.7,
+            "the turret turns to the zombies while the hull stays")
+    _check(tank.heading == 0.0, "aiming does not turn the hull")
+
+    _check(not tank.order_fire(Vector3(0, 0, -900)), "too far to fire")
+    _check(tank.order_fire(Vector3(0, 0, -150)), "in range of the cannon")
+    for step in 200:
+        tank.move(Balance.SIM_STEP)
+        tank.fight(crowd, Balance.SIM_STEP)
+        _step(crowd)
+    _check(crowd.get_group_size(101) < 10, "a fire order hits the far group")
+
+
+func _test_tank_drives() -> void:
+    var force := TankForce.new()
+    force.setup([
+        Tank.new(TankSpec.m1a2(), Vector3(0, 0, -6), 0.0),
+        Tank.new(TankSpec.t90(), Vector3(0, 0, 6), 0.0),
+    ])
+    force.nav.add_obstacle(Vector3(30, 0, 0), Vector2(4, 30), 0.0, false)
+    force.order_move([0, 1], Vector3(60, 0, 0))
+    for step in 1200:
+        force.move(1.0 / 60.0)
+    for tank in force.tanks:
+        _check(not tank.is_moving() and tank.position.x > 58.0,
+                "%s drives around the wall (%s)"
+                % [tank.spec.display_name, tank.position])
+    _check(force.tanks[0].position.distance_to(force.tanks[1].position) > 6.0,
+            "tanks keep apart")
+    # 사방이 막힌 곳으로는 벽 앞까지만 간다.
+    for side: float in [-20.0, 20.0]:
+        force.nav.add_obstacle(
+                Vector3(120 + side, 0, 0), Vector2(4, 44), 0.0, false)
+        force.nav.add_obstacle(
+                Vector3(120, 0, side), Vector2(44, 4), 0.0, false)
+    force.order_move([0], Vector3(120, 0, 0))
+    for step in 1200:
+        force.move(1.0 / 60.0)
+    _check(force.tanks[0].position.x < 100.0,
+            "a tank does not drive through a closed fence (%s)"
+            % force.tanks[0].position)
+    # 달리는 전차는 좀비를 깔아뭉갠다.
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(100, 0.0, Balance.CROWD_SPACING, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3.ZERO, 1)
+    var tank := Tank.new(TankSpec.t90(), Vector3.ZERO, 0.0)
+    tank.speed = 8.0
+    tank._crush(crowd)
+    _step(crowd)
+    _check(crowd.get_group_size(100) == 0, "a moving tank crushes zombies")
+
+
+func _test_move_order_first() -> void:
+    # 쏘던 중에도 이동 명령을 받으면 바로 물러난다.
+    var crowd := _duel_crowd(40, 45.0)
+    for step in 10:
+        _step(crowd)
+    var before := crowd.get_group_center(0)
+    _check(crowd.get_group_state_count(0, CrowdSystem.SOLDIER_FIRE) > 0,
+            "soldiers are in a firefight")
+    crowd.set_group_target(0, Vector3(-30, 0, 0))
+    for step in 20:
+        _step(crowd)
+    var moved := before.x - crowd.get_group_center(0).x
+    _check(moved > Balance.SOLDIER_SPEED * 1.5,
+            "a move order breaks off the firefight (%.1fm)" % moved)
+    var shots := 0
+    for step in 150:
+        _step(crowd)
+        shots += crowd.get_combat_shots(0)
+    _check(shots > 0, "soldiers fight again after arriving")
+
+    # 좀비 쪽으로 가라고 하면 쏘면서 계속 걷는다.
+    crowd = _duel_crowd(5, 60.0)
+    crowd.set_group_target(0, Vector3(20, 0, 0))
+    shots = 0
+    for step in 20:
+        _step(crowd)
+        shots += crowd.get_combat_shots(0)
+    _check(shots > 0 and crowd.get_group_center(0).x
+            > Balance.SOLDIER_SPEED * 1.5, "soldiers fire on the move")
+
+    # 갈 수 없는 자리를 찍어도 막힌 뒤에는 싸운다.
+    crowd = _duel_crowd(5, 40.0)
+    crowd.add_obstacle(Vector3(-20, 0, 0), Vector2(12, 12), 0.0, true)
+    crowd.set_group_target(0, Vector3(-20, 0, 0))
+    for step in 150:
+        _step(crowd)
+    _check(crowd.get_group_size(100) == 0,
+            "a blocked order does not disarm soldiers")
+
+
+## 유닛들의 위치. 화면에 보이는 좀비만 셀 수 있어 좀비 조회로 읽는다.
+func _worst_overlap(points: PackedVector2Array) -> float:
+    var worst := 0.0
+    for i in points.size():
+        for j in range(i + 1, points.size()):
+            worst = maxf(worst, 0.8 - points[i].distance_to(points[j]))
+    return worst
+
+
+func _test_bodies_do_not_overlap() -> void:
+    # 병사에게 몰려든 좀비가 서로도, 병사와도, 건물과도 겹치지 않는다.
+    var crowd := _duel_crowd(60, 18.0)
+    crowd.add_obstacle(Vector3(10, 0, 0), Vector2(4, 4), 0.0, true)
+    # 건물 안에서 생긴 좀비도 밖으로 나온다.
+    crowd.set_formation(101, 0.0, Balance.CROWD_SPACING, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 101, Vector3(10, 0, 0), 4)
+    var worst := 0.0
+    var inside := 0
+    for step in 80:
+        _step(crowd)
+        if step < 10:
+            continue
+        var zombies := crowd.get_zombies_near(Vector3.ZERO, 60.0)
+        worst = maxf(worst, _worst_overlap(zombies))
+        for at in zombies:
+            if absf(at.x - 10.0) < 2.3 and absf(at.y) < 2.3:
+                inside += 1
+    _check(worst < 0.15, "zombies do not overlap (%.2fm)" % worst)
+    _check(inside == 0, "nobody stands inside a building (%d)" % inside)
+
+
+func _test_detour_around_tank() -> void:
+    # 전차가 길을 막으면 뚫지 않고 돌아간다.
+    var crowd := CrowdSystem.new()
+    crowd.set_bodies([10.0, 0.0, 0.0, 3.8, 7.7])
+    crowd.add_post(Vector3(20, 0, 0), 0.6)
+    crowd.set_formation(0, Balance.SOLDIER_SPEED, Balance.SQUAD_SPACING, false)
+    crowd.add_units(Balance.KIND_INFANTRY, 0, Vector3.ZERO, 1)
+    crowd.set_group_target(0, Vector3(24, 0, 0))
+    var inside := 0
+    for step in 300:
+        crowd.update(1.0 / 60.0 * 3.0)
+        var at := crowd.get_group_center(0)
+        var gap := Vector2(maxf(0.0, absf(at.x - 10.0) - 1.9),
+                maxf(0.0, absf(at.z) - 3.85))
+        if gap.length() < 0.38:
+            inside += 1
+    _check(inside == 0, "a soldier never enters a tank (%d)" % inside)
+    _check(crowd.get_group_center(0).distance_to(Vector3(24, 0, 0)) < 0.5,
+            "the soldier walks around the tank (%s)"
+            % crowd.get_group_center(0))
+
+
+func _test_tank_hull_stays_out() -> void:
+    var force := TankForce.new()
+    force.setup([
+        Tank.new(TankSpec.m1a2(), Vector3(0, 0, 0), 0.0),
+        Tank.new(TankSpec.t90(), Vector3(2, 0, 1), 0.0),
+    ])
+    var wall := Vector2(20, 4) + Vector2.ONE * TankForce.CLEARANCE * 2.0
+    force.nav.add_obstacle(Vector3(0, 0, 20), wall, 0.0, false)
+    force.tanks[0].manual = true
+    force.tanks[0].throttle = 1.0
+    for step in 300:
+        force.move(1.0 / 60.0)
+    var tank := force.tanks[0]
+    var nose := (tank.position.z + tank.spec.hull_shift
+            + tank.spec.hull_length * 0.5)
+    _check(nose < 18.2 and nose > 15.0,
+            "the hull stops at the wall face (%.1f)" % nose)
+    _check(absf(force.tanks[1].position.x - tank.position.x) > 3.5
+            or absf(force.tanks[1].position.z - tank.position.z) > 7.0,
+            "two tanks do not share a place")
+
+
+func _test_vision() -> void:
+    var crowd := _duel_crowd(5, 40.0)
+    _check(crowd.is_seen(Vector3(300, 0, 0)), "no fog before the first look")
+    crowd.update_vision(PackedVector3Array())
+    _check(crowd.is_seen(Vector3(40, 0, 0)), "soldiers see nearby ground")
+    _check(not crowd.is_seen(Vector3(300, 0, 0)), "far ground is dark")
+    var seen := 0
+    for cell in crowd.get_zombie_density():
+        seen += int(cell.y)
+    _check(seen == 5, "seen zombies are on the map (%d)" % seen)
+    crowd.update_vision(PackedVector3Array([Vector3(300, 50, 0)]))
+    _check(crowd.is_seen(Vector3(300, 0, 0)), "a spotter lights up the map")
+
+
+func _step_hordes(world: Dictionary, hordes: HordeForce, seconds: float,
+        tanks: Array[Tank]) -> void:
+    var battle := BattleRules.new()
+    for step in int(seconds / Balance.SIM_STEP):
+        world.crowd.update(Balance.SIM_STEP)
+        battle.step(world.state, world.zones, world.squads, world.crowd,
+                Balance.SIM_STEP)
+        hordes.step(world.state, world.zones, world.squads, tanks,
+                world.crowd, Balance.SIM_STEP)
+
+
+## 좀비를 모두 지우고 1번 구역만 통제한 도시
+func _quiet_city() -> Dictionary:
+    var world := _world()
+    for zone in world.zones:
+        world.crowd.remove_units(
+                Balance.ZOMBIE_GROUP_BASE + zone.id, zone.zombies)
+    world.zones[1].zombies = 0
+    return world
+
+
+func _test_raid_takes_empty_zone() -> void:
+    var world := _quiet_city()
+    var zone: Zone = world.zones[1]
+    var hordes := HordeForce.new()
+    var no_tanks: Array[Tank] = []
+    _step_hordes(world, hordes, 1.0, no_tanks)
+    _check(zone.controlled, "the emptied zone is held")
+    _check(world.crowd.get_group_size(
+            Balance.SURVIVOR_GROUP_BASE + 1) == zone.survivors,
+            "survivors gather for pickup")
+    hordes.warning = Raid.new(290, 1, Vector3(190, 0, -170), 30)
+    hordes.launch(world.zones, world.crowd)
+    _step_hordes(world, hordes, 75.0, no_tanks)
+    _check(not zone.controlled, "a raid retakes an undefended zone")
+    _check(zone.zombies >= 30, "the raid becomes the garrison (%d)"
+            % zone.zombies)
+    _check(zone.survivors == 0 and world.state.survivors_lost >= 40,
+            "survivors left behind are lost")
+
+
+func _test_fallen_rise() -> void:
+    var world := _quiet_city()
+    var hordes := HordeForce.new()
+    var before: int = world.crowd.get_unit_count()
+    world.state.fallen.append(Vector3(500, 0, 150))
+    hordes._raise_fallen(world.state, world.crowd, 0.1)
+    _check(world.crowd.get_unit_count() == before, "the dead rise later")
+    hordes._raise_fallen(world.state, world.crowd, HordeForce.RISE_TIME)
+    _check(world.crowd.get_unit_count() == before + 1,
+            "a fallen soldier rises as a zombie")
+    _check(world.crowd.get_zombies_near(Vector3(500, 0, 150), 5.0).size()
+            == 1, "it rises where the soldier fell")
+
+
+func _test_supply() -> void:
+    var zones := Scenario.create_zones()
+    var supply := Supply.new()
+    var ammo := supply.ammo
+    supply.step(zones, Supply.PERIOD)
+    _check(supply.ammo == ammo + Supply.BASE_INCOME.x, "the base is supplied")
+    zones[2].controlled = true
+    _check(supply.income_of(zones) == Supply.BASE_INCOME + zones[2].income,
+            "a held zone adds supply")
+    supply.use_ammo(999999)
+    _check(supply.ammo == 0, "ammunition never goes below zero")
+    _check(not supply.can_pay(999, 0), "shells are finite")
+
+
+func _run_support(world: Dictionary, support: FireSupport,
+        seconds: float) -> void:
+    for step in int(seconds / Balance.SIM_STEP):
+        world.crowd.update(Balance.SIM_STEP)
+        support.move(Balance.SIM_STEP)
+        support.step(world.state, world.crowd, Balance.SIM_STEP)
+        world.crowd.update_combat(Balance.SIM_STEP, true)
+
+
+func _test_fire_support() -> void:
+    var world := _world()
+    var support := FireSupport.new()
+    support.setup(world.squads)
+    var supply: Supply = world.state.supply
+    var shells := supply.shells
+    var target: Vector3 = world.zones[1].center()
+    var before: int = world.crowd.get_group_size(101)
+    _check(support.request(FireSupport.Kind.ARTILLERY, target, supply,
+            world.zones, world.crowd).is_empty(), "artillery accepts")
+    _check(supply.shells == shells - 6, "artillery costs shells")
+    _check(not support.blocker(
+            FireSupport.Kind.ARTILLERY, supply).is_empty(),
+            "the battery reloads")
+    _check(support.request(FireSupport.Kind.GUNSHIP, target, supply,
+            world.zones, world.crowd).is_empty(), "the gunship accepts")
+    _run_support(world, support, 12.0)
+    var shelled: int = before - world.crowd.get_group_size(101)
+    _check(shelled > 20, "artillery kills a crowd (%d)" % shelled)
+    _run_support(world, support, 60.0)
+    _check(world.crowd.get_group_size(101) < before - shelled - 20,
+            "the gunship kills too (%d left)"
+            % world.crowd.get_group_size(101))
+    _check(support.gunship.is_ready(), "the gunship returns home")
+
+    var drop := Vector3(100, 0, 60)
+    _check(support.request(FireSupport.Kind.AIRLIFT, drop, supply,
+            world.zones, world.crowd).is_empty(), "the airlift accepts")
+    _run_support(world, support, 60.0)
+    var landed := 0
+    for squad in world.squads:
+        if squad.id >= 80 and squad.soldiers > 0:
+            landed += 1
+            _check(world.crowd.get_group_center(squad.id).distance_to(drop)
+                    < 8.0, "reserve %d lands at the drop point" % squad.id)
+    _check(landed == Scenario.RESERVE_TEAM_SIZE, "eight reserves land")
+    _check(support.transport.is_ready() and support.reserve_count() == 8,
+            "one reserve team is left")
+
+
+func _test_evacuation() -> void:
+    var world := _quiet_city()
+    var hordes := HordeForce.new()
+    var no_tanks: Array[Tank] = []
+    _step_hordes(world, hordes, 1.0, no_tanks)
+    var support := FireSupport.new()
+    support.setup(world.squads)
+    var zone: Zone = world.zones[1]
+    var supply: Supply = world.state.supply
+    var waiting := zone.survivors
+    _check(not support.request(FireSupport.Kind.EVAC,
+            world.zones[2].center(), supply, world.zones,
+            world.crowd).is_empty(), "no pickup in a lost zone")
+    _check(support.request(FireSupport.Kind.EVAC, zone.center(), supply,
+            world.zones, world.crowd).is_empty(), "the evacuation accepts")
+    _run_support(world, support, 60.0)
+    _check(world.state.survivors_saved == Helicopter.SEATS,
+            "a full load is saved (%d)" % world.state.survivors_saved)
+    _check(zone.survivors == waiting - Helicopter.SEATS
+            and world.crowd.get_group_size(
+                    Balance.SURVIVOR_GROUP_BASE + 1) == zone.survivors,
+            "the rest keep waiting")
+    # 착륙지에 좀비가 있으면 태우지 못하고 돌아온다.
+    supply.fuel = 100
+    support.cooldowns.fill(0.0)
+    world.crowd.set_formation(400, 0.0, Balance.CROWD_SPACING, true)
+    world.crowd.add_units(Balance.KIND_ZOMBIE, 400, zone.pickup(), 3)
+    support.request(FireSupport.Kind.EVAC, zone.center(), supply,
+            world.zones, world.crowd)
+    _run_support(world, support, 80.0)
+    _check(world.state.survivors_saved == Helicopter.SEATS
+            and support.transport.is_ready(),
+            "a hot landing zone turns the helicopter back")
+
+
+func _test_walks_past_post() -> void:
+    # 나무 한가운데로 곧장 걸어가도 걸리지 않고 돌아 지나가야 한다.
+    var crowd := CrowdSystem.new()
+    for i in 5:
+        crowd.set_formation(i, 3.0, Balance.CROWD_SPACING, false)
+        crowd.add_units(Balance.KIND_ZOMBIE, i, Vector3(0, 0, i * 20.0), 1)
+        crowd.add_post(Vector3(8, 0, i * 20.0 + (i - 2) * 0.02), 1.0)
+        crowd.set_group_target(i, Vector3(16, 0, i * 20.0))
+    for step in 100:
+        crowd.update(Balance.SIM_STEP)
+    for i in 5:
+        _check(crowd.get_group_center(i).x > 15.0,
+                "a walker gets past a tree (%.1f)"
+                % crowd.get_group_center(i).x)
+
+
+func _test_recruits() -> void:
+    var world := _world()
+    var support := FireSupport.new()
+    support.setup(world.squads)
+    var before := support.reserve_count()
+    world.state.survivors_saved = FireSupport.SURVIVORS_PER_RECRUIT * 2
+    support.step(world.state, world.crowd, Balance.SIM_STEP)
+    _check(support.reserve_count() == before, "nobody joins a full force")
+    for squad_id in 3:
+        world.squads[squad_id].soldiers = 0
+    support.step(world.state, world.crowd, Balance.SIM_STEP)
+    support.step(world.state, world.crowd, Balance.SIM_STEP)
+    _check(support.reserve_count() == before + 2,
+            "survivors replace the fallen once each")
+
+
+func _test_city_plan() -> void:
+    # 같은 블록 지도로 만든 도시는 길이 뚫려 있고 구조 지점이 비어 있어야 한다.
+    var library := AssetLibrary.new()
+    var world := WorldView.new()
+    var map := Node3D.new()
+    map.name = "Map"
+    world.add_child(map)
+    root.add_child(world)
+    var zones := Scenario.create_zones()
+    world.build(zones, library)
+    var crowd := CrowdSystem.new()
+    world.register_obstacles(crowd, library)
+    _check(crowd.get_obstacle_count() > 3000, "the city is dense (%d)"
+            % crowd.get_obstacle_count())
+    for row in Scenario.BLOCKS:
+        _check(row.length() == Scenario.COLUMNS, "every block row is full")
+    _check(CrowdSystem.MAP_ORIGIN_X < Scenario.AREA.position.x
+            and CrowdSystem.MAP_ORIGIN_Z < Scenario.AREA.position.y
+            and CrowdSystem.MAP_ORIGIN_X + CrowdSystem.MAP_SIZE_X
+                    > Scenario.AREA.end.x
+            and CrowdSystem.MAP_ORIGIN_Z + CrowdSystem.MAP_SIZE_Z
+                    > Scenario.AREA.end.y,
+            "the native grids cover the whole area")
+    for zone in zones:
+        if zone.id == Scenario.BASE_ZONE:
+            continue
+        var pickup := zone.pickup()
+        _check(not crowd.is_nav_blocked(pickup),
+                "%s has a landing spot" % zone.display_name)
+        var last := Vector3(80, 0, 0)
+        var blocked := 0
+        var samples := 0
+        for point in crowd.find_path(last, pickup):
+            samples += 20
+            for step in 20:
+                if crowd.is_nav_blocked(last.lerp(point, step / 20.0)):
+                    blocked += 1
+            last = point
+        _check(last.distance_to(pickup) < 1.0 and blocked * 20 < samples,
+                "%s can be reached on foot (%d of %d)" % [
+                    zone.display_name, blocked, samples])
+    world.free()
+
+
+func _test_direct_control() -> void:
+    var force := TankForce.new()
+    force.setup([Tank.new(TankSpec.m1a2(), Vector3.ZERO, 0.0)])
+    force.nav.add_obstacle(Vector3(0, 0, 40), Vector2(60, 4), 0.0, false)
+    var tank := force.tanks[0]
+    tank.manual = true
+    tank.throttle = 1.0
+    for step in 600:
+        force.move(1.0 / 60.0)
+    _check(tank.position.z > 25.0 and tank.position.z < 40.0,
+            "a hand-driven tank stops at the wall (%s)" % tank.position)
+    var crowd := CrowdSystem.new()
+    tank.manual_aim = Vector3(0, 0, -60)
+    var fired := false
+    for step in 100:
+        tank.throttle = 0.0
+        force.move(Balance.SIM_STEP)
+        force.fight(crowd, Balance.SIM_STEP)
+        fired = fired or tank.reload > 0.0
+    _check(not fired, "the cannon waits for the trigger")
+    tank.trigger = true
+    force.fight(crowd, Balance.SIM_STEP)
+    _check(tank.reload > 0.0, "the trigger fires the cannon")

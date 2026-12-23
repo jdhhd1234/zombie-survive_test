@@ -1,18 +1,22 @@
 #pragma once
 
+#include "body_collider.hpp"
 #include "crowd_buffer_writer.hpp"
 #include "crowd_culler.hpp"
 #include "crowd_mover.hpp"
 #include "nav_world.hpp"
 #include "unit_animator.hpp"
+#include "ai/cohesion_data.hpp"
+#include "ai/squad_cohesion.hpp"
 #include "ai/squad_combat.hpp"
 #include "unit_lod.hpp"
+#include "vision_map.hpp"
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 
 // 모든 개별 유닛(병사, 좀비, 민간인)의 이동, 전투, 화면 표시를 GDScript에 연결한다.
-// 계산은 CrowdMover, SquadCombat, CrowdCuller, LodSelector, CrowdBufferWriter가 맡는다.
+// 계산은 CrowdMover, SquadCohesion, SquadCombat, CrowdCuller, LodSelector, CrowdBufferWriter가 맡는다.
 class CrowdSystem : public godot::RefCounted
 {
     GDCLASS(CrowdSystem, godot::RefCounted)
@@ -30,7 +34,13 @@ public:
 
     // 건물과 소품의 바닥 모양. size는 회전 전 (X, Z) 길이, yaw는 라디안이다.
     void addObstacle(const godot::Vector3& center, const godot::Vector2& size, float yaw, bool cover);
+    // 가로등처럼 가는 원기둥. 몸은 막지만 길찾기는 막지 않는다.
+    void addPost(const godot::Vector3& center, float width);
     void clearObstacles();
+    // 전차처럼 움직이는 큰 물체. 하나에 BODY_FIELDS개(x, z, yaw, 폭, 길이)
+    void setBodies(const godot::PackedFloat32Array& values);
+    // 유닛 크기의 원이 장애물과 겹치면 바깥으로 옮긴 자리
+    godot::Vector3 pushOut(const godot::Vector3& point) const;
     int getObstacleCount() const;
     int getCoverCount() const;
     bool isNavBlocked(const godot::Vector3& point) const;
@@ -39,6 +49,12 @@ public:
 
     // 전투 한 단계를 진행하고 죽은 유닛을 지운다. 결과는 get_combat_*로 읽는다.
     void updateCombat(float delta, bool hasAmmo);
+    // 전차처럼 무리에 속하지 않는 무기의 피해. 다음 update_combat에서 적용한다.
+    void addStrike(const godot::Vector3& from, const godot::Vector3& at, float radius, float damage, bool loud);
+    // center에서 radius 안에 살아 있는 좀비의 (x, z)
+    godot::PackedVector2Array getZombiesNear(const godot::Vector3& center, float radius) const;
+    // 거쳐 갈 점. 마지막은 to다. 길이 없으면 비어 있다.
+    godot::PackedVector3Array findPath(const godot::Vector3& from, const godot::Vector3& to);
     void setGroupSkill(int group, float skill);
     void setCombatSeed(int seed);
     int getCombatDeaths(int group) const;
@@ -50,6 +66,14 @@ public:
     int getAlertedZombieCount() const;
     // 무리에서 지금 state(SOLDIER_*) 상태인 병사 수
     int getGroupStateCount(int group, int state) const;
+
+    // 시야를 다시 계산한다. 병사는 스스로 보고, spotters는 그 밖의 관측자(x, 시야 반지름, z)다.
+    void updateVision(const godot::PackedVector3Array& spotters);
+    bool isSeen(const godot::Vector3& point) const;
+    // 시야 격자(VISION_WIDTH x VISION_HEIGHT). 보이는 칸은 255
+    godot::PackedByteArray getVision() const;
+    // 보이는 좀비가 있는 칸만 담는다: 칸 모서리 x, 좀비 수, 칸 모서리 z
+    godot::PackedVector3Array getZombieDensity() const;
 
     // table: 동작 자리(POSE_*)마다 시작 프레임, 프레임 수, 기준 속도, 반복 여부.
     void setUnitClips(int kind, const godot::PackedFloat32Array& table);
@@ -64,12 +88,17 @@ protected:
 private:
     bool isValidSlot(int kind, int lod) const;
     godot::PackedFloat32Array toPacked(const std::vector<float>& values) const;
+    godot::PackedByteArray toBytes(const std::vector<std::uint8_t>& values) const;
 
     CrowdData crowd;
     GroupData groups;
     NavWorld nav;
     CrowdMover mover;
+    SquadCohesion cohesion;
+    CohesionData cohesionData;
+    BodyCollider bodies;
     SquadCombat combat;
+    VisionMap vision;
     CrowdCuller culler;
     LodSelector selector;
     UnitAnimator animator;

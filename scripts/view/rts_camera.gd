@@ -6,18 +6,22 @@ extends Camera3D
 
 const FOV_DEGREES: float = 36.0
 const MIN_DISTANCE: float = 4.0
-const MAX_DISTANCE: float = 560.0
+const MAX_DISTANCE: float = 1700.0
+const PITCH_DISTANCE: float = 560.0  # 이보다 멀면 더 눕거나 서지 않는다
+const NEAR_RATIO: float = 0.03
 const NEAR_PITCH: float = deg_to_rad(32.0)
 const FAR_PITCH: float = deg_to_rad(64.0)
 const ZOOM_STEP: float = 0.82
 const SMOOTHING: float = 14.0
 const PAN_SPEED: float = 0.8
 const ROTATE_SPEED: float = 1.6
-const BOUNDS := Rect2(-120.0, -170.0, 660.0, 340.0)
+const BOUNDS := Scenario.AREA
 
 var focus := Vector3(10.0, 0.0, 0.0)
 var distance: float = 150.0
 var yaw: float = 0.0
+# 유닛을 직접 조종하는 동안에는 방향키로 화면을 움직이지 않는다.
+var locked: bool = false
 
 var _goal_focus := focus
 var _goal_distance: float = distance
@@ -34,6 +38,11 @@ func _ready() -> void:
 func focus_on(point: Vector3, max_distance: float = 120.0) -> void:
     _goal_focus = _clamp_focus(Vector3(point.x, 0.0, point.z))
     _goal_distance = minf(_goal_distance, max_distance)
+
+
+## 움직이는 유닛을 화면 가운데에 붙잡아 둔다.
+func follow(point: Vector3) -> void:
+    _goal_focus = _clamp_focus(Vector3(point.x, 0.0, point.z))
 
 
 ## 부드럽게 옮기지 않고 바로 그 자리에 선다(스크린샷, 테스트용).
@@ -65,11 +74,11 @@ func _process(delta: float) -> void:
         direction.x -= 1.0
     if _held(KEY_D) or _held(KEY_RIGHT):
         direction.x += 1.0
-    if direction != Vector2.ZERO:
+    if direction != Vector2.ZERO and not locked:
         _pan(direction.normalized() * _goal_distance * PAN_SPEED * delta)
-    if _held(KEY_Q):
+    if _held(KEY_Q) and not locked:
         _goal_yaw -= ROTATE_SPEED * delta
-    if _held(KEY_E):
+    if _held(KEY_E) and not locked:
         _goal_yaw += ROTATE_SPEED * delta
 
     var blend := 1.0 - exp(-SMOOTHING * delta)
@@ -127,7 +136,8 @@ func _clamp_focus(point: Vector3) -> Vector3:
 
 
 func _pitch() -> float:
-    var t := inverse_lerp(log(MIN_DISTANCE), log(MAX_DISTANCE), log(distance))
+    var t := inverse_lerp(
+            log(MIN_DISTANCE), log(PITCH_DISTANCE), log(distance))
     return lerpf(NEAR_PITCH, FAR_PITCH, clampf(t, 0.0, 1.0))
 
 
@@ -136,6 +146,8 @@ func _apply() -> void:
     var back := Vector3(
             sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
     position = focus + back * distance
+    # near가 작으면 멀리서 깊이 정밀도가 모자라 도로와 바닥이 겹쳐 깨진다.
+    near = distance * NEAR_RATIO
     # 가까이서는 땅이 아니라 병사 가슴께를 본다.
     var look_height := lerpf(1.2, 0.0, clampf(distance / 40.0, 0.0, 1.0))
     look_at(focus + Vector3.UP * look_height)

@@ -9,6 +9,9 @@ var soldiers: int
 var fatigue: float = 0.0
 var zone_id: int = -1
 var moving: bool = false
+var team: int = 0  # HUD에서 함께 고르는 분대
+var position := Vector3.ZERO
+var deployed: bool = true  # false면 기지에서 강습을 기다리는 예비대
 
 
 func _init(

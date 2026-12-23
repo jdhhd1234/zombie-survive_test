@@ -31,3 +31,15 @@ struct CombatReport
 };
 
 constexpr int SHOT_EVENT_FIELDS = 5;
+
+// 병사가 아닌 무기(전차 등)가 준 피해. 다음 전투 단계에서 반지름 안의 좀비에게 적용한다.
+struct Strike
+{
+    float fromX = 0.0f; // 쏜 곳
+    float fromZ = 0.0f;
+    float x = 0.0f; // 맞은 곳
+    float z = 0.0f;
+    float radius = 0.0f;
+    float damage = 0.0f; // 한가운데의 피해. 가장자리로 갈수록 준다
+    bool loud = false;   // true면 좀비가 쏜 곳의 소리를 듣는다
+};

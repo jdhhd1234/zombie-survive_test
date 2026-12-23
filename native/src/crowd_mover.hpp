@@ -1,6 +1,8 @@
 #pragma once
 
 #include "ai/agent_store.hpp"
+#include "ai/cohesion_data.hpp"
+#include "body_collider.hpp"
 #include "crowd_data.hpp"
 #include "nav_world.hpp"
 
@@ -11,15 +13,19 @@ public:
     void addUnits(CrowdData& crowd, GroupData& groups, int kind, int group, float centerX, float centerZ, int count);
     int removeUnits(CrowdData& crowd, GroupData& groups, int group, int count);
     void setTarget(GroupData& groups, int group, float x, float z);
+    // 무리의 병사들이 싸우다가도 새 목표로 먼저 움직이게 한다.
+    void startOrder(CrowdData& crowd, int group);
     void setFormation(GroupData& groups, int group, float speed, float spacing, bool scatter);
     void setSkill(GroupData& groups, int group, float skill);
     void regroup(CrowdData& crowd, const GroupData& groups, int group);
     // 전투에서 hp가 0 이하가 된 병사와 좀비를 지운다. 남은 동료는 빈자리를 그대로 둔다.
     void removeDead(CrowdData& crowd);
-    void update(CrowdData& crowd, const GroupData& groups, NavWorld& nav, float delta);
+    void update(CrowdData& crowd, const GroupData& groups, const CohesionData& cohesion, const BodyCollider& bodies,
+        NavWorld& nav, float delta);
 
     int countGroup(const CrowdData& crowd, int group) const;
-    bool isMoving(const CrowdData& crowd, const GroupData& groups, const NavWorld& nav, int group) const;
+    bool isMoving(const CrowdData& crowd, const GroupData& groups, const BodyCollider& bodies, const NavWorld& nav,
+        int group) const;
     bool findCenter(const CrowdData& crowd, int group, float& centerX, float& centerZ) const;
 
 private:
@@ -27,8 +33,11 @@ private:
     void arrange(CrowdData& crowd, const GroupData& groups, int group);
     void eraseAt(CrowdData& crowd, std::size_t index);
     // 목표로 가는 다음 지점. 막혀 있으면 경로를 만들고 그 경로의 다음 점을 준다.
-    void steer(CrowdData& crowd, NavWorld& nav, std::size_t i, float goalX, float goalZ, int& plans, float& stepX,
-        float& stepZ);
+    void steer(CrowdData& crowd, const CohesionData& cohesion, NavWorld& nav, std::size_t i, float goalX, float goalZ,
+        int& plans, float& stepX, float& stepZ);
+    // 경로의 at번째 점을 팀 대형의 내 자리만큼 옆으로 옮긴다. 그 자리로 갈 수 없으면 원래 점을 쓴다.
+    void shiftToLane(const CrowdData& crowd, const CohesionData& cohesion, const NavWorld& nav, std::size_t i, int at,
+        float& pointX, float& pointZ) const;
 
     // 순서는 의미가 없으므로 마지막 값을 빈자리로 옮긴다.
     template <typename T>

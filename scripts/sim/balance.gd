@@ -4,18 +4,22 @@ extends RefCounted
 ## 병사와 좀비 한 명 한 명의 판단, 좀비 군집 신호 수치는
 ## native/src/ai/combat_tuning.hpp에 있다.
 
-const DAY_LENGTH: float = 20.0
+const DAY_LENGTH: float = 120.0
 const SIM_STEP: float = 0.1
 
 const KIND_INFANTRY: int = 0
 const KIND_ENGINEER: int = 1
 const KIND_ZOMBIE: int = 2
-const KIND_CIVILIAN: int = 3  # C++ 유닛 종류 번호. 지금은 배치하지 않는다.
+const KIND_CIVILIAN: int = 3
 
-# 무리 번호: 병사는 0부터, 구역 좀비는 100 + 구역.
+# 무리 번호: 병사는 0부터, 구역 좀비는 100 + 구역, 생존자는 150 + 구역,
+# 습격과 되살아난 좀비는 200부터 차례로 쓴다.
 const ZOMBIE_GROUP_BASE: int = 100
+const SURVIVOR_GROUP_BASE: int = 150
+const LOOSE_GROUP_BASE: int = 200
 
 const SOLDIER_SPEED: float = 6.0
+const SURVIVOR_SPEED: float = 2.0
 const SQUAD_SPACING: float = 1.6
 const CROWD_SPACING: float = 2.4
 

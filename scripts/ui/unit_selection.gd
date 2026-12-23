@@ -5,6 +5,7 @@ extends RefCounted
 
 const CLICK_RADIUS: float = 3.0
 const SLOT_SPACING: float = 2.5
+const MAX_ROWS: int = 40
 
 var ids: Array[int] = []
 
@@ -21,19 +22,22 @@ func is_empty() -> bool:
     return ids.is_empty()
 
 
-## 목록 버튼: 그냥 누르면 그 병사만, additive면 넣었다 뺐다 한다.
-func toggle(squad_id: int, additive: bool) -> void:
-    if additive:
-        if has(squad_id):
-            ids.erase(squad_id)
-        else:
-            ids.append(squad_id)
-        return
-    if ids.size() == 1 and has(squad_id):
+## 분대 단추: 분대원을 모두 고른다. 이미 그 분대만 골랐으면 해제한다.
+func pick_team(team: int, squads: Array[Squad], additive: bool) -> void:
+    var members: Array[int] = []
+    for squad in squads:
+        if squad.team == team and squad.soldiers > 0:
+            members.append(squad.id)
+    var same := not members.is_empty() and ids.size() == members.size()
+    for squad_id in members:
+        same = same and has(squad_id)
+    if not additive or same:
         ids.clear()
+    if same:
         return
-    ids.clear()
-    ids.append(squad_id)
+    for squad_id in members:
+        if not has(squad_id):
+            ids.append(squad_id)
 
 
 ## 지도 클릭: 가장 가까운 병사 하나. 빈 땅을 누르면(추가 선택이 아니면) 해제한다.
@@ -80,6 +84,7 @@ func pick_in_rect(
 
 ## 고른 병사들이 point 둘레에 겹치지 않게 설 자리. 결과는 병사 id -> 자리.
 ## 이동 방향에 가로로 줄을 세우고, 원래 왼쪽에 있던 병사가 왼쪽 자리에 선다.
+## 건물에 막힌 자리는 건너뛰고 뒷줄을 늘려 한곳에 몰리지 않게 한다.
 func formation_targets(point: Vector3, crowd: CrowdSystem) -> Dictionary:
     var targets: Dictionary = {}
     if ids.is_empty():
@@ -104,10 +109,14 @@ func formation_targets(point: Vector3, crowd: CrowdSystem) -> Dictionary:
 
     var columns := ceili(sqrt(float(order.size())))
     var rows := ceili(float(order.size()) / columns)
-    for i in order.size():
-        var column := i % columns
-        var row := i / columns
+    for slot in columns * MAX_ROWS:
+        if targets.size() == order.size():
+            break
+        var column := slot % columns
+        var row := slot / columns
         var lateral := (column - (columns - 1) * 0.5) * SLOT_SPACING
         var depth := (row - (rows - 1) * 0.5) * SLOT_SPACING
-        targets[order[i]] = point + right * lateral - forward * depth
+        var place := point + right * lateral - forward * depth
+        if not crowd.is_nav_blocked(place):
+            targets[order[targets.size()]] = place
     return targets

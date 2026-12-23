@@ -20,8 +20,10 @@ void ZombieBrain::update(CrowdData& crowd, const CombatScratch& scratch, float d
         {
             crowd.agent.aggro[i] = 1;
         }
-        if (crowd.agent.aggro[i] == 0)
+        if (crowd.agent.aggro[i] == 0 || (target < 0 && crowd.agent.leadTime[i] <= 0.0f))
         {
+            // 쫓을 것이 없으면 무리의 목표로 돌아간다. 구역 좀비는 무리 속도가 0이라 그 자리에 선다.
+            crowd.moveSpeed[i] = 0.0f;
             continue;
         }
 
@@ -30,15 +32,9 @@ void ZombieBrain::update(CrowdData& crowd, const CombatScratch& scratch, float d
         {
             speed *= STAGGER_SLOW;
         }
-        if (target < 0 && crowd.agent.leadTime[i] > 0.0f)
+        if (target < 0)
         {
             surround(crowd, i, std::min(speed, HORDE_SPEED));
-        }
-        else if (target < 0)
-        {
-            crowd.moveX[i] = crowd.x[i];
-            crowd.moveZ[i] = crowd.z[i];
-            crowd.moveSpeed[i] = speed;
         }
         else if (scratch.threatDist[i] > BITE_RANGE)
         {

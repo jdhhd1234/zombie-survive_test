@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2gjm5di4a28r"
-path="res://.godot/imported/shop_ZUnion_environment_base_color.png-a316cfcfb9cc7a4f2173c65748a0068e.ctex"
+path.s3tc="res://.godot/imported/shop_ZUnion_environment_base_color.png-a316cfcfb9cc7a4f2173c65748a0068e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "42f69c95b7a3c585e24d4dc1202f4558"
+"md5": "dfc51d3f1d281c65ff6684f18f6cafea"
 }
 
 [deps]
 
 source_file="res://assets/models/v2/buildings/shop_ZUnion_environment_base_color.png"
-dest_files=["res://.godot/imported/shop_ZUnion_environment_base_color.png-a316cfcfb9cc7a4f2173c65748a0068e.ctex"]
+dest_files=["res://.godot/imported/shop_ZUnion_environment_base_color.png-a316cfcfb9cc7a4f2173c65748a0068e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

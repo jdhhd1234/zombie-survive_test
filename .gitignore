@@ -22,3 +22,9 @@
 # Blender 자동 백업과 재배포 불가 폰트
 *.blend1
 /assets/Improve/*/fonts/
+
+# 커뮤니티 원본(용량이 커서 커밋하지 않는다)
+/assets/Improve/meshy-assets/community/
+
+# Python 캐시
+__pycache__/

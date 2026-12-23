@@ -3,11 +3,11 @@ extends Node3D
 ## 좀비가 울부짖어 동료에게 병사 위치를 알릴 때(CrowdSystem.get_shout_events)
 ## 지면에 붉은 파동을 그린다. 경보가 무리 사이로 번지는 모습이 보인다.
 
-const MAX_RINGS: int = 256
+const MAX_RINGS: int = 40
 const RING_TIME: float = 0.9
 const RING_START: float = 1.0
 const RING_END: float = 9.0
-const RING_COLOR := Color(0.9, 0.12, 0.08, 0.55)
+const RING_COLOR := Color(0.9, 0.12, 0.08, 0.4)
 
 var _ages: PackedFloat32Array = []
 var _positions: PackedVector3Array = []
@@ -24,8 +24,7 @@ func _ready() -> void:
     var instance := MultiMeshInstance3D.new()
     instance.multimesh = _rings
     instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    instance.custom_aabb = AABB(
-            Vector3(-200, -10, -300), Vector3(900, 60, 600))
+    instance.custom_aabb = Scenario.VIEW_BOX
     add_child(instance)
 
 

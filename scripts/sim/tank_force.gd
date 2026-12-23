@@ -1,0 +1,182 @@
+class_name TankForce
+extends RefCounted
+## 플레이어의 전차들: 이동 명령의 경로와 자리, 서로 겹치지 않게 하기.
+
+# 보병 길찾기보다 이만큼 더 넓게 장애물을 피한다(차체 폭의 절반 남짓).
+const CLEARANCE: float = 1.4
+const SPACING: float = 9.0
+const APART: float = 7.0
+const PUSH_SPEED: float = 2.0
+const PATH_STEP: float = 1.0
+const GOAL_SEARCH: float = 24.0
+# 이만큼 제자리걸음을 하면 막힌 것으로 보고, 목적지 근처면 멈추고 멀면 길을 새로 찾는다
+const STUCK_TIME: float = 6.0
+const STUCK_RADIUS: float = 2.0
+
+var tanks: Array[Tank] = []
+# 전차 폭으로 부풀린 장애물만 담은 길찾기 지도. 유닛은 넣지 않는다.
+var nav := CrowdSystem.new()
+
+var _stuck: PackedFloat32Array = []  # 전차마다 제자리걸음한 시간
+var _anchors: PackedVector3Array = []  # 제자리걸음을 재기 시작한 자리
+
+
+func setup(list: Array[Tank]) -> void:
+    tanks = list
+    _stuck.resize(tanks.size())
+    _anchors.resize(tanks.size())
+
+
+func move(delta: float) -> void:
+    var before: PackedVector3Array = []
+    for tank in tanks:
+        before.append(tank.position)
+        tank.move(delta)
+        _keep_off_walls(tank)
+    for i in tanks.size():
+        for j in range(i + 1, tanks.size()):
+            _push_apart(tanks[i], tanks[j], delta)
+            _separate_hulls(tanks[i], tanks[j])
+    if delta <= 0.0:
+        return
+    for i in tanks.size():
+        # 막혀서 못 간 만큼 속도도 잃는다.
+        var gone := (tanks[i].position - before[i]).dot(tanks[i].forward())
+        var pace := absf(gone) / delta
+        tanks[i].speed = clampf(tanks[i].speed, -pace, pace)
+        _stuck[i] += delta
+        var strayed := tanks[i].position.distance_to(_anchors[i])
+        if strayed > STUCK_RADIUS or tanks[i].path.is_empty():
+            _stuck[i] = 0.0
+            _anchors[i] = tanks[i].position
+        elif _stuck[i] > STUCK_TIME:
+            _stuck[i] = 0.0
+            _give_way(tanks[i])
+
+
+func _give_way(tank: Tank) -> void:
+    var goal := tank.path[-1]
+    tank.path.clear()
+    if goal.distance_to(tank.position) > GOAL_SEARCH:
+        tank.path = _route(tank.position, goal)
+
+
+## 차체의 앞, 가운데, 뒤가 벽에 걸리면 걸린 만큼 밀어낸다.
+## nav가 이미 CLEARANCE만큼 부풀어 있어 유닛 크기의 원만 밀면 된다.
+func _keep_off_walls(tank: Tank) -> void:
+    for offset in tank.hull_offsets():
+        var spot := tank.position + tank.forward() * offset
+        tank.position += nav.push_out(spot) - spot
+
+
+func _separate_hulls(a: Tank, b: Tank) -> void:
+    var room := (a.spec.hull_width + b.spec.hull_width) * 0.5
+    for from in a.hull_offsets():
+        for to in b.hull_offsets():
+            var gap := (b.position + b.forward() * to
+                    - a.position - a.forward() * from)
+            var distance := gap.length()
+            if distance >= room or distance < 0.01:
+                continue
+            var step := gap / distance * (room - distance) * 0.5
+            a.position -= step
+            b.position += step
+    _keep_off_walls(a)
+    _keep_off_walls(b)
+
+
+func fight(crowd: CrowdSystem, delta: float) -> void:
+    for tank in tanks:
+        tank.fight(crowd, delta)
+
+
+func order_move(ids: Array[int], point: Vector3) -> void:
+    if ids.is_empty():
+        return
+    var center := Vector3.ZERO
+    for id in ids:
+        center += tanks[id].position / ids.size()
+    var ahead := (point - center).normalized()
+    var side := Vector3(ahead.z, 0.0, -ahead.x)
+    # 지금 왼쪽에 있는 전차가 왼쪽 자리로 가야 서로 엇갈리지 않는다.
+    var order := ids.duplicate()
+    order.sort_custom(func(a: int, b: int) -> bool:
+        return tanks[a].position.dot(side) < tanks[b].position.dot(side))
+    var goals: PackedVector3Array = []
+    for slot in order.size():
+        var tank := tanks[order[slot]]
+        var lateral := (slot - (order.size() - 1) * 0.5) * SPACING
+        var goal := _free_spot(point + side * lateral, goals)
+        goals.append(goal)
+        tank.path = _route(tank.position, goal)
+
+
+## 한 대라도 쏠 수 있으면 true
+func order_fire(ids: Array[int], point: Vector3) -> bool:
+    var accepted := false
+    for id in ids:
+        if tanks[id].order_fire(point):
+            accepted = true
+    return accepted
+
+
+## 막히지 않고, 다른 전차가 갈 자리(goals)와도 떨어진 가장 가까운 자리
+func _free_spot(point: Vector3, goals: PackedVector3Array) -> Vector3:
+    var radius := 0.0
+    while radius <= GOAL_SEARCH:
+        for i in 12:
+            var angle := TAU * i / 12.0
+            var spot := point + Vector3(sin(angle), 0.0, cos(angle)) * radius
+            var is_open := not nav.is_nav_blocked(spot)
+            for goal in goals:
+                is_open = is_open and goal.distance_to(spot) > APART
+            if is_open:
+                return spot
+        radius += 2.0
+    return point
+
+
+## 길이 완전히 막혀 있으면 막힌 곳 바로 앞까지만 간다.
+func _route(from: Vector3, to: Vector3) -> PackedVector3Array:
+    var route: PackedVector3Array = []
+    var last := from
+    var was_free := not nav.is_nav_blocked(from)
+    var clear := from  # 마지막으로 지나온 빈 자리
+    for point in nav.find_path(from, to):
+        var steps := maxi(1, ceili(last.distance_to(point) / PATH_STEP))
+        for step in range(1, steps + 1):
+            var spot := last.lerp(point, float(step) / steps)
+            if not nav.is_nav_blocked(spot):
+                was_free = true
+                clear = spot
+            elif was_free and _is_wall(spot):
+                # 벽 안에 찍힌 점은 버리고 마지막 빈 자리에서 끝낸다.
+                while (not route.is_empty()
+                        and nav.is_nav_blocked(route[-1])):
+                    route.remove_at(route.size() - 1)
+                route.append(clear)
+                return route
+        route.append(point)
+        last = point
+    return route
+
+
+## 모서리를 스친 것이 아니라 둘레까지 막힌 자리인지 본다.
+func _is_wall(spot: Vector3) -> bool:
+    for offset: Vector3 in [
+        Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK,
+    ]:
+        if not nav.is_nav_blocked(spot + offset * 2.0):
+            return false
+    return true
+
+
+func _push_apart(a: Tank, b: Tank, delta: float) -> void:
+    var gap := b.position - a.position
+    if gap.length() >= APART or gap.length() < 0.01:
+        return
+    var step := gap.normalized() * PUSH_SPEED * delta
+    if not nav.is_nav_blocked(a.position - step):
+        a.position -= step
+    if not nav.is_nav_blocked(b.position + step):
+        b.position += step

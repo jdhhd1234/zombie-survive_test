@@ -89,14 +89,11 @@ func model_mesh(model: String) -> Mesh:
     return mesh
 
 
-## 새로 추가한 장식 에셋처럼 대체 도형을 쓰면 안 되는 것을 거를 때 쓴다.
-func has_model(model: String) -> bool:
-    return (ResourceLoader.exists(V2_ROOT + model + ".glb")
-            or ResourceLoader.exists(MODEL_ROOT + model + ".glb"))
-
-
-func model_size(model: String) -> Vector3:
-    return MODEL_SIZES.get(model, Vector3.ONE * 4.0)
+## glb 경로를 모델 이름으로 바꾼다. assets/models의 glb가 아니면 빈 문자열이다.
+static func model_name(path: String) -> String:
+    if not path.begins_with(MODEL_ROOT) or path.get_extension() != "glb":
+        return ""
+    return path.trim_prefix(V2_ROOT).trim_prefix(MODEL_ROOT).get_basename()
 
 
 func _baked_mesh(kind: int, lod: int) -> Mesh:

@@ -12,6 +12,9 @@ public:
     void clear();
     // size는 회전 전 X, Z 길이(m), yaw는 라디안이다. cover면 가장자리에 엄폐 지점을 만든다.
     void addObstacle(float x, float z, float sizeX, float sizeZ, float yaw, bool cover);
+    // 가로등처럼 가는 원기둥. 몸은 막지만 길찾기 칸은 막지 않는다.
+    void addPost(float x, float z, float width);
+    NavObstacle makeBox(float x, float z, float sizeX, float sizeZ, float yaw) const;
     int getObstacleCount() const;
 
     bool isBlocked(float x, float z) const;
@@ -19,8 +22,12 @@ public:
     bool lineClear(float ax, float az, float bx, float bz) const;
     // 거쳐 갈 점을 out에 x, z 순서로 담는다. 마지막은 goal이다. 길이 없으면 false
     bool findPath(float sx, float sz, float gx, float gz, std::vector<float>& out);
+    // 지금까지 findPath가 뒤진 칸 수. 한 단계에 쓰는 시간을 제한할 때 차이를 본다.
+    std::uint64_t getSearched() const;
     // 원이 장애물과 겹치면 밖으로 민다.
     void pushOut(float& x, float& z, float radius) const;
+    // 원이 이 상자와 겹치면 밖으로 밀고 true를 돌려준다.
+    bool pushFromBox(const NavObstacle& box, float& x, float& z, float radius) const;
 
     const std::vector<CoverPoint>& getCover() const;
     // (x, z)에서 radius 안의 엄폐 지점 번호
@@ -29,12 +36,14 @@ public:
 private:
     int cellOf(float x, float z) const;
     bool inside(const NavObstacle& box, float x, float z, float inflate) const;
-    void rasterize(int index);
+    void rasterize(int index, bool blocksPath);
     void addCoverEdges(const NavObstacle& box);
     void addCoverPoint(float x, float z, float normalX, float normalZ);
     void hideCoveredPoints(const NavObstacle& box);
     void smooth(float sx, float sz, float gx, float gz, std::vector<float>& out) const;
     float heuristic(int a, int b) const;
+    bool reuseRoute(float sx, float sz, float gx, float gz, std::vector<float>& out) const;
+    void rememberRoute(float sx, float sz, float gx, float gz, const std::vector<float>& points);
 
     std::vector<NavObstacle> obstacles;
     std::vector<std::uint8_t> blocked = std::vector<std::uint8_t>(NAV_WIDTH * NAV_HEIGHT, 0);
@@ -42,4 +51,7 @@ private:
     std::vector<CoverPoint> cover;
     std::vector<std::vector<int>> coverBuckets;
     NavSearch search;
+    std::uint64_t searched = 0;
+    std::vector<NavRoute> routes;
+    std::size_t nextRoute = 0;
 };

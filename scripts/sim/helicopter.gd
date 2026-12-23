@@ -1,0 +1,213 @@
+class_name Helicopter
+extends RefCounted
+## 헬기 한 대의 비행과 임무. 공격 헬기는 목표 둘레를 돌며 쏘고,
+## 수송 헬기는 병력을 줄로 내리거나 착륙해 생존자를 태운다.
+
+enum Phase { PARKED, OUTBOUND, WORKING, RETURNING }
+enum Mission { GUNSHIP, AIRLIFT, EVAC }
+
+const GROUND_HEIGHT: float = 1.0  # 이보다 낮으면 유닛이 동체에 부딪힌다
+const BODY_SIZE := Vector2(3.4, 14.0)
+const SPEED: float = 65.0
+const ACCELERATION: float = 18.0
+const CLIMB: float = 9.0
+const TURN_RATE: float = 2.2
+const CRUISE_HEIGHT: float = 42.0  # 가장 높은 건물(36m)보다 높다
+const ARRIVE_RADIUS: float = 6.0
+
+const ORBIT_RADIUS: float = 30.0
+const ORBIT_RATE: float = 0.5  # 초당 라디안
+const ORBIT_TIME: float = 20.0
+const GUN_RANGE: float = 70.0
+const ROCKET_INTERVAL: float = 3.0
+const ROCKET_RADIUS: float = 5.0
+const ROCKET_DAMAGE: float = 200.0
+
+const ROPE_HEIGHT: float = 14.0
+const DROP_INTERVAL: float = 0.6
+const BOARD_INTERVAL: float = 0.2
+const SEATS: int = 30
+const LANDING_CLEARANCE: float = 18.0  # 이 안에 좀비가 있으면 내리지 못한다
+const LANDING_PATIENCE: float = 25.0
+
+var phase: Phase = Phase.PARKED
+var mission: Mission = Mission.GUNSHIP
+var pad: Vector3
+var position: Vector3
+var heading: float = PI * 0.5
+var speed: float = 0.0
+var target := Vector3.ZERO
+var zone: Zone = null  # 구조 임무의 구역
+var troops: Array[Squad] = []  # 태우고 가는 병력
+var aboard: int = 0  # 태운 생존자
+var shots: Array[TankShot] = []
+
+var _timer: float = 0.0
+var _work_time: float = 0.0
+var _orbit: float = 0.0
+var _gun := MachineGun.new(TankShot.Kind.ROOF, 0.1, 20, 55.0, 0.65)
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(home: Vector3, seed_value: int) -> void:
+    pad = home
+    position = home
+    _rng.seed = seed_value
+
+
+func is_ready() -> bool:
+    return phase == Phase.PARKED
+
+
+func dispatch(new_mission: Mission, point: Vector3) -> void:
+    mission = new_mission
+    target = Vector3(point.x, 0.0, point.z)
+    phase = Phase.OUTBOUND
+    _work_time = 0.0
+    _timer = 0.0
+
+
+## 땅에 내려앉은 동체 상자. CrowdSystem.set_bodies의 한 칸이다.
+func body() -> PackedFloat32Array:
+    return [position.x, position.z, heading, BODY_SIZE.x, BODY_SIZE.y]
+
+
+func move(delta: float) -> void:
+    match phase:
+        Phase.PARKED:
+            speed = 0.0
+        Phase.OUTBOUND:
+            if _fly_to(target, delta):
+                phase = Phase.WORKING
+                _orbit = atan2(position.x - target.x, position.z - target.z)
+        Phase.WORKING:
+            _hold(delta)
+        Phase.RETURNING:
+            if _fly_to(pad, delta) and _descend(pad.y, delta):
+                phase = Phase.PARKED
+
+
+## 전투 단계마다: 임무를 진행한다.
+func work(state: GameState, crowd: CrowdSystem, delta: float) -> void:
+    if phase == Phase.PARKED and aboard > 0:
+        state.notify("생존자 %d명이 기지에 도착했다." % aboard)
+        aboard = 0
+    if phase != Phase.WORKING:
+        return
+    _work_time += delta
+    match mission:
+        Mission.GUNSHIP:
+            _strafe(crowd, delta)
+        Mission.AIRLIFT:
+            _drop_troops(crowd, delta)
+        Mission.EVAC:
+            _board(state, crowd, delta)
+
+
+## 목표 위에 도착하면 true. 출발과 이동 중에는 순항 고도를 지킨다.
+func _fly_to(point: Vector3, delta: float) -> bool:
+    var offset := Vector2(point.x - position.x, point.z - position.z)
+    var distance := offset.length()
+    if distance < ARRIVE_RADIUS:
+        speed = move_toward(speed, 0.0, ACCELERATION * 2.0 * delta)
+        return true
+    position.y = move_toward(position.y, CRUISE_HEIGHT, CLIMB * delta)
+    # 건물 높이를 넘기 전에는 천천히 나아간다.
+    var goal := SPEED * clampf(position.y / CRUISE_HEIGHT, 0.0, 1.0)
+    goal = minf(goal, sqrt(2.0 * ACCELERATION * distance))
+    speed = move_toward(speed, goal, ACCELERATION * delta)
+    _face(atan2(offset.x, offset.y), delta)
+    var step := offset / distance * minf(speed * delta, distance)
+    position += Vector3(step.x, 0.0, step.y)
+    return false
+
+
+func _hold(delta: float) -> void:
+    if mission == Mission.GUNSHIP:
+        _orbit += ORBIT_RATE * delta
+        var goal := target + Vector3(
+                sin(_orbit), 0.0, cos(_orbit)) * ORBIT_RADIUS
+        goal.y = position.y
+        var before := position
+        position = position.move_toward(goal, SPEED * 0.6 * delta)
+        speed = before.distance_to(position) / maxf(delta, 0.0001)
+        _face(atan2(target.x - position.x, target.z - position.z), delta)
+        return
+    speed = 0.0
+    position.x = move_toward(position.x, target.x, 4.0 * delta)
+    position.z = move_toward(position.z, target.z, 4.0 * delta)
+
+
+func _descend(height: float, delta: float) -> bool:
+    position.y = move_toward(position.y, height, CLIMB * delta)
+    return is_equal_approx(position.y, height)
+
+
+func _face(goal: float, delta: float) -> void:
+    heading = rotate_toward(heading, goal, TURN_RATE * delta)
+
+
+func _strafe(crowd: CrowdSystem, delta: float) -> void:
+    _gun.tick(delta)
+    _timer -= delta
+    var ground := Vector3(position.x, 0.0, position.z)
+    var zombies := crowd.get_zombies_near(target, ORBIT_RADIUS)
+    if not zombies.is_empty():
+        var pick := zombies[_rng.randi_range(0, zombies.size() - 1)]
+        var at := Vector3(pick.x, 0.0, pick.y)
+        var shot := _gun.fire(crowd, ground, at, GUN_RANGE, _rng)
+        if shot != null:
+            shots.append(shot)
+        if _timer <= 0.0:
+            _timer = ROCKET_INTERVAL
+            crowd.add_strike(ground, at, ROCKET_RADIUS, ROCKET_DAMAGE, true)
+            shots.append(TankShot.new(TankShot.Kind.BLAST, at, true))
+    if _work_time >= ORBIT_TIME:
+        phase = Phase.RETURNING
+
+
+func _drop_troops(crowd: CrowdSystem, delta: float) -> void:
+    if not _descend(ROPE_HEIGHT, delta):
+        return
+    _timer -= delta
+    if _timer > 0.0:
+        return
+    _timer = DROP_INTERVAL
+    if troops.is_empty():
+        phase = Phase.RETURNING
+        return
+    var squad: Squad = troops.pop_back()
+    squad.deployed = true
+    squad.soldiers = 1
+    var angle := troops.size() * TAU / Scenario.RESERVE_TEAM_SIZE
+    var spot := target + Vector3(sin(angle), 0.0, cos(angle)) * 4.0
+    squad.position = spot
+    crowd.set_formation(squad.id, Balance.SOLDIER_SPEED,
+            Balance.SQUAD_SPACING, false)
+    crowd.add_units(squad.kind, squad.id, target, squad.soldiers)
+    crowd.set_group_target(squad.id, spot)
+
+
+func _board(state: GameState, crowd: CrowdSystem, delta: float) -> void:
+    var landed := is_zero_approx(position.y)
+    if not landed:
+        var near := crowd.get_zombies_near(target, LANDING_CLEARANCE)
+        if not near.is_empty():
+            position.y = move_toward(position.y, ROPE_HEIGHT, CLIMB * delta)
+            if _work_time > LANDING_PATIENCE:
+                state.alert("착륙지에 좀비가 있어 구조 헬기가 돌아간다.")
+                phase = Phase.RETURNING
+            return
+        _descend(0.0, delta)
+        return
+    _timer -= delta
+    if _timer > 0.0:
+        return
+    _timer = BOARD_INTERVAL
+    var group := Balance.SURVIVOR_GROUP_BASE + zone.id
+    if aboard >= SEATS or crowd.remove_units(group, 1) == 0:
+        phase = Phase.RETURNING
+        return
+    aboard += 1
+    zone.survivors -= 1
+    state.survivors_saved += 1

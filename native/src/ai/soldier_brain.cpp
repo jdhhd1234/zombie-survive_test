@@ -24,6 +24,8 @@ void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, CombatScrat
             }
         }
 
+        followOrder(crowd, groups, i, delta);
+        const bool ordered = agent.order[i] > 0.0f;
         float distance = 0.0f;
         const int target = nearestZombie(crowd, scratch, i, distance);
         if (target < 0)
@@ -33,11 +35,18 @@ void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, CombatScrat
             continue;
         }
 
-        // 제자리에 서서 좀비를 본다.
-        crowd.moveX[i] = crowd.x[i];
-        crowd.moveZ[i] = crowd.z[i];
-        crowd.moveSpeed[i] = groups.speed[static_cast<std::size_t>(crowd.group[i])];
-        crowd.heading[i] = std::atan2(crowd.x[target] - crowd.x[i], crowd.z[target] - crowd.z[i]);
+        if (ordered)
+        {
+            crowd.moveSpeed[i] = 0.0f; // 쏘더라도 멈추지 않는다
+        }
+        else
+        {
+            // 제자리에 서서 좀비를 본다.
+            crowd.moveX[i] = crowd.x[i];
+            crowd.moveZ[i] = crowd.z[i];
+            crowd.moveSpeed[i] = groups.speed[static_cast<std::size_t>(crowd.group[i])];
+            crowd.heading[i] = std::atan2(crowd.x[target] - crowd.x[i], crowd.z[target] - crowd.z[i]);
+        }
 
         if (agent.reload[i] > 0.0f)
         {
@@ -57,16 +66,46 @@ void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, CombatScrat
     }
 }
 
+void SoldierBrain::followOrder(CrowdData& crowd, const GroupData& groups, std::size_t soldier, float delta) const
+{
+    float& order = crowd.agent.order[soldier];
+    if (order <= 0.0f)
+    {
+        return;
+    }
+    const std::size_t group = static_cast<std::size_t>(crowd.group[soldier]);
+    const float left = std::hypot(groups.targetX[group] + crowd.offsetX[soldier] - crowd.x[soldier],
+        groups.targetZ[group] + crowd.offsetZ[soldier] - crowd.z[soldier]);
+    if (left < ORDER_ARRIVED)
+    {
+        order = 0.0f;
+        return;
+    }
+    if (crowd.pace[soldier] > ORDER_MIN_PACE)
+    {
+        order = ORDER_PATIENCE;
+        return;
+    }
+    order -= delta;
+}
+
 int SoldierBrain::nearestZombie(const CrowdData& crowd, CombatScratch& scratch, std::size_t soldier,
     float& distance) const
 {
     float bestSq = FIRE_RANGE * FIRE_RANGE;
     int best = -1;
+    const bool ordered = crowd.agent.order[soldier] > 0.0f;
+    const float aheadX = std::sin(crowd.heading[soldier]);
+    const float aheadZ = std::cos(crowd.heading[soldier]);
     scratch.zombieGrid.query(crowd.x[soldier], crowd.z[soldier], FIRE_RANGE, scratch.nearby);
     for (const int j : scratch.nearby)
     {
         const float dx = crowd.x[j] - crowd.x[soldier];
         const float dz = crowd.z[j] - crowd.z[soldier];
+        if (ordered && dx * aheadX + dz * aheadZ < 0.0f)
+        {
+            continue;
+        }
         const float distanceSq = dx * dx + dz * dz;
         if (distanceSq < bestSq && crowd.agent.hp[j] > 0.0f)
         {
@@ -87,6 +126,10 @@ bool SoldierBrain::fire(CrowdData& crowd, const GroupData& groups, CombatRandom&
     if (!hasAmmo)
     {
         chance *= NO_AMMO_AIM;
+    }
+    if (agent.order[soldier] > 0.0f)
+    {
+        chance *= MOVING_AIM;
     }
 
     agent.cooldown[soldier] = FIRE_INTERVAL * (0.85f + 0.3f * random.next());

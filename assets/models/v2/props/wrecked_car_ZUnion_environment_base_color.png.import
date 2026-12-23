@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cckoun8lthdoj"
-path="res://.godot/imported/wrecked_car_ZUnion_environment_base_color.png-4fba9bf5ce0533c4327f305f7df5b82f.ctex"
+path.s3tc="res://.godot/imported/wrecked_car_ZUnion_environment_base_color.png-4fba9bf5ce0533c4327f305f7df5b82f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "42f69c95b7a3c585e24d4dc1202f4558"
+"md5": "29b15aae0894df4ca2d91f640f9f7fc8"
 }
 
 [deps]
 
 source_file="res://assets/models/v2/props/wrecked_car_ZUnion_environment_base_color.png"
-dest_files=["res://.godot/imported/wrecked_car_ZUnion_environment_base_color.png-4fba9bf5ce0533c4327f305f7df5b82f.ctex"]
+dest_files=["res://.godot/imported/wrecked_car_ZUnion_environment_base_color.png-4fba9bf5ce0533c4327f305f7df5b82f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

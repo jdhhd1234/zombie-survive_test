@@ -1,0 +1,308 @@
+class_name Tank
+extends RefCounted
+## 전차 한 대: 주행, 포탑 조준, 주포와 기관총 두 정의 사격.
+##
+## 각도는 +Z가 0이고 +X 쪽으로 커진다. 포탑 각은 차체, 옥상 기총 각은 포탑 기준이다.
+## 좀비는 전차를 부술 수 없다. 사격은 병사와 같이 건물에 막히지 않는다.
+
+const CANNON_MIN_RANGE: float = 15.0
+const CANNON_MAX_RANGE: float = 250.0
+# 스스로 쏘는 거리. 병사 사거리(70m)와 비슷하게 두어 먼 무리를 깨우지 않는다.
+const AUTO_RANGE: float = 75.0
+const CLUSTER_SIZE: int = 4
+const CLUSTER_SAMPLES: int = 8
+
+const ACCELERATION: float = 5.0
+const WAYPOINT_RADIUS: float = 2.5
+const ARRIVE_RADIUS: float = 1.0
+const PIVOT_ANGLE: float = 0.5  # 이보다 틀어져 있으면 제자리에서 돈다
+const TRACK_HALF: float = 1.4
+
+const CANNON_AIM: float = deg_to_rad(1.0)
+const GUN_AIM: float = deg_to_rad(4.0)
+const ROOF_RATE: float = deg_to_rad(120.0)
+const PITCH_RATE: float = deg_to_rad(20.0)
+const PITCH_MIN: float = deg_to_rad(-9.0)
+const GUN_HEIGHT: float = 1.9
+const SHELL_SPEED: float = 260.0  # GunfireView.TRACER_SPEED와 같아야 한다
+const REVERSE_RATIO: float = 0.4
+const CRUSH_SPEED: float = 1.0
+const CRUSH_RADIUS: float = 2.4
+const CRUSH_DAMAGE: float = 1000.0
+
+var spec: TankSpec
+var position: Vector3
+var heading: float
+var speed: float = 0.0
+var turret_yaw: float = 0.0
+var gun_pitch: float = 0.0
+var roof_yaw: float = 0.0
+var reload: float = 0.0
+var path: PackedVector3Array = []
+var has_fire_order: bool = false
+var fire_order := Vector3.ZERO
+# 왼쪽과 오른쪽 궤도가 굴러간 거리
+var left_track: float = 0.0
+var right_track: float = 0.0
+var shots: Array[TankShot] = []
+# 직접 조종(DirectControl). 켜져 있으면 경로와 자동 주포 조준을 무시한다.
+var manual: bool = false
+var throttle: float = 0.0
+var steer: float = 0.0
+var manual_aim := Vector3.ZERO
+var trigger: bool = false
+
+var _coax := MachineGun.new(TankShot.Kind.COAX, 0.1, 20, 50.0, 0.55)
+var _roof := MachineGun.new(TankShot.Kind.ROOF, 0.15, 12, 120.0, 0.6)
+var _rng := RandomNumberGenerator.new()
+var _aim_point := Vector3.ZERO
+var _has_aim: bool = false
+var _roof_point := Vector3.ZERO
+var _has_roof_aim: bool = false
+var _shell_points: PackedVector3Array = []
+var _shell_times: PackedFloat32Array = []
+
+
+func _init(tank_spec: TankSpec, start: Vector3, facing: float) -> void:
+    spec = tank_spec
+    position = start
+    heading = facing
+    _rng.seed = hash(spec.model)
+
+
+func forward() -> Vector3:
+    return Vector3(sin(heading), 0.0, cos(heading))
+
+
+## 유닛이 부딪히는 차체 상자. CrowdSystem.set_bodies의 한 칸이다.
+func body() -> PackedFloat32Array:
+    var center := position + forward() * spec.hull_shift
+    return [center.x, center.z, heading, spec.hull_width, spec.hull_length]
+
+
+## 차체를 덮는 원들의 중심이 position에서 앞으로 떨어진 거리
+func hull_offsets() -> PackedFloat32Array:
+    var reach := (spec.hull_length - spec.hull_width) * 0.5
+    return [spec.hull_shift - reach, spec.hull_shift, spec.hull_shift + reach]
+
+
+func is_moving() -> bool:
+    return not path.is_empty()
+
+
+func order_fire(point: Vector3) -> bool:
+    var distance := position.distance_to(point)
+    if distance < CANNON_MIN_RANGE or distance > CANNON_MAX_RANGE:
+        return false
+    has_fire_order = true
+    fire_order = point
+    return true
+
+
+## 매 프레임: 차체를 몰고 포탑과 기총을 조준점으로 돌린다.
+func move(delta: float) -> void:
+    _drive(delta)
+    var turret_goal := 0.0
+    var pitch_goal := 0.0
+    if _has_aim:
+        turret_goal = _bearing(_aim_point) - heading
+        pitch_goal = maxf(PITCH_MIN,
+                -atan2(GUN_HEIGHT, position.distance_to(_aim_point)))
+    turret_yaw = rotate_toward(
+            turret_yaw, turret_goal, spec.turret_rate * delta)
+    gun_pitch = move_toward(gun_pitch, pitch_goal, PITCH_RATE * delta)
+    var roof_goal := 0.0
+    if _has_roof_aim:
+        roof_goal = _bearing(_roof_point) - heading - turret_yaw
+    roof_yaw = rotate_toward(roof_yaw, roof_goal, ROOF_RATE * delta)
+
+
+## 전투 단계마다: 표적을 고르고 쏜다.
+func fight(crowd: CrowdSystem, delta: float) -> void:
+    reload = maxf(0.0, reload - delta)
+    _coax.tick(delta)
+    _roof.tick(delta)
+    _land_shells(crowd, delta)
+    _crush(crowd)
+
+    var zombies := crowd.get_zombies_near(position, AUTO_RANGE)
+    var nearest := _nearest(zombies, PI)
+    _has_roof_aim = nearest >= 0
+    if _has_roof_aim:
+        _roof_point = _ground(zombies[nearest])
+        if _off_aim(_roof_point, turret_yaw + roof_yaw) < GUN_AIM:
+            _record(_roof.fire(
+                    crowd, position, _roof_point, AUTO_RANGE, _rng))
+
+    _aim_cannon(zombies, nearest)
+    if _has_aim and reload <= 0.0 and _cannon_wanted(zombies):
+        if _off_aim(_aim_point, turret_yaw) < CANNON_AIM:
+            _fire_cannon()
+    # 동축기관총은 포탑이 보는 쪽에 있는 좀비만 쏜다.
+    var ahead := _nearest(zombies, GUN_AIM)
+    if ahead >= 0:
+        _record(_coax.fire(
+                crowd, position, _ground(zombies[ahead]), AUTO_RANGE, _rng))
+
+
+func _drive(delta: float) -> void:
+    var turned := 0.0
+    var goal_speed := 0.0
+    if manual:
+        turned = steer * spec.turn_rate * delta
+        heading = wrapf(heading + turned, -PI, PI)
+        goal_speed = throttle * spec.speed
+        if throttle < 0.0:
+            goal_speed *= REVERSE_RATIO
+    elif not path.is_empty():
+        var offset := path[0] - position
+        offset.y = 0.0
+        var reach := WAYPOINT_RADIUS
+        if path.size() == 1:
+            reach = ARRIVE_RADIUS
+        if offset.length() < reach:
+            path.remove_at(0)
+        else:
+            var off := angle_difference(heading, atan2(offset.x, offset.z))
+            turned = clampf(off, -spec.turn_rate * delta,
+                    spec.turn_rate * delta)
+            heading = wrapf(heading + turned, -PI, PI)
+            goal_speed = spec.speed * maxf(0.0, 1.0 - absf(off) / PIVOT_ANGLE)
+            if _must_stop_ahead():
+                goal_speed = minf(goal_speed,
+                        sqrt(2.0 * ACCELERATION * offset.length()))
+    speed = move_toward(speed, goal_speed, ACCELERATION * 2.0 * delta)
+    position += forward() * speed * delta
+    left_track += speed * delta - turned * TRACK_HALF
+    right_track += speed * delta + turned * TRACK_HALF
+
+
+## 마지막 점이거나 다음 점에서 급하게 꺾으면 미리 속도를 줄인다.
+func _must_stop_ahead() -> bool:
+    if path.size() == 1:
+        return true
+    var leg := path[1] - path[0]
+    var turn := angle_difference(_bearing(path[0]), atan2(leg.x, leg.z))
+    return absf(turn) > PIVOT_ANGLE
+
+
+## 우선순위: 플레이어가 찍은 곳, 뭉친 좀비(장전됐을 때), 가장 가까운 좀비.
+func _aim_cannon(zombies: PackedVector2Array, nearest: int) -> void:
+    if manual:
+        _aim_point = manual_aim
+        _has_aim = true
+        return
+    if has_fire_order:
+        _aim_point = fire_order
+        _has_aim = true
+        return
+    if reload <= 0.0:
+        if _has_aim and _count_around(zombies, _aim_point) >= CLUSTER_SIZE:
+            return
+        var cluster := _find_cluster(zombies)
+        if cluster >= 0:
+            _aim_point = _ground(zombies[cluster])
+            _has_aim = true
+            return
+    _has_aim = nearest >= 0
+    if _has_aim:
+        _aim_point = _ground(zombies[nearest])
+
+
+func _cannon_wanted(zombies: PackedVector2Array) -> bool:
+    if manual:
+        return trigger
+    if has_fire_order:
+        return true
+    return (position.distance_to(_aim_point) >= CANNON_MIN_RANGE
+            and _count_around(zombies, _aim_point) >= CLUSTER_SIZE)
+
+
+func _fire_cannon() -> void:
+    reload = spec.reload_time
+    has_fire_order = false
+    _shell_points.append(_aim_point)
+    _shell_times.append(position.distance_to(_aim_point) / SHELL_SPEED)
+    shots.append(TankShot.new(TankShot.Kind.CANNON, _aim_point, true))
+
+
+func _land_shells(crowd: CrowdSystem, delta: float) -> void:
+    for i in range(_shell_times.size() - 1, -1, -1):
+        _shell_times[i] -= delta
+        if _shell_times[i] > 0.0:
+            continue
+        var at := _shell_points[i]
+        crowd.add_strike(
+                position, at, spec.blast_radius, spec.blast_damage, true)
+        shots.append(TankShot.new(TankShot.Kind.BLAST, at, true))
+        _shell_times.remove_at(i)
+        _shell_points.remove_at(i)
+
+
+## 달리는 전차는 차체에 닿은 좀비를 깔아뭉갠다.
+func _crush(crowd: CrowdSystem) -> void:
+    if speed < CRUSH_SPEED:
+        return
+    # 앞 원이 차체보다 먼저 닿아야 좀비가 밀려나지 않고 깔린다.
+    for reach: float in [spec.hull_shift + spec.hull_length * 0.5, -1.5]:
+        var at := position + forward() * reach
+        crowd.add_strike(position, at, CRUSH_RADIUS, CRUSH_DAMAGE, false)
+
+
+## 포탑 방향에서 cone 안에 있는 가장 가까운 좀비 번호. 없으면 -1
+func _nearest(zombies: PackedVector2Array, cone: float) -> int:
+    var best := -1
+    var best_distance := INF
+    var here := Vector2(position.x, position.z)
+    for i in zombies.size():
+        var distance := here.distance_squared_to(zombies[i])
+        if distance >= best_distance:
+            continue
+        if cone < PI and _off_aim(_ground(zombies[i]), turret_yaw) > cone:
+            continue
+        best = i
+        best_distance = distance
+    return best
+
+
+## 몇 마리를 뽑아 둘레에 좀비가 가장 많은 것을 고른다. 모자라면 -1
+func _find_cluster(zombies: PackedVector2Array) -> int:
+    var best := -1
+    var best_count := CLUSTER_SIZE - 1
+    for sample in mini(CLUSTER_SAMPLES, zombies.size()):
+        var i := _rng.randi_range(0, zombies.size() - 1)
+        var point := _ground(zombies[i])
+        if position.distance_to(point) < CANNON_MIN_RANGE:
+            continue
+        var count := _count_around(zombies, point)
+        if count > best_count:
+            best = i
+            best_count = count
+    return best
+
+
+func _count_around(zombies: PackedVector2Array, point: Vector3) -> int:
+    var center := Vector2(point.x, point.z)
+    var radius := spec.blast_radius * spec.blast_radius
+    var count := 0
+    for zombie in zombies:
+        if center.distance_squared_to(zombie) < radius:
+            count += 1
+    return count
+
+
+func _record(shot: TankShot) -> void:
+    if shot != null:
+        shots.append(shot)
+
+
+func _off_aim(point: Vector3, yaw_from_hull: float) -> float:
+    return absf(angle_difference(heading + yaw_from_hull, _bearing(point)))
+
+
+func _bearing(point: Vector3) -> float:
+    return atan2(point.x - position.x, point.z - position.z)
+
+
+func _ground(point: Vector2) -> Vector3:
+    return Vector3(point.x, 0.0, point.y)

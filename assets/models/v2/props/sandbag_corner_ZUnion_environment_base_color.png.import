@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6rjmmco5qv6j"
-path="res://.godot/imported/sandbag_corner_ZUnion_environment_base_color.png-7fbb7a4a63f961b2cae1ad685f5190b0.ctex"
+path.s3tc="res://.godot/imported/sandbag_corner_ZUnion_environment_base_color.png-7fbb7a4a63f961b2cae1ad685f5190b0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "42f69c95b7a3c585e24d4dc1202f4558"
+"md5": "ab8750ef096a3550abf750b1126df1ee"
 }
 
 [deps]
 
 source_file="res://assets/models/v2/props/sandbag_corner_ZUnion_environment_base_color.png"
-dest_files=["res://.godot/imported/sandbag_corner_ZUnion_environment_base_color.png-7fbb7a4a63f961b2cae1ad685f5190b0.ctex"]
+dest_files=["res://.godot/imported/sandbag_corner_ZUnion_environment_base_color.png-7fbb7a4a63f961b2cae1ad685f5190b0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

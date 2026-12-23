@@ -9,9 +9,16 @@
 constexpr int COVER_COLUMNS = static_cast<int>(NAV_WIDTH * NAV_CELL / COVER_BUCKET);
 constexpr int COVER_ROWS = static_cast<int>(NAV_HEIGHT * NAV_CELL / COVER_BUCKET);
 constexpr float BLOCKED_COST = 12.0f; // 막힌 칸도 지날 수는 있게 해서 벽에 붙은 유닛이 갇히지 않게 한다
-constexpr int SEARCH_LIMIT = 24000;
+constexpr int SEARCH_LIMIT = 400000;
+// 먼 목표는 목표 쪽 칸을 먼저 뒤져 최단이 아니어도 빨리 찾는다.
+constexpr float FAR_CELLS = 120.0f;
+constexpr float FAR_GREED = 1.5f;
+constexpr std::size_t ROUTE_MEMORY = 8;
+constexpr float ROUTE_MIN_LENGTH = 100.0f; // 이보다 가까운 길은 기억하지 않고 매번 찾는다
+constexpr float ROUTE_REUSE = 20.0f;       // 출발지와 목적지가 모두 이만큼 가까우면 길을 다시 쓴다
 constexpr float DIAGONAL = 1.4142f;
 constexpr std::size_t SMOOTH_REACH = 32;
+constexpr int PUSH_PASSES = 4;
 
 void NavWorld::clear()
 {
@@ -23,9 +30,32 @@ void NavWorld::clear()
     }
     cover.clear();
     coverBuckets.clear();
+    routes.clear();
+    nextRoute = 0;
 }
 
 void NavWorld::addObstacle(float x, float z, float sizeX, float sizeZ, float yaw, bool isCover)
+{
+    const NavObstacle box = makeBox(x, z, sizeX, sizeZ, yaw);
+    obstacles.push_back(box);
+    rasterize(static_cast<int>(obstacles.size()) - 1, true);
+    hideCoveredPoints(box);
+    if (isCover)
+    {
+        addCoverEdges(box);
+    }
+}
+
+void NavWorld::addPost(float x, float z, float width)
+{
+    // 길찾기가 기둥을 모르므로 유닛이 정면으로 걸어온다. 네모면 면에 걸려 멈추고, 둥글면 옆으로 흘러 지나간다.
+    NavObstacle post = makeBox(x, z, 0.0f, 0.0f, 0.0f);
+    post.round = width * 0.5f;
+    obstacles.push_back(post);
+    rasterize(static_cast<int>(obstacles.size()) - 1, false);
+}
+
+NavObstacle NavWorld::makeBox(float x, float z, float sizeX, float sizeZ, float yaw) const
 {
     NavObstacle box;
     box.x = x;
@@ -34,13 +64,7 @@ void NavWorld::addObstacle(float x, float z, float sizeX, float sizeZ, float yaw
     box.halfZ = sizeZ * 0.5f;
     box.cosA = std::cos(yaw);
     box.sinA = std::sin(yaw);
-    obstacles.push_back(box);
-    rasterize(static_cast<int>(obstacles.size()) - 1);
-    hideCoveredPoints(box);
-    if (isCover)
-    {
-        addCoverEdges(box);
-    }
+    return box;
 }
 
 int NavWorld::getObstacleCount() const
@@ -86,6 +110,15 @@ bool NavWorld::findPath(float sx, float sz, float gx, float gz, std::vector<floa
     if (start < 0 || goal < 0)
     {
         return false;
+    }
+    if (reuseRoute(sx, sz, gx, gz, out))
+    {
+        return true;
+    }
+    float greed = 1.0f;
+    if (heuristic(start, goal) > FAR_CELLS)
+    {
+        greed = FAR_GREED;
     }
 
     const std::size_t total = static_cast<std::size_t>(NAV_WIDTH * NAV_HEIGHT);
@@ -160,10 +193,11 @@ bool NavWorld::findPath(float sx, float sz, float gx, float gz, std::vector<floa
                 search.seen[n] = stamp;
                 search.cost[n] = cost;
                 search.parent[n] = cell;
-                open.push(Entry{ cost + heuristic(next, goal), next });
+                open.push(Entry{ cost + heuristic(next, goal) * greed, next });
             }
         }
     }
+    searched += static_cast<std::uint64_t>(expanded);
     if (!found)
     {
         return false;
@@ -176,59 +210,120 @@ bool NavWorld::findPath(float sx, float sz, float gx, float gz, std::vector<floa
     }
     std::reverse(search.cells.begin(), search.cells.end());
     smooth(sx, sz, gx, gz, out);
+    rememberRoute(sx, sz, gx, gz, out);
     return true;
+}
+
+std::uint64_t NavWorld::getSearched() const
+{
+    return searched;
+}
+
+bool NavWorld::reuseRoute(float sx, float sz, float gx, float gz, std::vector<float>& out) const
+{
+    for (const NavRoute& route : routes)
+    {
+        const std::size_t size = route.points.size();
+        if (std::hypot(route.startX - sx, route.startZ - sz) > ROUTE_REUSE
+            || std::hypot(route.goalX - gx, route.goalZ - gz) > ROUTE_REUSE
+            || !lineClear(sx, sz, route.points[0], route.points[1])
+            || !lineClear(route.points[size - 4], route.points[size - 3], gx, gz))
+        {
+            continue;
+        }
+        out = route.points;
+        out[size - 2] = gx;
+        out[size - 1] = gz;
+        return true;
+    }
+    return false;
+}
+
+void NavWorld::rememberRoute(float sx, float sz, float gx, float gz, const std::vector<float>& points)
+{
+    // 끝 구간을 갈아 끼우려면 중간 점이 하나는 있어야 한다.
+    if (points.size() < 4 || std::hypot(gx - sx, gz - sz) < ROUTE_MIN_LENGTH)
+    {
+        return;
+    }
+    const NavRoute route{ sx, sz, gx, gz, points };
+    if (routes.size() < ROUTE_MEMORY)
+    {
+        routes.push_back(route);
+        return;
+    }
+    routes[nextRoute] = route;
+    nextRoute = (nextRoute + 1) % ROUTE_MEMORY;
 }
 
 void NavWorld::pushOut(float& x, float& z, float radius) const
 {
-    const int cell = cellOf(x, z);
-    if (cell < 0)
+    // 한 벽에서 나온 자리가 옆 벽 안일 수 있어 더 밀리지 않을 때까지 되풀이한다.
+    for (int pass = 0; pass < PUSH_PASSES; ++pass)
     {
-        return;
-    }
-    for (const int index : cellObstacles[static_cast<std::size_t>(cell)])
-    {
-        const NavObstacle& box = obstacles[static_cast<std::size_t>(index)];
-        const float dx = x - box.x;
-        const float dz = z - box.z;
-        const float localX = dx * box.cosA - dz * box.sinA;
-        const float localZ = dx * box.sinA + dz * box.cosA;
-        const float nearX = std::clamp(localX, -box.halfX, box.halfX);
-        const float nearZ = std::clamp(localZ, -box.halfZ, box.halfZ);
-        float pushX = localX - nearX;
-        float pushZ = localZ - nearZ;
-        const float distSq = pushX * pushX + pushZ * pushZ;
-        if (distSq >= radius * radius)
+        const int cell = cellOf(x, z);
+        if (cell < 0)
         {
-            continue;
+            return;
         }
-
-        float moveX = 0.0f;
-        float moveZ = 0.0f;
-        if (distSq > 0.000001f)
+        bool pushed = false;
+        for (const int index : cellObstacles[static_cast<std::size_t>(cell)])
         {
-            const float dist = std::sqrt(distSq);
-            moveX = pushX / dist * (radius - dist);
-            moveZ = pushZ / dist * (radius - dist);
+            if (pushFromBox(obstacles[static_cast<std::size_t>(index)], x, z, radius))
+            {
+                pushed = true;
+            }
+        }
+        if (!pushed)
+        {
+            return;
+        }
+    }
+}
+
+bool NavWorld::pushFromBox(const NavObstacle& box, float& x, float& z, float bodyRadius) const
+{
+    const float radius = bodyRadius + box.round;
+    const float dx = x - box.x;
+    const float dz = z - box.z;
+    const float localX = dx * box.cosA - dz * box.sinA;
+    const float localZ = dx * box.sinA + dz * box.cosA;
+    const float nearX = std::clamp(localX, -box.halfX, box.halfX);
+    const float nearZ = std::clamp(localZ, -box.halfZ, box.halfZ);
+    float pushX = localX - nearX;
+    float pushZ = localZ - nearZ;
+    const float distSq = pushX * pushX + pushZ * pushZ;
+    if (distSq >= radius * radius)
+    {
+        return false;
+    }
+
+    float moveX = 0.0f;
+    float moveZ = 0.0f;
+    if (distSq > 0.000001f)
+    {
+        const float dist = std::sqrt(distSq);
+        moveX = pushX / dist * (radius - dist);
+        moveZ = pushZ / dist * (radius - dist);
+    }
+    else
+    {
+        // 상자 안에 들어왔으면 가장 가까운 면으로 내보낸다.
+        const float outX = box.halfX - std::abs(localX);
+        const float outZ = box.halfZ - std::abs(localZ);
+        if (outX < outZ)
+        {
+            moveX = (outX + radius) * std::copysign(1.0f, localX);
         }
         else
         {
-            // 상자 안에 들어왔으면 가장 가까운 면으로 내보낸다.
-            const float outX = box.halfX - std::abs(localX);
-            const float outZ = box.halfZ - std::abs(localZ);
-            if (outX < outZ)
-            {
-                moveX = (outX + radius) * std::copysign(1.0f, localX);
-            }
-            else
-            {
-                moveZ = (outZ + radius) * std::copysign(1.0f, localZ);
-            }
+            moveZ = (outZ + radius) * std::copysign(1.0f, localZ);
         }
-        // 지역 좌표의 밀어낸 양을 월드 좌표로 되돌린다.
-        x += moveX * box.cosA + moveZ * box.sinA;
-        z += -moveX * box.sinA + moveZ * box.cosA;
     }
+    // 지역 좌표의 밀어낸 양을 월드 좌표로 되돌린다.
+    x += moveX * box.cosA + moveZ * box.sinA;
+    z += -moveX * box.sinA + moveZ * box.cosA;
+    return true;
 }
 
 const std::vector<CoverPoint>& NavWorld::getCover() const
@@ -285,11 +380,11 @@ bool NavWorld::inside(const NavObstacle& box, float x, float z, float inflate) c
     return std::abs(localX) <= box.halfX + inflate && std::abs(localZ) <= box.halfZ + inflate;
 }
 
-void NavWorld::rasterize(int index)
+void NavWorld::rasterize(int index, bool blocksPath)
 {
     const NavObstacle& box = obstacles[static_cast<std::size_t>(index)];
     // 회전한 상자를 감싸는 반지름으로 검사할 칸 범위를 잡는다.
-    const float reach = std::sqrt(box.halfX * box.halfX + box.halfZ * box.halfZ) + NAV_INFLATE;
+    const float reach = std::sqrt(box.halfX * box.halfX + box.halfZ * box.halfZ) + box.round + NAV_INFLATE;
     const int minX = std::max(0, static_cast<int>(std::floor((box.x - reach - NAV_ORIGIN_X) / NAV_CELL)));
     const int maxX = std::min(NAV_WIDTH - 1, static_cast<int>(std::floor((box.x + reach - NAV_ORIGIN_X) / NAV_CELL)));
     const int minZ = std::max(0, static_cast<int>(std::floor((box.z - reach - NAV_ORIGIN_Z) / NAV_CELL)));
@@ -300,12 +395,15 @@ void NavWorld::rasterize(int index)
         {
             const float x = NAV_ORIGIN_X + (static_cast<float>(cx) + 0.5f) * NAV_CELL;
             const float z = NAV_ORIGIN_Z + (static_cast<float>(cz) + 0.5f) * NAV_CELL;
-            if (!inside(box, x, z, NAV_INFLATE))
+            if (!inside(box, x, z, box.round + NAV_INFLATE))
             {
                 continue;
             }
             const std::size_t cell = static_cast<std::size_t>(cz * NAV_WIDTH + cx);
-            blocked[cell] = 1;
+            if (blocksPath)
+            {
+                blocked[cell] = 1;
+            }
             cellObstacles[cell].push_back(index);
         }
     }
@@ -340,13 +438,15 @@ void NavWorld::addCoverEdges(const NavObstacle& box)
 
 void NavWorld::addCoverPoint(float x, float z, float normalX, float normalZ)
 {
-    if (cellOf(x, z) < 0)
+    const int cell = cellOf(x, z);
+    if (cell < 0)
     {
         return;
     }
-    for (const NavObstacle& other : obstacles)
+    for (const int index : cellObstacles[static_cast<std::size_t>(cell)])
     {
-        if (inside(other, x, z, UNIT_RADIUS * 0.5f))
+        const NavObstacle& other = obstacles[static_cast<std::size_t>(index)];
+        if (inside(other, x, z, other.round + UNIT_RADIUS * 0.5f))
         {
             return;
         }
@@ -363,9 +463,12 @@ void NavWorld::addCoverPoint(float x, float z, float normalX, float normalZ)
 
 void NavWorld::hideCoveredPoints(const NavObstacle& box)
 {
-    for (CoverPoint& point : cover)
+    std::vector<int> near;
+    coverNear(box.x, box.z, std::hypot(box.halfX, box.halfZ) + UNIT_RADIUS, near);
+    for (const int index : near)
     {
-        if (point.valid && inside(box, point.x, point.z, UNIT_RADIUS * 0.5f))
+        CoverPoint& point = cover[static_cast<std::size_t>(index)];
+        if (inside(box, point.x, point.z, UNIT_RADIUS * 0.5f))
         {
             point.valid = false;
         }

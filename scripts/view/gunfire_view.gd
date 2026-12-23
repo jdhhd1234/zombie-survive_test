@@ -8,7 +8,7 @@ const FLASH_FRAMES: int = 4
 const MAX_SHOTS: int = 384
 
 const MUZZLE_HEIGHT: float = 1.35
-const MUZZLE_FORWARD: float = 0.7
+const MUZZLE_FORWARD: float = 1.0
 const HIT_HEIGHT: float = 1.1
 const MISS_HEIGHT: float = 0.05
 
@@ -62,6 +62,13 @@ func add_shots(events: PackedFloat32Array) -> void:
         _shots.append(_make_shot(from, to, events[i + 4] > 0.5))
 
 
+## 총구와 맞은 곳의 높이까지 아는 한 발(전차 기관총과 포탄)
+func add_tracer(start: Vector3, end: Vector3, hit: bool) -> void:
+    if _shots.size() >= MAX_SHOTS:
+        _shots.pop_front()
+    _shots.append(_new_shot(start, end, hit))
+
+
 ## 지금 총구 화염이 보이는 사격 수
 func flash_count() -> int:
     return _flashes.visible_instance_count
@@ -80,15 +87,21 @@ func _process(delta: float) -> void:
 
 
 func _make_shot(from: Vector3, to: Vector3, hit: bool) -> ShotEffect:
-    var shot := ShotEffect.new()
     var flat := to - from
     var forward := Vector3.FORWARD
     if flat.length() > 0.01:
         forward = flat.normalized()
-    shot.start = from + forward * MUZZLE_FORWARD + Vector3.UP * MUZZLE_HEIGHT
-    shot.end = to + Vector3.UP * MISS_HEIGHT
+    var start := from + forward * MUZZLE_FORWARD + Vector3.UP * MUZZLE_HEIGHT
+    var height := MISS_HEIGHT
     if hit:
-        shot.end = to + Vector3.UP * HIT_HEIGHT
+        height = HIT_HEIGHT
+    return _new_shot(start, to + Vector3.UP * height, hit)
+
+
+func _new_shot(start: Vector3, end: Vector3, hit: bool) -> ShotEffect:
+    var shot := ShotEffect.new()
+    shot.start = start
+    shot.end = end
     shot.hit = hit
     shot.travel_time = shot.start.distance_to(shot.end) / TRACER_SPEED
     shot.flash_frame = _rng.randi_range(0, FLASH_FRAMES - 1)
@@ -176,8 +189,7 @@ func _add_layer(mesh: Mesh) -> MultiMesh:
     instance.multimesh = multimesh
     instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     # 효과는 맵 어디에서나 생기므로 엔진의 AABB 계산을 막는다.
-    instance.custom_aabb = AABB(
-            Vector3(-200, -10, -300), Vector3(900, 60, 600))
+    instance.custom_aabb = Scenario.VIEW_BOX
     add_child(instance)
     return multimesh
 
