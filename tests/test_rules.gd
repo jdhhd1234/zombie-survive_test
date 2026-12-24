@@ -34,6 +34,14 @@ func _process(_delta: float) -> bool:
     _test_walks_past_post()
     _test_recruits()
     _test_map_generator()
+    _test_survivors_bitten()
+    _test_death_events()
+    _test_construction()
+    _test_production()
+    _test_shelter_capacity()
+    _test_forward_helipad()
+    _test_veterancy()
+    _test_pilot_gunship()
     if _failures > 0:
         print("FAILED: %d" % _failures)
         quit(1)
@@ -839,3 +847,241 @@ func _test_direct_control() -> void:
     tank.trigger = true
     force.fight(crowd, Balance.SIM_STEP)
     _check(tank.reload > 0.0, "the trigger fires the cannon")
+
+
+func _test_survivors_bitten() -> void:
+    var world := _quiet_city()
+    var hordes := HordeForce.new()
+    var no_tanks: Array[Tank] = []
+    _step_hordes(world, hordes, 1.0, no_tanks)
+    var zone: Zone = world.zones[1]
+    var waiting := zone.survivors
+    world.crowd.set_formation(400, 0.0, Balance.CROWD_SPACING, true)
+    world.crowd.add_units(Balance.KIND_ZOMBIE, 400,
+            zone.pickup() + Vector3(0.0, 0.0, -14.0), 6)
+    _step_hordes(world, hordes, 20.0, no_tanks)
+    var group := Balance.SURVIVOR_GROUP_BASE + zone.id
+    _check(zone.survivors < waiting, "zombies bite waiting survivors")
+    _check(world.crowd.get_group_size(group) == zone.survivors,
+            "the zone counts the bitten")
+    _check(world.state.survivors_lost == waiting - zone.survivors,
+            "the bitten are lost (%d)" % world.state.survivors_lost)
+    _check(world.crowd.get_zombies_near(zone.pickup(), 60.0).size() > 6,
+            "bitten survivors rise as zombies")
+
+
+func _test_death_events() -> void:
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(100, 0.0, Balance.CROWD_SPACING, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3(5, 0, 5), 1)
+    var at := crowd.get_group_center(100)
+    crowd.add_strike(Vector3.ZERO, at, Tank.CRUSH_RADIUS,
+            Tank.CRUSH_DAMAGE, false)
+    crowd.update_combat(Balance.SIM_STEP, true)
+    var events := crowd.get_death_events()
+    _check(events.size() == CrowdSystem.DEATH_EVENT_FIELDS,
+            "one death, one event")
+    _check(Vector3(events[0], 0.0, events[1]).distance_to(at) < 0.1
+            and int(events[3]) == Balance.KIND_ZOMBIE,
+            "the event says who died and where")
+    _check(events[4] > CorpseView.CRUSH_OVERKILL, "a tank crushes")
+
+    var corpses := CorpseView.new()
+    root.add_child(corpses)
+    corpses.setup(AssetLibrary.new())
+    for i in CorpseView.MAX_CORPSES + 3:
+        corpses.add_deaths(events)
+    _check(corpses.count() == CorpseView.MAX_CORPSES,
+            "the oldest corpses make room")
+    _check(corpses.height_at(at) == CorpseView.MAX_CORPSES,
+            "corpses pile up where zombies die")
+    corpses.free()
+
+
+func _build(world: Dictionary, sites: Construction, structure: Structure,
+        tanks: Array[Tank], seconds: float) -> void:
+    for step in int(seconds / Balance.SIM_STEP):
+        sites.step(world.state, world.squads, tanks, Balance.SIM_STEP)
+
+
+func _test_construction() -> void:
+    var world := _quiet_city()
+    var sites := Construction.new()
+    var supply: Supply = world.state.supply
+    supply.materials = 1000
+    var spot := Vector3(95, 0, 0)
+    world.crowd.add_obstacle(Vector3(95, 0, 60), Vector2(4, 4), 0.0, true)
+    _check(not sites.begin(Structure.Kind.FOB, Vector3(95, 0, 60), supply,
+            world.zones, world.crowd).is_empty(), "rubble blocks a site")
+    _check(not sites.begin(Structure.Kind.FOB, world.zones[2].center(),
+            supply, world.zones, world.crowd).is_empty(),
+            "nobody builds in a lost zone")
+    _check(supply.materials == 1000, "a refused site costs nothing")
+    _check(sites.begin(Structure.Kind.FOB, spot, supply, world.zones,
+            world.crowd).is_empty(), "open ground takes a FOB")
+    _check(supply.materials == 1000 - Structure.COSTS[Structure.Kind.FOB],
+            "the FOB costs materials")
+    _check(not sites.begin(Structure.Kind.HELIPAD, spot, supply,
+            world.zones, world.crowd).is_empty(), "sites do not overlap")
+    var fob := sites.structures[0]
+    var excavator := Tank.new(TankSpec.excavator(),
+            Vector3(300, 0, 300), 0.0)
+    var parked := Tank.new(TankSpec.excavator(),
+            spot + Vector3(9, 0, -9), 0.0)
+    sites.clear_vehicles(fob, [excavator, parked])
+    _check(parked.position == fob.gate()
+            and excavator.position.x == 300.0, "no vehicle is walled in")
+    _build(world, sites, fob, [excavator], 5.0)
+    _check(fob.progress == 0.0, "nothing is built without a crew")
+    excavator.position = fob.gate()
+    _build(world, sites, fob, [excavator], 10.0)
+    var alone := fob.progress
+    _check(alone > 0.0 and excavator.working, "the excavator builds")
+    for squad in world.squads:
+        if squad.kind == Balance.KIND_ENGINEER:
+            squad.position = fob.gate()
+    _build(world, sites, fob, [excavator], 10.0)
+    _check(fob.progress > alone * 2.5, "engineers speed it up")
+    _build(world, sites, fob, [excavator], 60.0)
+    _check(sites.has_done(Structure.Kind.FOB), "the FOB is finished")
+
+
+func _finished(kind: Structure.Kind, at: Vector3) -> Structure:
+    var structure := Structure.new(kind, at)
+    structure.progress = 1.0
+    return structure
+
+
+func _test_production() -> void:
+    var world := _quiet_city()
+    var sites := Construction.new()
+    var production := Production.new()
+    var supply: Supply = world.state.supply
+    supply.materials = 1000
+    _check(not production.blocker(Production.Kind.TANK, supply, sites,
+            world.squads, 3).is_empty(), "a tank needs a factory")
+    sites.structures.append(_finished(
+            Structure.Kind.TANK_FACTORY, Vector3(95, 0, 0)))
+    sites.structures.append(_finished(
+            Structure.Kind.TRAINING_CAMP, Vector3(95, 0, 40)))
+    _check(not production.blocker(Production.Kind.TANK, supply, sites,
+            world.squads, Production.MAX_VEHICLES).is_empty(),
+            "the vehicle park has a limit")
+    _check(production.blocker(Production.Kind.TANK, supply, sites,
+            world.squads, 3).is_empty(), "the factory takes an order")
+    var built: Array[Tank] = []
+    production.vehicle_built.connect(func(tank: Tank) -> void:
+        built.append(tank))
+    production.order(Production.Kind.TANK, supply)
+    _check(not production.blocker(Production.Kind.RECRUITS, supply, sites,
+            world.squads, 3).is_empty(), "a full force needs no recruits")
+    for squad_id in 3:
+        world.crowd.remove_units(squad_id, 1)
+        world.squads[squad_id].soldiers = 0
+    production.order(Production.Kind.RECRUITS, supply)
+    for step in 500:
+        production.step(world.state, sites, world.squads, world.crowd,
+                Balance.SIM_STEP)
+    _check(built.size() == 1 and built[0].spec.armed, "one tank rolls out")
+    _check(world.squads[0].soldiers == 1
+            and world.crowd.get_group_size(0) == 1
+            and world.squads[0].rank() == Veterancy.REGULAR,
+            "recruits fill the gaps as regulars")
+
+
+func _test_shelter_capacity() -> void:
+    # 200명이 오면 100명만 들어가고 나머지는 버림받는다.
+    var world := _quiet_city()
+    var hordes := HordeForce.new()
+    var no_tanks: Array[Tank] = []
+    var zone: Zone = world.zones[1]
+    zone.survivors = 200
+    _step_hordes(world, hordes, 1.0, no_tanks)
+    var sites := Construction.new()
+    var shelter := _finished(Structure.Kind.SHELTER,
+            zone.pickup() + Vector3(0, 0, -40))
+    sites.structures.append(shelter)
+    var rules := ShelterRules.new()
+    for step in 900:
+        world.crowd.update(Balance.SIM_STEP)
+        rules.step(world.state, world.zones, sites, world.crowd,
+                Balance.SIM_STEP)
+    _check(shelter.occupants == Structure.SHELTER_CAPACITY,
+            "the shelter fills up (%d)" % shelter.occupants)
+    _check(world.state.survivors_abandoned == 100 and zone.survivors == 0,
+            "the rest are abandoned (%d)" % world.state.survivors_abandoned)
+    _check(world.crowd.get_group_size(
+            Balance.ABANDONED_GROUP_BASE + 1) == 100,
+            "they are left outside the door")
+
+
+func _test_forward_helipad() -> void:
+    var world := _quiet_city()
+    var support := FireSupport.new()
+    support.setup(world.squads)
+    var target := Vector3(900, 0, 0)
+    support.pads.append(target + Vector3(0, 0, 80))
+    support.request(FireSupport.Kind.GUNSHIP, target, world.state.supply,
+            world.zones, world.crowd)
+    _run_support(world, support, 70.0)
+    _check(support.gunship.is_ready() and support.gunship.position
+            .distance_to(support.pads[2]) < Helicopter.ARRIVE_RADIUS + 1.0,
+            "the gunship lands on the forward pad (%s)"
+            % support.gunship.position)
+
+
+func _test_veterancy() -> void:
+    _check(Veterancy.rank_of(0.0) == 0
+            and Veterancy.rank_of(15.0) == Veterancy.VETERAN
+            and Veterancy.rank_of(999.0) == Veterancy.NAMES.size() - 1,
+            "experience sets the rank")
+    var world := _quiet_city()
+    var battle := BattleRules.new()
+    # 총으로 잡은 좀비만 그 병사의 경험이 된다.
+    var squad: Squad = world.squads[0]
+    world.crowd.set_formation(400, 0.0, Balance.CROWD_SPACING, true)
+    world.crowd.add_units(Balance.KIND_ZOMBIE, 400,
+            squad.position + Vector3(45, 0, 0), 12)
+    for step in 300:
+        world.crowd.update(Balance.SIM_STEP)
+        battle.step(world.state, world.zones, world.squads, world.crowd,
+                Balance.SIM_STEP)
+    var learned := 0.0
+    for member: Squad in world.squads:
+        if member.deployed:
+            learned += member.experience
+    _check(is_equal_approx(learned, 12.0),
+            "twelve kills give twelve experience (%.1f)" % learned)
+
+
+func _test_pilot_gunship() -> void:
+    var world := _quiet_city()
+    var support := FireSupport.new()
+    support.setup(world.squads)
+    var supply: Supply = world.state.supply
+    var fuel := supply.fuel
+    _check(support.take_gunship(supply).is_empty(), "the pilot takes off")
+    var heli := support.gunship
+    var start := heli.position
+    heli.throttle = 1.0
+    _run_support(world, support, 12.0)
+    _check(heli.position.distance_to(start) > 100.0, "it flies where told")
+    _check(supply.fuel < fuel - 20, "flying burns fuel")
+    world.crowd.set_formation(400, 0.0, Balance.CROWD_SPACING, true)
+    var ahead := Vector3(sin(heli.heading), 0, cos(heli.heading))
+    heli.throttle = 0.0
+    _run_support(world, support, 4.0)
+    var prey := heli.position + ahead * 50.0
+    world.crowd.add_units(Balance.KIND_ZOMBIE, 400, prey, 10)
+    heli.manual_aim = Vector3(prey.x, 0.0, prey.z)
+    _run_support(world, support, 2.0)
+    _check(world.crowd.get_group_size(400) == 10, "it holds fire")
+    heli.trigger = true
+    heli.rocket_trigger = true
+    _run_support(world, support, 6.0)
+    _check(world.crowd.get_group_size(400) < 5, "guns and rockets kill (%d)"
+            % world.crowd.get_group_size(400))
+    supply.fuel = 0
+    _run_support(world, support, 40.0)
+    _check(not heli.manual and heli.is_ready(),
+            "an empty tank sends it home")

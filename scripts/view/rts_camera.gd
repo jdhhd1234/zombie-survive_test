@@ -40,6 +40,12 @@ func focus_on(point: Vector3, max_distance: float = 120.0) -> void:
     _goal_distance = minf(_goal_distance, max_distance)
 
 
+## 지정한 곳을 정해진 거리에서 본다.
+func focus_at(point: Vector3, exact_distance: float) -> void:
+    _goal_focus = _clamp_focus(Vector3(point.x, 0.0, point.z))
+    _goal_distance = exact_distance
+
+
 ## 움직이는 유닛을 화면 가운데에 붙잡아 둔다.
 func follow(point: Vector3) -> void:
     _goal_focus = _clamp_focus(Vector3(point.x, 0.0, point.z))
@@ -135,16 +141,16 @@ func _clamp_focus(point: Vector3) -> Vector3:
     return point
 
 
-func _pitch() -> float:
+func pitch() -> float:
     var t := inverse_lerp(
             log(MIN_DISTANCE), log(PITCH_DISTANCE), log(distance))
     return lerpf(NEAR_PITCH, FAR_PITCH, clampf(t, 0.0, 1.0))
 
 
 func _apply() -> void:
-    var pitch := _pitch()
+    var tilt := pitch()
     var back := Vector3(
-            sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+            sin(yaw) * cos(tilt), sin(tilt), cos(yaw) * cos(tilt))
     position = focus + back * distance
     # near가 작으면 멀리서 깊이 정밀도가 모자라 도로와 바닥이 겹쳐 깨진다.
     near = distance * NEAR_RATIO

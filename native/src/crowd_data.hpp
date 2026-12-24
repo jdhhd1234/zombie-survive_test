@@ -40,7 +40,7 @@ struct CrowdData
     std::vector<float> pathGoalZ;
     std::vector<float> stall; // 가려는데 못 움직인 시간(초)
 
-    // 전투와 판단 상태(native/src/ai). 민간인은 쓰지 않는다.
+    // 전투와 판단 상태(native/src/ai). 민간인은 hp만 쓴다.
     AgentData agent;
     std::uint32_t nextUid = 1;
 };

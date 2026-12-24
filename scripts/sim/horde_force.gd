@@ -128,7 +128,7 @@ func _count_kills(state: GameState, crowd: CrowdSystem) -> void:
             _loose.remove_at(i)
 
 
-## 물려 죽은 병사는 잠시 뒤 그 자리에서 좀비로 일어난다.
+## 물려 죽은 병사와 생존자는 잠시 뒤 그 자리에서 좀비로 일어난다.
 func _raise_fallen(
         state: GameState, crowd: CrowdSystem, delta: float
 ) -> void:
@@ -183,7 +183,7 @@ func _is_defended(
         if squad.soldiers > 0 and zone.contains(squad.position):
             return true
     for tank in tanks:
-        if zone.contains(tank.position):
+        if tank.spec.armed and zone.contains(tank.position):
             return true
     return false
 
@@ -212,8 +212,10 @@ func _lose_zone(state: GameState, zone: Zone, crowd: CrowdSystem) -> void:
     # 피하지 못한 생존자는 감염된다.
     var waiting := crowd.get_group_size(Balance.SURVIVOR_GROUP_BASE + zone.id)
     if waiting > 0:
+        var at := crowd.get_group_center(
+                Balance.SURVIVOR_GROUP_BASE + zone.id)
         crowd.remove_units(Balance.SURVIVOR_GROUP_BASE + zone.id, waiting)
-        infect(crowd, zone.pickup(), waiting)
+        infect(crowd, at, waiting)
         state.survivors_lost += waiting
         zone.survivors = 0
     state.alert("%s 함락." % zone.display_name)

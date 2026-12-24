@@ -41,7 +41,11 @@ func _ready() -> void:
 func setup(tanks: Array[Tank], gunfire: GunfireView) -> void:
     _gunfire = gunfire
     for tank in tanks:
-        _rigs.append(_make_rig(tank))
+        add(tank)
+
+
+func add(tank: Tank) -> void:
+    _rigs.append(_make_rig(tank))
 
 
 func refresh(
@@ -87,17 +91,23 @@ func _show_shot(rig: Rig, shot: TankShot) -> void:
         TankShot.Kind.CANNON:
             var muzzle := rig.muzzle.global_position
             _blasts.muzzle(muzzle, rig.muzzle.global_basis.z.normalized())
+            _gunfire.sound.play(BattleSound.Kind.CANNON, muzzle)
             _gunfire.add_tracer(
                     muzzle, shot.at + Vector3.UP * 0.3, false)
             rig.recoil = RECOIL_LENGTH
             rig.rock = 1.0
         TankShot.Kind.COAX:
             _gunfire.add_tracer(rig.coax.global_position, chest, shot.hit)
+            _gunfire.sound.play(
+                    BattleSound.Kind.MACHINE_GUN, rig.coax.global_position)
         TankShot.Kind.ROOF:
             _gunfire.add_tracer(
                     rig.roof_muzzle.global_position, chest, shot.hit)
+            _gunfire.sound.play(BattleSound.Kind.MACHINE_GUN,
+                    rig.roof_muzzle.global_position)
         TankShot.Kind.BLAST:
             _blasts.explode(shot.at)
+            _gunfire.sound.play(BattleSound.Kind.BLAST, shot.at)
 
 
 func _make_rig(tank: Tank) -> Rig:

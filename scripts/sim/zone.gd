@@ -19,6 +19,8 @@ var income := Vector3i.ZERO
 var known_zombies: int = -1
 var threat: int = 0  # 통제 구역에 들어온 습격 좀비 수
 var fall: float = 0.0  # 1이 되면 빼앗긴다
+var refuge: Structure = null  # 생존자가 걸어가는 대피소
+var cry_wait: float = 0.0  # 생존자 피습 경보를 다시 울릴 때까지
 
 
 func _init(

@@ -7,6 +7,7 @@ var display_name: String
 var kind: int
 var soldiers: int
 var fatigue: float = 0.0
+var experience: float = 0.0  # Veterancy의 등급을 정한다
 var zone_id: int = -1
 var moving: bool = false
 var team: int = 0  # HUD에서 함께 고르는 분대
@@ -21,6 +22,21 @@ func _init(
     display_name = squad_name
     kind = unit_kind
     soldiers = size
+
+
+func rank() -> int:
+    return Veterancy.rank_of(experience)
+
+
+## 비어 있던 자리에 병사 한 명을 from에 세우고 to로 보낸다.
+func deploy(crowd: CrowdSystem, from: Vector3, to: Vector3) -> void:
+    deployed = true
+    soldiers = 1
+    position = to
+    crowd.set_formation(id, Balance.SOLDIER_SPEED,
+            Balance.SQUAD_SPACING, false)
+    crowd.add_units(kind, id, from, soldiers)
+    crowd.set_group_target(id, to)
 
 
 func kind_name() -> String:

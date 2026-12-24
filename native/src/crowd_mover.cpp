@@ -144,8 +144,7 @@ void CrowdMover::removeDead(CrowdData& crowd)
 {
     for (std::size_t i = crowd.x.size(); i > 0; --i)
     {
-        const bool fights = crowd.kind[i - 1] <= UNIT_KIND_ZOMBIE;
-        if (fights && crowd.agent.hp[i - 1] <= 0.0f)
+        if (crowd.agent.hp[i - 1] <= 0.0f)
         {
             eraseAt(crowd, i - 1);
         }

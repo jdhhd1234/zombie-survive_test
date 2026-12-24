@@ -3,6 +3,8 @@ extends RefCounted
 ## 일정 간격으로 실행되는 규칙: 병사 위치 판정, 전투 결과 반영, 구역 탈환, 승패.
 ## 병사와 좀비 개개의 판단과 좀비 군집 신호는 C++ 전투(CrowdSystem)에서 계산한다.
 
+const CRY_INTERVAL: float = 20.0  # 같은 구역의 생존자 피습 경보 간격
+
 
 func step(
         state: GameState,
@@ -16,6 +18,7 @@ func step(
     crowd.update_combat(delta, state.supply.ammo > 0)
     state.supply.step(zones, delta)
     _apply_combat(state, zones, squads, crowd, delta)
+    _count_bitten(state, zones, crowd, delta)
 
     for zone in zones:
         if zone.zombies == 0 and not zone.controlled:
@@ -85,10 +88,11 @@ func _locate_squads(
                 break
 
 
-## 병과와 피로를 사격 실력으로 넘긴다.
+## 병과, 피로, 숙련도를 사격 실력으로 넘긴다.
 func _set_skills(squads: Array[Squad], crowd: CrowdSystem) -> void:
     for squad in squads:
         var skill := 1.0 - 0.5 * squad.fatigue
+        skill *= Veterancy.AIM[squad.rank()]
         if squad.kind == Balance.KIND_ENGINEER:
             skill *= Balance.ENGINEER_SKILL
         crowd.set_group_skill(squad.id, skill)
@@ -105,8 +109,9 @@ func _apply_combat(
         var shots := crowd.get_combat_shots(squad.id)
         state.supply.use_ammo(shots)
         if shots > 0:
-            squad.fatigue = minf(
-                    1.0, squad.fatigue + Balance.FATIGUE_GAIN * delta)
+            var gain := Balance.FATIGUE_GAIN * Veterancy.FATIGUE[squad.rank()]
+            squad.fatigue = minf(1.0, squad.fatigue + gain * delta)
+            _learn(state, squad, crowd.get_combat_kills(squad.id))
         var fallen := crowd.get_combat_deaths(squad.id)
         if fallen == 0:
             continue
@@ -121,3 +126,38 @@ func _apply_combat(
             killed += crowd.get_combat_deaths(group)
         zone.zombies = maxi(0, zone.zombies - killed)
         state.zombies_killed += killed
+
+
+## 사살한 만큼 경험이 쌓인다. 진급은 드문 특수병부터 알린다.
+func _learn(state: GameState, squad: Squad, kills: int) -> void:
+    if kills == 0:
+        return
+    var before := squad.rank()
+    squad.experience += kills
+    var rank := squad.rank()
+    if rank > before and rank >= Veterancy.SPECIAL:
+        state.notify("%s 진급: %s." % [
+            squad.display_name, Veterancy.NAMES[rank]])
+
+
+## 좀비에게 물려 죽은 생존자를 센다. 이들도 곧 좀비로 일어난다.
+func _count_bitten(
+        state: GameState, zones: Array[Zone], crowd: CrowdSystem,
+        delta: float
+) -> void:
+    for zone in zones:
+        zone.cry_wait = maxf(0.0, zone.cry_wait - delta)
+        var dead := crowd.get_combat_deaths(
+                Balance.SURVIVOR_GROUP_BASE + zone.id)
+        if dead == 0:
+            continue
+        zone.survivors = maxi(0, zone.survivors - dead)
+        state.survivors_lost += dead
+        if zone.cry_wait <= 0.0:
+            zone.cry_wait = CRY_INTERVAL
+            state.alert("%s 생존자가 공격받는다." % zone.display_name)
+    var deaths := crowd.get_death_events()
+    var fields := CrowdSystem.DEATH_EVENT_FIELDS
+    for i in range(0, deaths.size() - fields + 1, fields):
+        if int(deaths[i + 3]) == Balance.KIND_CIVILIAN:
+            state.fallen.append(Vector3(deaths[i], 0.0, deaths[i + 1]))

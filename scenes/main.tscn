@@ -32,6 +32,10 @@
 [ext_resource type="Shader" uid="uid://bpln6aptkf0vh" path="res://assets/shaders/pixel_grade.gdshader" id="pixel_grade"]
 [ext_resource type="Script" uid="uid://c2gomdlcs6rx3" path="res://scripts/view/tank_view.gd" id="tank_view"]
 [ext_resource type="Script" uid="uid://dyiownjodq0bc" path="res://scripts/view/vision_view.gd" id="vision_view"]
+[ext_resource type="Script" path="res://scripts/view/structure_view.gd" id="structure_view"]
+[ext_resource type="Script" path="res://scripts/view/blood_view.gd" id="blood_view"]
+[ext_resource type="Script" path="res://scripts/view/corpse_view.gd" id="corpse_view"]
+[ext_resource type="Script" path="res://scripts/view/battle_sound.gd" id="battle_sound"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -225,6 +229,18 @@ script = ExtResource("tank_view")
 
 [node name="Air" type="Node3D" parent="." unique_id=2111131181]
 script = ExtResource("air_view")
+
+[node name="Structures" type="Node3D" parent="."]
+script = ExtResource("structure_view")
+
+[node name="Blood" type="Node3D" parent="."]
+script = ExtResource("blood_view")
+
+[node name="Corpses" type="Node3D" parent="."]
+script = ExtResource("corpse_view")
+
+[node name="Sound" type="Node3D" parent="."]
+script = ExtResource("battle_sound")
 
 [node name="Vision" type="MeshInstance3D" parent="." unique_id=202117464]
 script = ExtResource("vision_view")

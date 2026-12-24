@@ -205,6 +205,16 @@ int CrowdSystem::getCombatShots(int group) const
     return combat.getShots(group);
 }
 
+int CrowdSystem::getCombatKills(int group) const
+{
+    return combat.getKills(group);
+}
+
+godot::PackedFloat32Array CrowdSystem::getDeathEvents() const
+{
+    return toPacked(combat.getDeathEvents());
+}
+
 godot::PackedFloat32Array CrowdSystem::getShotEvents() const
 {
     return toPacked(combat.getShotEvents());
@@ -368,6 +378,8 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("set_combat_seed", "seed"), &CrowdSystem::setCombatSeed);
     ClassDB::bind_method(D_METHOD("get_combat_deaths", "group"), &CrowdSystem::getCombatDeaths);
     ClassDB::bind_method(D_METHOD("get_combat_shots", "group"), &CrowdSystem::getCombatShots);
+    ClassDB::bind_method(D_METHOD("get_combat_kills", "group"), &CrowdSystem::getCombatKills);
+    ClassDB::bind_method(D_METHOD("get_death_events"), &CrowdSystem::getDeathEvents);
     ClassDB::bind_method(D_METHOD("get_shot_events"), &CrowdSystem::getShotEvents);
     ClassDB::bind_method(D_METHOD("get_shout_events"), &CrowdSystem::getShoutEvents);
     ClassDB::bind_method(D_METHOD("get_alerted_zombie_count"), &CrowdSystem::getAlertedZombieCount);
@@ -392,6 +404,7 @@ void CrowdSystem::_bind_methods()
 
     BIND_CONSTANT(UNIT_KIND_COUNT);
     BIND_CONSTANT(SHOT_EVENT_FIELDS);
+    BIND_CONSTANT(DEATH_EVENT_FIELDS);
     BIND_CONSTANT(LOD_COUNT);
     BIND_CONSTANT(MAP_ORIGIN_X);
     BIND_CONSTANT(MAP_ORIGIN_Z);

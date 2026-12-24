@@ -13,8 +13,10 @@ void SquadCombat::update(CrowdData& crowd, const GroupData& groups, bool hasAmmo
     const std::size_t groupCount = groups.targetX.size();
     report.deaths.assign(groupCount, 0);
     report.shots.assign(groupCount, 0);
+    report.kills.assign(groupCount, 0);
     report.shotEvents.clear();
     report.shoutEvents.clear();
+    report.deathEvents.clear();
     senses.sense(crowd, scratch);
     horde.age(crowd, scratch, delta);
     horde.spot(crowd, scratch);
@@ -48,6 +50,20 @@ int SquadCombat::getShots(int group) const
         return 0;
     }
     return report.shots[static_cast<std::size_t>(group)];
+}
+
+int SquadCombat::getKills(int group) const
+{
+    if (!hasGroup(group))
+    {
+        return 0;
+    }
+    return report.kills[static_cast<std::size_t>(group)];
+}
+
+const std::vector<float>& SquadCombat::getDeathEvents() const
+{
+    return report.deathEvents;
 }
 
 const std::vector<float>& SquadCombat::getShotEvents() const
@@ -105,10 +121,12 @@ void SquadCombat::countDeaths(const CrowdData& crowd)
 {
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
-        const bool fought = scratch.isSoldier[i] != 0 || scratch.isZombie[i] != 0;
+        const bool fought = scratch.isPrey[i] != 0 || scratch.isZombie[i] != 0;
         if (fought && crowd.agent.hp[i] <= 0.0f)
         {
             ++report.deaths[static_cast<std::size_t>(crowd.group[i])];
+            report.deathEvents.insert(report.deathEvents.end(), { crowd.x[i], crowd.z[i], crowd.heading[i],
+                static_cast<float>(crowd.kind[i]), -crowd.agent.hp[i] });
         }
     }
 }

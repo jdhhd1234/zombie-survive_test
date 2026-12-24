@@ -59,10 +59,14 @@ public:
     void setCombatSeed(int seed);
     int getCombatDeaths(int group) const;
     int getCombatShots(int group) const;
+    // 마지막 전투 단계에 이 무리의 병사가 총으로 죽인 좀비 수
+    int getCombatKills(int group) const;
     // 마지막 전투 단계의 사격 기록. 한 발에 SHOT_EVENT_FIELDS개(쏜 x, z, 맞은 곳 x, z, 명중 여부)
     godot::PackedFloat32Array getShotEvents() const;
     // 마지막 전투 단계에 울부짖은 좀비 위치. 한 번에 x, z
     godot::PackedFloat32Array getShoutEvents() const;
+    // 마지막 전투 단계에 죽은 유닛. 하나에 DEATH_EVENT_FIELDS개(x, z, 방향, 종류, 남아돈 피해)
+    godot::PackedFloat32Array getDeathEvents() const;
     int getAlertedZombieCount() const;
     // 무리에서 지금 state(SOLDIER_*) 상태인 병사 수
     int getGroupStateCount(int group, int state) const;

@@ -23,6 +23,14 @@ const ROCKET_INTERVAL: float = 3.0
 const ROCKET_RADIUS: float = 5.0
 const ROCKET_DAMAGE: float = 200.0
 
+# 직접 조종
+const MANUAL_SPEED: float = 42.0
+const MANUAL_REVERSE: float = 0.4
+const MANUAL_RANGE: float = 120.0
+const MANUAL_ROCKET_INTERVAL: float = 1.2
+const FIRE_ARC: float = deg_to_rad(100.0)  # 기수에서 이 각도 안만 쏜다
+const AIM_ASSIST: float = 4.0  # 조준점에서 이 안의 좀비를 겨눈다
+
 const ROPE_HEIGHT: float = 14.0
 const DROP_INTERVAL: float = 0.6
 const BOARD_INTERVAL: float = 0.2
@@ -41,6 +49,13 @@ var zone: Zone = null  # 구조 임무의 구역
 var troops: Array[Squad] = []  # 태우고 가는 병력
 var aboard: int = 0  # 태운 생존자
 var shots: Array[TankShot] = []
+# 직접 조종(DirectControl). 켜져 있으면 임무 대신 입력을 따른다.
+var manual: bool = false
+var throttle: float = 0.0
+var steer: float = 0.0
+var manual_aim := Vector3.ZERO
+var trigger: bool = false
+var rocket_trigger: bool = false
 
 var _timer: float = 0.0
 var _work_time: float = 0.0
@@ -67,12 +82,32 @@ func dispatch(new_mission: Mission, point: Vector3) -> void:
     _timer = 0.0
 
 
+func take_control() -> void:
+    manual = true
+    mission = Mission.GUNSHIP
+    phase = Phase.WORKING
+    _timer = 0.0
+
+
+## 조종을 놓으면 기지로 돌아간다.
+func release_control() -> void:
+    manual = false
+    throttle = 0.0
+    steer = 0.0
+    trigger = false
+    rocket_trigger = false
+    phase = Phase.RETURNING
+
+
 ## 땅에 내려앉은 동체 상자. CrowdSystem.set_bodies의 한 칸이다.
 func body() -> PackedFloat32Array:
     return [position.x, position.z, heading, BODY_SIZE.x, BODY_SIZE.y]
 
 
 func move(delta: float) -> void:
+    if manual:
+        _fly_by_hand(delta)
+        return
     match phase:
         Phase.PARKED:
             speed = 0.0
@@ -93,6 +128,9 @@ func work(state: GameState, crowd: CrowdSystem, delta: float) -> void:
         state.notify("생존자 %d명이 기지에 도착했다." % aboard)
         aboard = 0
     if phase != Phase.WORKING:
+        return
+    if manual:
+        _fire_by_hand(crowd, delta)
         return
     _work_time += delta
     match mission:
@@ -120,6 +158,57 @@ func _fly_to(point: Vector3, delta: float) -> bool:
     var step := offset / distance * minf(speed * delta, distance)
     position += Vector3(step.x, 0.0, step.y)
     return false
+
+
+func _fly_by_hand(delta: float) -> void:
+    position.y = move_toward(position.y, CRUISE_HEIGHT, CLIMB * delta)
+    var goal := MANUAL_SPEED * throttle * position.y / CRUISE_HEIGHT
+    if throttle < 0.0:
+        goal *= MANUAL_REVERSE
+    speed = move_toward(speed, goal, ACCELERATION * delta)
+    heading = wrapf(heading + steer * TURN_RATE * 0.7 * delta, -PI, PI)
+    position += Vector3(sin(heading), 0.0, cos(heading)) * speed * delta
+    var area := Scenario.AREA
+    position.x = clampf(position.x, area.position.x, area.end.x)
+    position.z = clampf(position.z, area.position.y, area.end.y)
+
+
+func _fire_by_hand(crowd: CrowdSystem, delta: float) -> void:
+    _gun.tick(delta)
+    _timer = maxf(0.0, _timer - delta)
+    var ground := Vector3(position.x, 0.0, position.z)
+    var offset := manual_aim - ground
+    if offset.length() > MANUAL_RANGE:
+        return
+    var bearing := atan2(offset.x, offset.z)
+    if absf(angle_difference(heading, bearing)) > FIRE_ARC:
+        return
+    if trigger:
+        var shot := _gun.fire(crowd, ground, _assist(crowd), MANUAL_RANGE,
+                _rng)
+        if shot != null:
+            shots.append(shot)
+    if rocket_trigger and _timer <= 0.0:
+        _timer = MANUAL_ROCKET_INTERVAL
+        _fire_rocket(crowd, ground, manual_aim)
+
+
+## 조준점에서 가장 가까운 좀비. 없으면 조준점 그대로다.
+func _assist(crowd: CrowdSystem) -> Vector3:
+    var best := manual_aim
+    var nearest := AIM_ASSIST
+    for zombie in crowd.get_zombies_near(manual_aim, AIM_ASSIST):
+        var at := Vector3(zombie.x, 0.0, zombie.y)
+        var gap := at.distance_to(manual_aim)
+        if gap < nearest:
+            nearest = gap
+            best = at
+    return best
+
+
+func _fire_rocket(crowd: CrowdSystem, from: Vector3, at: Vector3) -> void:
+    crowd.add_strike(from, at, ROCKET_RADIUS, ROCKET_DAMAGE, true)
+    shots.append(TankShot.new(TankShot.Kind.BLAST, at, true))
 
 
 func _hold(delta: float) -> void:
@@ -160,8 +249,7 @@ func _strafe(crowd: CrowdSystem, delta: float) -> void:
             shots.append(shot)
         if _timer <= 0.0:
             _timer = ROCKET_INTERVAL
-            crowd.add_strike(ground, at, ROCKET_RADIUS, ROCKET_DAMAGE, true)
-            shots.append(TankShot.new(TankShot.Kind.BLAST, at, true))
+            _fire_rocket(crowd, ground, at)
     if _work_time >= ORBIT_TIME:
         phase = Phase.RETURNING
 
@@ -177,15 +265,9 @@ func _drop_troops(crowd: CrowdSystem, delta: float) -> void:
         phase = Phase.RETURNING
         return
     var squad: Squad = troops.pop_back()
-    squad.deployed = true
-    squad.soldiers = 1
     var angle := troops.size() * TAU / Scenario.RESERVE_TEAM_SIZE
     var spot := target + Vector3(sin(angle), 0.0, cos(angle)) * 4.0
-    squad.position = spot
-    crowd.set_formation(squad.id, Balance.SOLDIER_SPEED,
-            Balance.SQUAD_SPACING, false)
-    crowd.add_units(squad.kind, squad.id, target, squad.soldiers)
-    crowd.set_group_target(squad.id, spot)
+    squad.deploy(crowd, target, spot)
 
 
 func _board(state: GameState, crowd: CrowdSystem, delta: float) -> void:

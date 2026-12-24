@@ -1,6 +1,6 @@
 class_name SupportBar
 extends PanelContainer
-## 아래 가운데 지원 요청 단추: 비용, 재정비 시간, 고른 지원 강조.
+## 오른쪽 지원 명령 단추: 비용, 재정비 시간, 고른 지원 강조.
 
 signal support_pressed(kind: int)
 
@@ -12,31 +12,35 @@ const HINTS: Array[String] = [
     "통제 구역의 생존자를 30명까지 태운다. 착륙지에 좀비가 있으면 못 내린다.",
 ]
 
+var _note: Label
 var _buttons: Array[Button] = []
 
 
 func setup() -> void:
-    var row := HBoxContainer.new()
-    row.add_theme_constant_override("separation", 8)
-    add_child(row)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 5)
+    add_child(column)
+    _note = HudStyle.header(column, "지원 명령")
+    var grid := GridContainer.new()
+    grid.columns = 2
+    grid.add_theme_constant_override("h_separation", 5)
+    grid.add_theme_constant_override("v_separation", 5)
+    column.add_child(grid)
     for kind in FireSupport.NAMES.size():
-        var button := Button.new()
+        var button := HudStyle.command_button(Vector2(0.0, 44.0))
         button.toggle_mode = true
-        button.focus_mode = Control.FOCUS_NONE
-        button.custom_minimum_size = Vector2(150, 58)
         button.tooltip_text = HINTS[kind]
         button.pressed.connect(support_pressed.emit.bind(kind))
-        row.add_child(button)
+        grid.add_child(button)
         _buttons.append(button)
 
 
 func refresh(support: FireSupport, supply: Supply, pending: int) -> void:
+    _note.text = "예비대 %d명" % support.reserve_count()
     for kind in _buttons.size():
         var button := _buttons[kind]
         var reason := support.blocker(kind, supply)
         var line := _cost_text(kind)
-        if kind == FireSupport.Kind.AIRLIFT:
-            line += "  예비 %d" % support.reserve_count()
         if not reason.is_empty():
             line = reason
         button.text = "[%s] %s\n%s" % [

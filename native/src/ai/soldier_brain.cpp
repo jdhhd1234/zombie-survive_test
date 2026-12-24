@@ -62,6 +62,10 @@ void SoldierBrain::update(CrowdData& crowd, const GroupData& groups, CombatScrat
         const std::size_t zombie = static_cast<std::size_t>(target);
         const bool hit = fire(crowd, groups, random, i, zombie, distance, hasAmmo);
         ++report.shots[static_cast<std::size_t>(crowd.group[i])];
+        if (hit && agent.hp[zombie] <= 0.0f)
+        {
+            ++report.kills[static_cast<std::size_t>(crowd.group[i])];
+        }
         recordShot(crowd, random, i, zombie, hit, report);
     }
 }

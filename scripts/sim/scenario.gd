@@ -140,6 +140,7 @@ static func create_squads() -> Array[Squad]:
                 Balance.KIND_INFANTRY, 0)
         squad.team = regular / TEAM_SIZE + i / RESERVE_TEAM_SIZE
         squad.deployed = false
+        squad.experience = Veterancy.EXPERIENCE[Veterancy.REGULAR]
         squads.append(squad)
     return squads
 
@@ -150,6 +151,7 @@ static func create_tanks() -> Array[Tank]:
     var tanks: Array[Tank] = [
         Tank.new(TankSpec.m1a2(), Vector3(82.0, 0.0, -14.0), facing),
         Tank.new(TankSpec.t90(), Vector3(82.0, 0.0, 14.0), facing),
+        Tank.new(TankSpec.excavator(), Vector3(84.0, 0.0, -22.0), facing),
     ]
     return tanks
 

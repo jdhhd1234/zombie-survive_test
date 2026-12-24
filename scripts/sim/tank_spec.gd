@@ -1,6 +1,6 @@
 class_name TankSpec
 extends RefCounted
-## 전차 기종별 수치. 데이터만 담는다. 거리는 미터, 시간은 초, 각도는 라디안.
+## 전차와 포크레인의 기종별 수치. 데이터만 담는다. 거리는 미터, 시간은 초, 각도는 라디안.
 
 var display_name: String
 var model: String  # assets/models/v2 아래 이름
@@ -16,6 +16,8 @@ var turret_rate: float
 var reload_time: float
 var blast_radius: float
 var blast_damage: float
+var armed: bool = true
+var builder: bool = false  # 시설을 짓는다
 
 
 static func m1a2() -> TankSpec:
@@ -52,4 +54,20 @@ static func t90() -> TankSpec:
     spec.reload_time = 7.0
     spec.blast_radius = 9.0
     spec.blast_damage = 420.0
+    return spec
+
+
+## 건설 장비. 무기는 없고 전차처럼 몰 수 있다.
+static func excavator() -> TankSpec:
+    var spec := TankSpec.new()
+    spec.display_name = "포크레인"
+    spec.model = "vehicles/excavator"
+    spec.hull_width = 3.2
+    spec.hull_length = 4.6
+    spec.hull_shift = 0.0
+    spec.speed = 8.0
+    spec.turn_rate = deg_to_rad(55.0)
+    spec.turret_rate = deg_to_rad(45.0)
+    spec.armed = false
+    spec.builder = true
     return spec

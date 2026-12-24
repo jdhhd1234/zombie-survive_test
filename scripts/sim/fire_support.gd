@@ -16,6 +16,7 @@ const RADII: Array[float] = [18.0, 30.0, 6.0, 8.0]
 const SURVIVORS_PER_RECRUIT: int = 4
 
 const FLIGHT_TIME: float = 4.0
+const BURN_INTERVAL: float = 2.0  # 직접 조종할 때 연료 1을 쓰는 시간
 const ROUNDS: int = 9
 const ROUND_INTERVAL: float = 0.45
 const BLAST_RADIUS: float = 7.0
@@ -27,10 +28,13 @@ var transport := Helicopter.new(Scenario.TRANSPORT_PAD, 12)
 var blasts: PackedVector3Array = []  # 이번에 터진 포탄. 표현 쪽이 읽고 비운다
 var fired: int = 0  # 이번에 쏜 포 수. 표현 쪽이 읽고 비운다
 var aim_points: PackedVector3Array = []  # 포격이 진행 중인 곳
+# 헬기가 돌아와 앉을 수 있는 곳. 헬기착륙장을 지으면 늘어난다
+var pads: Array[Vector3] = [Scenario.GUNSHIP_PAD, Scenario.TRANSPORT_PAD]
 
 var _squads: Array[Squad] = []
 var _reserves: Array[Squad] = []
 var _recruited: int = 0
+var _burn: float = 0.0
 var _impacts: PackedVector3Array = []
 var _times: PackedFloat32Array = []
 var _launches: PackedFloat32Array = []
@@ -47,6 +51,19 @@ func setup(squads: Array[Squad]) -> void:
 
 func reserve_count() -> int:
     return _reserves.size()
+
+
+## 공격 헬기의 조종간을 잡는다. 땅에 있으면 출격 비용을 낸다. 거절되면 이유를 돌려준다.
+func take_gunship(supply: Supply) -> String:
+    if gunship.is_ready():
+        var reason := blocker(Kind.GUNSHIP, supply)
+        if not reason.is_empty():
+            return reason
+        supply.pay(0, FUEL_COSTS[Kind.GUNSHIP])
+        cooldowns[Kind.GUNSHIP] = COOLDOWNS[Kind.GUNSHIP]
+    _burn = 0.0
+    gunship.take_control()
+    return ""
 
 
 ## 부를 수 없으면 이유를, 부를 수 있으면 빈 문자열을 돌려준다.
@@ -88,6 +105,8 @@ func request(
             var zone := _evac_zone(point, zones)
             if zone == null:
                 return "생존자가 모인 통제 구역을 골라야 한다"
+            if zone.refuge != null:
+                return "대피소로 걸어가는 중이다"
             transport.zone = zone
             transport.dispatch(Helicopter.Mission.EVAC, zone.pickup())
     supply.pay(SHELL_COSTS[kind], FUEL_COSTS[kind])
@@ -96,6 +115,8 @@ func request(
 
 
 func move(delta: float) -> void:
+    _choose_pad(gunship, transport)
+    _choose_pad(transport, gunship)
     gunship.move(delta)
     transport.move(delta)
 
@@ -106,6 +127,7 @@ func step(state: GameState, crowd: CrowdSystem, delta: float) -> void:
             cooldowns[kind] = maxf(0.0, cooldowns[kind] - delta)
     _recruit(state)
     _fire_battery(crowd, delta)
+    _burn_fuel(state, delta)
     gunship.work(state, crowd, delta)
     transport.work(state, crowd, delta)
 
@@ -120,6 +142,7 @@ func _recruit(state: GameState) -> void:
         if squad.deployed and squad.soldiers == 0:
             squad.deployed = false
             squad.fatigue = 0.0
+            squad.experience = 0.0
             _reserves.append(squad)
             _recruited += 1
             joined += 1
@@ -128,7 +151,35 @@ func _recruit(state: GameState) -> void:
                 % joined)
 
 
-## 헬기는 기지에 돌아와야 재정비가 시작된다.
+func _burn_fuel(state: GameState, delta: float) -> void:
+    if not gunship.manual:
+        return
+    _burn += delta
+    if _burn < BURN_INTERVAL:
+        return
+    _burn -= BURN_INTERVAL
+    if state.supply.fuel <= 0:
+        state.alert("연료가 떨어져 공격 헬기가 돌아간다.")
+        gunship.release_control()
+        return
+    state.supply.pay(0, 1)
+
+
+## 날아다니는 동안 가장 가까운 착륙장을 돌아갈 곳으로 삼는다. 다른 헬기의 자리는 뺀다.
+func _choose_pad(heli: Helicopter, other: Helicopter) -> void:
+    if heli.phase != Helicopter.Phase.WORKING:
+        return
+    var best := INF
+    for pad in pads:
+        var gap := pad.distance_to(heli.target)
+        if heli.manual:
+            gap = pad.distance_to(heli.position)
+        if pad != other.pad and gap < best:
+            best = gap
+            heli.pad = pad
+
+
+## 헬기는 착륙장에 돌아와야 재정비가 시작된다.
 func _is_home(kind: int) -> bool:
     if kind == Kind.GUNSHIP:
         return gunship.is_ready()

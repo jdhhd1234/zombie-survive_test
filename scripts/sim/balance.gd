@@ -13,9 +13,10 @@ const KIND_ZOMBIE: int = 2
 const KIND_CIVILIAN: int = 3
 
 # 무리 번호: 병사는 0부터, 구역 좀비는 100 + 구역, 생존자는 150 + 구역,
-# 습격과 되살아난 좀비는 200부터 차례로 쓴다.
+# 버림받은 생존자는 180 + 구역, 습격과 되살아난 좀비는 200부터 차례로 쓴다.
 const ZOMBIE_GROUP_BASE: int = 100
 const SURVIVOR_GROUP_BASE: int = 150
+const ABANDONED_GROUP_BASE: int = 180
 const LOOSE_GROUP_BASE: int = 200
 
 const SOLDIER_SPEED: float = 6.0
@@ -23,7 +24,7 @@ const SURVIVOR_SPEED: float = 2.0
 const SQUAD_SPACING: float = 1.6
 const CROWD_SPACING: float = 2.4
 
-# 사격 실력 = 병과 배율 x 피로
+# 사격 실력 = 병과 배율 x 피로 x 숙련도(Veterancy.AIM)
 const ENGINEER_SKILL: float = 0.5
 const FATIGUE_GAIN: float = 0.01  # 사격 중인 병사의 초당 피로
 const FATIGUE_RECOVERY: float = 0.02  # 기지 안에서 쉬는 병사의 초당 회복

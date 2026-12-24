@@ -2,7 +2,9 @@ class_name AirView
 extends Node3D
 ## 지원 전력을 그린다: 헬기와 로터, 강습 줄, 곡사포 화염, 포탄 폭발.
 
-const MODELS: Array[String] = ["vehicles/attack_heli", "vehicles/transport_heli"]
+const MODELS: Array[String] = [
+    "vehicles/attack_heli", "vehicles/transport_heli",
+]
 const ROTOR_RATE: float = 26.0
 const SPIN_UP: float = 0.5  # 로터가 다 돌기까지 초당 비율
 const TILT: float = 0.22
@@ -35,7 +37,7 @@ func setup(support: FireSupport, gunfire: GunfireView) -> void:
     for model in MODELS:
         _rigs.append(_make_rig(model))
     for heli: Helicopter in [support.gunship, support.transport]:
-        _add_pad(heli.pad)
+        add_pad(heli.pad)
 
 
 func refresh(support: FireSupport, delta: float) -> void:
@@ -49,9 +51,11 @@ func refresh(support: FireSupport, delta: float) -> void:
         _next_gun += 1
         _blasts.muzzle(gun + HOWITZER_MUZZLE,
                 Vector3(0.75, 0.65, 0.0).normalized())
+        _gunfire.sound.play(BattleSound.Kind.CANNON, gun)
     support.fired = 0
     for point in support.blasts:
         _blasts.explode(point)
+        _gunfire.sound.play(BattleSound.Kind.BLAST, point)
     support.blasts.clear()
 
 
@@ -64,7 +68,7 @@ func _pose(heli: Helicopter, rig: Rig, delta: float) -> void:
     rig.tail.rotate_x(ROTOR_RATE * 1.7 * rig.spin * delta)
     # 빨리 날수록 기수를 숙인다. 옆으로 도는 공격 비행에서는 숙이지 않는다.
     var lean := 0.0
-    if heli.phase != Helicopter.Phase.WORKING:
+    if heli.manual or heli.phase != Helicopter.Phase.WORKING:
         lean = TILT * heli.speed / Helicopter.SPEED
     rig.tilt = lerpf(rig.tilt, lean, 1.0 - exp(-3.0 * delta))
     rig.root.transform = Transform3D(
@@ -77,6 +81,9 @@ func _pose(heli: Helicopter, rig: Rig, delta: float) -> void:
 func _show_shot(heli: Helicopter, shot: TankShot) -> void:
     if shot.kind == TankShot.Kind.BLAST:
         _blasts.explode(shot.at)
+        _gunfire.sound.play(BattleSound.Kind.BLAST, shot.at)
+    else:
+        _gunfire.sound.play(BattleSound.Kind.MACHINE_GUN, heli.position)
     var ahead := Vector3(sin(heli.heading), 0.0, cos(heli.heading))
     var start := heli.position + ahead * 6.0 + Vector3.UP
     _gunfire.add_tracer(start, shot.at + Vector3.UP * 0.5, shot.hit)
@@ -102,7 +109,7 @@ func _make_rig(model: String) -> Rig:
     return rig
 
 
-func _add_pad(at: Vector3) -> void:
+func add_pad(at: Vector3) -> void:
     var pad := CylinderMesh.new()
     pad.top_radius = 9.5
     pad.bottom_radius = 9.5

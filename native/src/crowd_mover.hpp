@@ -18,7 +18,7 @@ public:
     void setFormation(GroupData& groups, int group, float speed, float spacing, bool scatter);
     void setSkill(GroupData& groups, int group, float skill);
     void regroup(CrowdData& crowd, const GroupData& groups, int group);
-    // 전투에서 hp가 0 이하가 된 병사와 좀비를 지운다. 남은 동료는 빈자리를 그대로 둔다.
+    // 전투에서 hp가 0 이하가 된 유닛을 지운다. 남은 동료는 빈자리를 그대로 둔다.
     void removeDead(CrowdData& crowd);
     void update(CrowdData& crowd, const GroupData& groups, const CohesionData& cohesion, const BodyCollider& bodies,
         NavWorld& nav, float delta);

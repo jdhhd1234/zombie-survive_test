@@ -26,6 +26,10 @@ const PITCH_MIN: float = deg_to_rad(-9.0)
 const GUN_HEIGHT: float = 1.9
 const SHELL_SPEED: float = 260.0  # GunfireView.TRACER_SPEED와 같아야 한다
 const REVERSE_RATIO: float = 0.4
+# 포크레인이 일할 때 상부를 돌리고 팔을 내리는 폭과 빠르기
+const DIG_SWING: float = 0.6
+const DIG_PITCH: float = deg_to_rad(20.0)
+const DIG_RATE: float = 1.3
 const CRUSH_SPEED: float = 1.0
 const CRUSH_RADIUS: float = 2.4
 const CRUSH_DAMAGE: float = 1000.0
@@ -51,6 +55,8 @@ var throttle: float = 0.0
 var steer: float = 0.0
 var manual_aim := Vector3.ZERO
 var trigger: bool = false
+var working: bool = false  # Construction이 켠다
+var work_point := Vector3.ZERO
 
 var _coax := MachineGun.new(TankShot.Kind.COAX, 0.1, 20, 50.0, 0.55)
 var _roof := MachineGun.new(TankShot.Kind.ROOF, 0.15, 12, 120.0, 0.6)
@@ -61,6 +67,7 @@ var _roof_point := Vector3.ZERO
 var _has_roof_aim: bool = false
 var _shell_points: PackedVector3Array = []
 var _shell_times: PackedFloat32Array = []
+var _dig: float = 0.0
 
 
 func _init(tank_spec: TankSpec, start: Vector3, facing: float) -> void:
@@ -91,6 +98,8 @@ func is_moving() -> bool:
 
 
 func order_fire(point: Vector3) -> bool:
+    if not spec.armed:
+        return false
     var distance := position.distance_to(point)
     if distance < CANNON_MIN_RANGE or distance > CANNON_MAX_RANGE:
         return false
@@ -104,7 +113,12 @@ func move(delta: float) -> void:
     _drive(delta)
     var turret_goal := 0.0
     var pitch_goal := 0.0
-    if _has_aim:
+    if working:
+        _dig += delta * DIG_RATE
+        turret_goal = (_bearing(work_point) - heading
+                + sin(_dig) * DIG_SWING)
+        pitch_goal = -absf(cos(_dig * 2.0)) * DIG_PITCH
+    elif _has_aim:
         turret_goal = _bearing(_aim_point) - heading
         pitch_goal = maxf(PITCH_MIN,
                 -atan2(GUN_HEIGHT, position.distance_to(_aim_point)))
@@ -119,6 +133,9 @@ func move(delta: float) -> void:
 
 ## 전투 단계마다: 표적을 고르고 쏜다.
 func fight(crowd: CrowdSystem, delta: float) -> void:
+    if not spec.armed:
+        _crush(crowd)
+        return
     reload = maxf(0.0, reload - delta)
     _coax.tick(delta)
     _roof.tick(delta)

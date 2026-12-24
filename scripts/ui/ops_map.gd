@@ -27,7 +27,8 @@ var _strength: float = 0.0
 var _density: PackedVector3Array = []  # 칸 모서리 x, 좀비 수, 모서리 z
 
 
-## main은 state, zones, squads, crowd, tanks, support, hordes를 가진 게임 노드다.
+## main은 state, zones, squads, crowd, tanks, support, hordes, sites,
+## building을 가진 게임 노드다.
 func setup(main: Node3D, camera: RtsCamera, font: Font) -> void:
     _main = main
     _camera = camera
@@ -58,6 +59,9 @@ func _draw() -> void:
     _draw_vehicles()
     for point: Vector3 in _main.support.aim_points:
         _draw_ground_circle(point, 3.0, HOSTILE)
+    _draw_structures()
+    if _main.building.is_active():
+        _draw_site(_main.building)
     if aim_radius > 0.0:
         _draw_ground_circle(aim_point, aim_radius, CHOSEN)
         _draw_ground_circle(aim_point, 1.0, CHOSEN)
@@ -151,8 +155,47 @@ func _draw_zones() -> void:
             _draw_text(at + Vector2(0.0, 20.0), detail,
                     Color(color, _strength), 14)
         if zone.controlled and zone.survivors > 0:
-            _draw_tag(_screen(zone.pickup() + Vector3.UP * 4.0),
-                    "구조 대기 %d" % zone.survivors, CIVIL, 13)
+            var text := "구조 대기 %d" % zone.survivors
+            var spot := zone.pickup()
+            if zone.refuge != null:
+                text = "피난 중 %d" % zone.survivors
+                spot = _main.crowd.get_group_center(
+                        Balance.SURVIVOR_GROUP_BASE + zone.id)
+            _draw_tag(_screen(spot + Vector3.UP * 4.0), text, CIVIL, 13)
+
+
+func _draw_structures() -> void:
+    for structure: Structure in _main.sites.structures:
+        var text := Structure.NAMES[structure.kind]
+        var color := FRIEND
+        if not structure.is_done():
+            text += " %d%%" % int(structure.progress * 100.0)
+            color = CHOSEN
+        elif structure.kind == Structure.Kind.SHELTER:
+            text += " %d/%d" % [
+                structure.occupants, Structure.SHELTER_CAPACITY]
+        _draw_tag(_screen(structure.position + Vector3.UP * 9.0), text,
+                color, 13)
+
+
+## 지을 자리의 테두리. 지을 수 없으면 붉게 그리고 이유를 적는다.
+func _draw_site(order: BuildOrder) -> void:
+    var plot := Structure.footprint_at(order.kind, order.at)
+    var color := SAFE
+    var text := Structure.NAMES[order.kind]
+    if not order.problem.is_empty():
+        color = HOSTILE
+        text = order.problem
+    var corners: PackedVector2Array = []
+    for corner: Vector2 in [
+        plot.position, Vector2(plot.end.x, plot.position.y), plot.end,
+        Vector2(plot.position.x, plot.end.y), plot.position,
+    ]:
+        corners.append(_screen(Vector3(corner.x, 0.0, corner.y)))
+    draw_polyline(corners, color, 3.0)
+    # 정면(출입구) 쪽을 굵게 표시한다.
+    draw_line(corners[2], corners[3], color, 7.0)
+    _draw_tag(_screen(order.at), text, color, 14)
 
 
 func _draw_raids() -> void:

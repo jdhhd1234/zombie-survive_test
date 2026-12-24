@@ -57,6 +57,7 @@ var _overlays: Array[StandardMaterial3D] = []
 var _placements: Dictionary = {}  # 모델 -> 그릴 자리들
 var _covers: Dictionary = {}  # 모델 -> 막고 엄폐도 되는 자리들
 var _barriers: Dictionary = {}  # 모델 -> 막기만 하는 자리들
+var _plants: Array[MultiMesh] = []  # 시설을 지을 때 베어 내는 식물
 
 
 func build(
@@ -93,8 +94,8 @@ func _place_generated(map: CityMap, library: AssetLibrary) -> void:
             placed.append(Transform3D(
                     basis, Vector3(spots[i], 0.0, spots[i + 1])))
         if model == GRASS:
-            _add_multimesh(library.model_mesh(GRASS), placed,
-                    GRASS_CHUNK, GRASS_RANGE)
+            _plants.append_array(_add_multimesh(library.model_mesh(GRASS),
+                    placed, GRASS_CHUNK, GRASS_RANGE))
             continue
         for placement in placed:
             _add_placement(model, placement, false, false)
@@ -133,10 +134,49 @@ func _register(
     for model in placements:
         var bounds := library.model_mesh(model).get_aabb()
         for placement: Transform3D in placements[model]:
-            var size := bounds.size * placement.basis.get_scale()
-            crowd.add_obstacle(placement * bounds.get_center(),
-                    Vector2(size.x, size.z) + Vector2.ONE * margin * 2.0,
-                    placement.basis.get_euler().y, cover)
+            _add_box(crowd, bounds, placement, cover, margin)
+
+
+func _add_box(
+        crowd: CrowdSystem,
+        bounds: AABB,
+        placement: Transform3D,
+        cover: bool,
+        margin: float,
+) -> void:
+    var size := bounds.size * placement.basis.get_scale()
+    crowd.add_obstacle(placement * bounds.get_center(),
+            Vector2(size.x, size.z) + Vector2.ONE * margin * 2.0,
+            placement.basis.get_euler().y, cover)
+
+
+## 새로 짓는 시설을 장애물로 등록한다. margin은 register_obstacles와 같다.
+func register_structure(
+        structure: Structure,
+        crowd: CrowdSystem,
+        library: AssetLibrary,
+        margin: float = 0.0,
+) -> void:
+    for part: Array in Structure.parts_of(structure.kind):
+        var placement: Transform3D = part[1]
+        placement.origin += structure.position
+        _add_box(crowd, library.model_mesh(part[0]).get_aabb(), placement,
+                not part[0] in NO_COVER, margin)
+
+
+## plot(x, z) 안의 나무와 풀을 화면에서 지운다.
+func clear_plants(plot: Rect2) -> void:
+    var gone := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+    for plants in _plants:
+        var bounds := plants.get_aabb()
+        var area := Rect2(bounds.position.x, bounds.position.z,
+                bounds.size.x, bounds.size.z)
+        if not area.intersects(plot):
+            continue
+        for i in plants.instance_count:
+            var at := plants.get_instance_transform(i).origin
+            if plot.has_point(Vector2(at.x, at.z)):
+                plants.set_instance_transform(i, gone)
 
 
 ## 코드로 하나를 배치한다. model은 "props/sandbags"처럼 확장자를 뺀 이름이다.
@@ -249,13 +289,15 @@ func _add_models(
     var sight := 0.0
     if mesh.get_aabb().size.length() < SMALL_SIZE:
         sight = SMALL_RANGE
-    _add_multimesh(mesh, transforms, CHUNK, sight)
+    var added := _add_multimesh(mesh, transforms, CHUNK, sight)
+    if model.begins_with("nature/") or model == "props/tree_dead":
+        _plants.append_array(added)
 
 
 ## chunk(m)마다 나눠 그린다. sight(m)보다 멀면 그리지 않고, 0이면 늘 그린다.
 func _add_multimesh(
         mesh: Mesh, transforms: Array, chunk_size: float, sight: float
-) -> void:
+) -> Array[MultiMesh]:
     var chunks: Dictionary = {}
     for placement: Transform3D in transforms:
         var chunk := Vector2i((Vector2(placement.origin.x, placement.origin.z)
@@ -263,11 +305,15 @@ func _add_multimesh(
         if not chunks.has(chunk):
             chunks[chunk] = []
         chunks[chunk].append(placement)
+    var added: Array[MultiMesh] = []
     for chunk: Vector2i in chunks:
-        _add_chunk(mesh, chunks[chunk], sight)
+        added.append(_add_chunk(mesh, chunks[chunk], sight))
+    return added
 
 
-func _add_chunk(mesh: Mesh, transforms: Array, sight: float) -> void:
+func _add_chunk(
+        mesh: Mesh, transforms: Array, sight: float
+) -> MultiMesh:
     var multimesh := MultiMesh.new()
     multimesh.transform_format = MultiMesh.TRANSFORM_3D
     multimesh.mesh = mesh
@@ -280,3 +326,4 @@ func _add_chunk(mesh: Mesh, transforms: Array, sight: float) -> void:
     if sight == GRASS_RANGE or mesh is PlaneMesh:
         instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(instance)
+    return multimesh

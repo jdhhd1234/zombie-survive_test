@@ -27,6 +27,17 @@ func setup(list: Array[Tank]) -> void:
     _anchors.resize(tanks.size())
 
 
+func add(tank: Tank) -> void:
+    # 출고 자리에 다른 차가 서 있으면 가까운 빈자리에 세운다.
+    var taken: PackedVector3Array = []
+    for other in tanks:
+        taken.append(other.position)
+    tank.position = _free_spot(tank.position, taken)
+    tanks.append(tank)
+    _stuck.append(0.0)
+    _anchors.append(tank.position)
+
+
 func move(delta: float) -> void:
     var before: PackedVector3Array = []
     for tank in tanks:

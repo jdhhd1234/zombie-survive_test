@@ -20,8 +20,10 @@ public:
 
     int getDeaths(int group) const;
     int getShots(int group) const;
+    int getKills(int group) const;
     const std::vector<float>& getShotEvents() const;
     const std::vector<float>& getShoutEvents() const;
+    const std::vector<float>& getDeathEvents() const;
     // 병사 위치를 알고(보거나 듣거나 전해 받아) 움직이는 좀비 수
     int countAlertedZombies(const CrowdData& crowd) const;
 

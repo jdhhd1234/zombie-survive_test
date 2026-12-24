@@ -26,6 +26,8 @@ const TRACER_COLOR := Color(1.0, 0.66, 0.2, 0.9)
 const BLOOD_COLOR := Color(0.5, 0.04, 0.02, 0.9)
 const DUST_COLOR := Color(0.66, 0.6, 0.5, 0.7)
 
+var sound: BattleSound = null
+
 var _shots: Array[ShotEffect] = []
 var _flashes: MultiMesh
 var _tracers: MultiMesh
@@ -54,12 +56,16 @@ func _ready() -> void:
 ## events: SHOT_EVENT_FIELDS개씩 (쏜 x, z, 맞은 곳 x, z, 명중 여부)
 func add_shots(events: PackedFloat32Array) -> void:
     var fields := CrowdSystem.SHOT_EVENT_FIELDS
+    var muzzles: Array[Vector3] = []
     for i in range(0, events.size() - fields + 1, fields):
         if _shots.size() >= MAX_SHOTS:
             _shots.pop_front()
         var from := Vector3(events[i], 0.0, events[i + 1])
         var to := Vector3(events[i + 2], 0.0, events[i + 3])
         _shots.append(_make_shot(from, to, events[i + 4] > 0.5))
+        muzzles.append(from)
+    if sound != null:
+        sound.volley(muzzles)
 
 
 ## 총구와 맞은 곳의 높이까지 아는 한 발(전차 기관총과 포탄)

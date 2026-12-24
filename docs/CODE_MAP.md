@@ -30,16 +30,21 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 |------|------|
 | `balance.gd` | 게임 규칙 수치와 무리 번호 규칙. 전투 수치는 `native/src/ai/combat_tuning.hpp`에 있다 |
 | `scenario.gd` | 시작 배치. 작전 지역 크기, 12개 구역의 자리와 용도(`SITES`), 좀비·생존자 수, 보급, 분대와 예비대, 전차, 헬기장, 곡사포 위치. `plan_map`과 `fill_map`이 `CityMap`을 부른다 |
-| `tank_spec.gd` | 전차 기종별 수치(속도, 포탑 회전, 장전, 폭발 반경). M1A2와 T-90 |
+| `tank_spec.gd` | 전차 기종별 수치(속도, 포탑 회전, 장전, 폭발 반경). M1A2, T-90, 비무장 포크레인 |
 | `tank.gd` | 전차 한 대의 주행, 포탑·옥상 기총 조준, 주포·동축·옥상 기총 사격, 좀비 깔아뭉개기 |
 | `machine_gun.gd` | 전차 기관총 하나의 점사와 명중 판정 |
 | `tank_force.gd` | 전차들의 이동 명령, 전차 폭에 맞춘 길찾기 지도, 서로 비키기 |
 | `tank_shot.gd` | 전차 사격 사건(표현 쪽에 넘기는 데이터) |
 | `game_state.gd` | 작전 전체 상태. 물자, 날짜, 사살·전사·구조·희생 수, 승패와 패배 이유, 메시지와 경보 신호 |
-| `supply.gd` | 소총탄, 포탄, 연료와 20초마다 들어오는 보급 |
+| `supply.gd` | 소총탄, 포탄, 연료, 자재와 20초마다 들어오는 보급 |
+| `structure.gd` | 시설 다섯 종의 비용, 공사량, 크기, 모델 조립표와 시설 하나의 상태 |
+| `construction.gd` | 건설 자리 검사, 착공, 공병과 포크레인의 공사 진행, 완공한 FOB의 휴식 |
+| `production.gd` | 전차공장의 전차·포크레인 생산, 훈련소의 병력 보충과 훈련 |
+| `shelter_rules.gd` | 생존자가 대피소로 걸어가 들어가는 규칙. 정원 100명을 넘으면 버림받는다 |
+| `veterancy.gd` | 숙련도 다섯 단계의 이름, 필요한 경험, 명중과 피로 보정 |
 | `horde_force.gd`, `raid.gd` | 습격 예고와 출발, 구역 함락, 전사자가 좀비로 일어나는 규칙 |
 | `fire_support.gd` | 포격, 공격 헬기, 공중 강습, 생존자 구조의 비용·재정비·실행 |
-| `helicopter.gd` | 헬기 한 대의 비행과 임무(사격, 병력 하강, 생존자 탑승) |
+| `helicopter.gd` | 헬기 한 대의 비행과 임무(사격, 병력 하강, 생존자 탑승), 직접 조종 비행과 사격 |
 | `zone.gd` | 도시 구역 하나. 좀비 수와 마지막으로 관측한 수, 생존자, 보급량, 함락 진행, 착륙지 |
 | `squad.gd` | 병사 한 명. id가 CrowdSystem의 무리 번호와 같다. 병과, 소속 분대, 투입 여부, 피로 |
 | `battle_rules.gd` | 0.1초마다 도는 규칙. 전투 실행과 결과 반영(탄약, 사상자), 구역 탈환, 승패 판정 |
@@ -59,10 +64,13 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 역할 |
 |------|------|
 | `hud.gd` | 화면 UI 배치. 위 물자·속도, 경보, 도움말, 사건 기록, 결과 화면 |
-| `troop_panel.gd`, `battle_panel.gd`, `support_bar.gd` | 왼쪽 분대 목록, 오른쪽 전황, 아래 지원 단추 |
+| `troop_panel.gd`, `tank_panel.gd`, `heli_panel.gd` | 화면 아래 병력, 차량, 헬기 상태창. 칸 하나는 `unit_card.gd`가 그린다 |
+| `battle_panel.gd`, `support_bar.gd`, `build_panel.gd` | 화면 오른쪽 전황, 지원 명령, 건설·생산 |
+| `build_order.gd` | 지을 시설을 고르고 자리를 찍기 전까지의 상태 |
+| `hud_style.gd` | UI 색, 글자, 패널, 단추 모양 |
 | `ops_map.gd` | 전장 위에 겹치는 작전 지도: 구역 이름, 부대표, 관측된 좀비 분포, 습격 화살표, 조준원. 축소할수록 진해진다 |
-| `direct_control.gd` | Tab으로 전차를 직접 모는 입력 |
-| `tank_selection.gd`, `tank_panel.gd` | 전차 선택과 왼쪽 아래 전차 목록 |
+| `direct_control.gd` | 전차(Tab)와 공격 헬기(G)를 직접 모는 입력 |
+| `tank_selection.gd` | 전차 선택 |
 
 ### `scripts/view/`: 3D 화면
 
@@ -72,6 +80,10 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `world_view.gd` | 구역 테두리를 그리고, `main.tscn`의 `World/Map`(기지), 코드(`_place_from_code`), 맵 생성기의 배치를 모아 건물·소품·나무를 그린다. 모델의 실제 크기로 C++ 충돌·길찾기 장애물에 등록한다 |
 | `tank_view.gd` | 전차 노드를 움직인다: 포탑, 포신 반동, 바퀴, 선택 고리. 사격 사건을 효과로 바꾼다 |
 | `blast_view.gd` | 포구 화염과 포탄 폭발 입자 |
+| `blood_view.gd` | 사망 사건마다 픽셀 핏방울을 튀기고 땅에 핏자국을 남긴다(`blood_pixels.gdshader`) |
+| `corpse_view.gd` | 죽은 자리에 시체를 쌓는다. 최대 1,200구, 전차에 깔리면 납작하다 |
+| `structure_view.gd` | 공사 중인 시설과 완공한 시설을 그린다 |
+| `battle_sound.gd` | 총, 기관총, 포, 폭발 소리. 동시에 나는 수를 제한한다. 출처는 `assets/sounds/SOURCES.md` |
 | `air_view.gd` | 헬기 모델과 로터, 헬기장, 곡사포 화염, 포격 폭발 |
 | `terrain_view.gd` | 맵 생성기가 정한 땅(`ground.gdshader`), 도로와 철도의 메시(`paving.gdshader`), 차선과 침목을 그린다 |
 | `vision_view.gd` | 아군 시야 밖을 어둡게 덮는다(`assets/shaders/vision.gdshader`). 픽셀화는 `pixel_grade.gdshader` |
@@ -104,15 +116,15 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 | 파일 | 역할 |
 |------|------|
-| `squad_combat.cpp/.hpp` | 전투 한 단계의 순서를 정하고, 무리별 사망 수와 사격 수를 모은다. 전차처럼 무리 밖의 무기가 준 피해(`addStrike`)도 여기서 적용한다 |
-| `combat_senses.cpp/.hpp` | 단계 시작 때 살아 있는 병사·좀비를 격자에 담고, 좀비마다 노릴 병사를 정한다(시야 22m, 총소리 45m, 경보 시 80m) |
+| `squad_combat.cpp/.hpp` | 전투 한 단계의 순서를 정하고, 무리별 사망 수, 사살 수, 사격 수와 사망 위치를 모은다. 전차처럼 무리 밖의 무기가 준 피해(`addStrike`)도 여기서 적용한다 |
+| `combat_senses.cpp/.hpp` | 단계 시작 때 살아 있는 병사·좀비를 격자에 담고, 좀비마다 노릴 병사나 생존자를 정한다(시야 22m, 총소리 45m, 경보 시 80m) |
 | `soldier_brain.cpp/.hpp` | 병사 판단. 이동 명령을 받으면 도착할 때까지 걸으면서 쏜다. 명령이 없으면 사거리 안 가장 가까운 좀비를 찾아 멈춰서 쏘고(명중 판정, 데미지), 탄창이 비면 재장전한다. 좀비가 없으면 대열로 돌아간다 |
 | `squad_cohesion.cpp/.hpp`, `cohesion_data.hpp` | 병사 협력 이동 판단. 전투 단계가 아니라 이동(`CrowdSystem::update`)마다 돈다. 목표가 가까운 병사를 한 팀으로 보고 대형 자리, 비켜날 방향, 속도 조절을 정하면 `CrowdMover`가 따른다 |
 | `zombie_brain.cpp/.hpp` | 좀비 판단. 노리는 병사를 쫓아 둘레에 나눠 서고 문다. 총에 맞으면 잠깐 느려진다 |
 | `spatial_grid.cpp/.hpp` | 격자 칸을 정해진 수의 묶음에 담아 맵이 넓어도 비용이 유닛 수에만 비례한다. 주변 유닛을 빠르게 찾는다 |
 | `agent_data.hpp` | 유닛별 전투 상태(체력, 쿨다운, 재장전, 탄창, 비틀거림, 경보, 병사 상태)와 병사 상태 상수 `SOLDIER_*` |
 | `agent_store.cpp/.hpp` | 유닛이 추가·삭제될 때 `AgentData` 배열을 함께 늘리고 줄인다 |
-| `combat_data.hpp` | 전투 단계 중간값(격자, 병사·좀비 표시, 좀비별 표적)과 결과(사망 수, 사격 수) |
+| `combat_data.hpp` | 전투 단계 중간값(격자, 병사·좀비 표시, 좀비별 표적)과 결과(사망 수, 사살 수, 사격 수, 사망 사건) |
 | `combat_tuning.hpp` | 전투 수치 전부(체력, 사거리, 발사 간격, 탄창, 명중률, 좀비 속도와 감지 거리, 물기 데미지) |
 | `combat_random.hpp` | 시드를 고정한 난수. 같은 시드면 같은 전투가 나온다 |
 
@@ -121,7 +133,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 역할 | 실행 |
 |------|------|------|
 | `tools/bake_units.gd` | 리그가 있는 유닛 GLB를 MultiMesh용 메시와 본 행렬 텍스처로 굽는다. 에셋을 바꾸면 다시 돌린다 | `godot --headless --path . --script res://tools/bake_units.gd` |
-| `tests/test_rules.gd` | 게임 규칙 테스트(생성, 구역 탈환, 사격, 승패, 길찾기, 시야, 습격, 보급, 지원, 구조, 직접 조종) | `godot --headless --path . --script res://tests/test_rules.gd` |
+| `tests/test_rules.gd` | 게임 규칙 테스트(생성, 구역 탈환, 사격, 승패, 길찾기, 시야, 습격, 보급, 지원, 구조, 직접 조종, 건설, 생산, 대피소, 숙련도, 시체) | `godot --headless --path . --script res://tests/test_rules.gd` |
 | `tests/scene_shot.gd` | 지정한 카메라 위치의 게임 화면을 PNG로 저장한다 | `godot --path . --script res://tests/scene_shot.gd -- out.png x z distance` |
 | `tests/anim_preview.gd` | 구운 유닛 애니메이션을 PNG로 저장한다 | `godot --path . --script res://tests/anim_preview.gd -- infantry out.png 0 8` |
 
