@@ -128,11 +128,20 @@ func _merge_meshes(root: Node) -> Mesh:
         for surface in instance.mesh.get_surface_count():
             var tool := SurfaceTool.new()
             tool.append_from(instance.mesh, surface, transform)
-            tool.set_material(instance.get_active_material(surface))
+            tool.set_material(_plain_material(
+                    instance.get_active_material(surface)))
             tool.commit(merged)
     if merged.get_surface_count() == 0:
         return null
     return merged
+
+
+## 텍스처가 없는 모델(식물)은 꼭짓점 색으로 그린다.
+func _plain_material(material: Material) -> Material:
+    var plain := material as BaseMaterial3D
+    if plain != null and plain.albedo_texture == null:
+        plain.vertex_color_use_as_albedo = true
+    return material
 
 
 func _relative_transform(node: Node3D, root: Node) -> Transform3D:

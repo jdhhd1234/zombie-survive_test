@@ -1,5 +1,6 @@
 #include "register_types.hpp"
 #include "crowd_system.hpp"
+#include "map/map_generator.hpp"
 #include "unit_lod_system.hpp"
 
 #include <gdextension_interface.h>
@@ -15,6 +16,7 @@ void initializeZunionModule(godot::ModuleInitializationLevel level)
     // 새 클래스는 여기에 등록한다.
     GDREGISTER_CLASS(UnitLodSystem);
     GDREGISTER_CLASS(CrowdSystem);
+    GDREGISTER_CLASS(MapGenerator);
 }
 
 void uninitializeZunionModule(godot::ModuleInitializationLevel)

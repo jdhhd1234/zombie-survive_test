@@ -29,7 +29,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 역할 |
 |------|------|
 | `balance.gd` | 게임 규칙 수치와 무리 번호 규칙. 전투 수치는 `native/src/ai/combat_tuning.hpp`에 있다 |
-| `scenario.gd` | 시작 배치. 작전 지역 크기, 도시 블록 지도(`BLOCKS`), 기지와 12개 구역(좀비·생존자 수, 보급), 거리의 떠돌이 좀비, 분대와 예비대, 전차, 헬기장, 곡사포 위치 |
+| `scenario.gd` | 시작 배치. 작전 지역 크기, 12개 구역의 자리와 용도(`SITES`), 좀비·생존자 수, 보급, 분대와 예비대, 전차, 헬기장, 곡사포 위치. `plan_map`과 `fill_map`이 `CityMap`을 부른다 |
 | `tank_spec.gd` | 전차 기종별 수치(속도, 포탑 회전, 장전, 폭발 반경). M1A2와 T-90 |
 | `tank.gd` | 전차 한 대의 주행, 포탑·옥상 기총 조준, 주포·동축·옥상 기총 사격, 좀비 깔아뭉개기 |
 | `machine_gun.gd` | 전차 기관총 하나의 점사와 명중 판정 |
@@ -43,6 +43,16 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `zone.gd` | 도시 구역 하나. 좀비 수와 마지막으로 관측한 수, 생존자, 보급량, 함락 진행, 착륙지 |
 | `squad.gd` | 병사 한 명. id가 CrowdSystem의 무리 번호와 같다. 병과, 소속 분대, 투입 여부, 피로 |
 | `battle_rules.gd` | 0.1초마다 도는 규칙. 전투 실행과 결과 반영(탄약, 사상자), 구역 탈환, 승패 판정 |
+
+### `scripts/map/`: 절차적 맵 생성의 규칙과 순서
+
+수치, 모델, 순서, 거리 소품은 여기서 정하고, 무거운 연산만 `native/src/map/`에 맡긴다. 수치의 근거는 텍사스주 Killeen의 도로 통계와 중부 텍사스 식생 자료다.
+
+| 파일 | 내용 |
+|------|------|
+| `texas_rules.gd` | 실측 통계, 용도별 블록 크기·건물·나무 비율, 모델 표. 바꿔도 다시 빌드하지 않는다 |
+| `city_map.gd` | 생성 순서. 시내, 철도, 개울의 자리와 구역 한가운데 건물, 용도별 건물 고르기, 진입로 |
+| `street_dresser.gd` | 차선, 침목, 가로등, 신호등, 버려진 차, 잔해, 떠돌이 좀비 자리 |
 
 ### `scripts/ui/`
 
@@ -59,11 +69,11 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 역할 |
 |------|------|
 | `asset_library.gd` | GLB 에셋과 구운 유닛 메시(`assets/models/v2/units/baked/`)를 읽는다. 파일이 없으면 임시 도형을 쓴다 |
-| `world_view.gd` | 구역 바닥과 상태 테두리, 차선을 만들고, `main.tscn`의 `World/Map`과 코드(`_place_from_code`)의 배치를 모아 건물·소품을 그린다. 모델의 실제 크기로 C++ 충돌·길찾기 장애물에 등록한다 |
+| `world_view.gd` | 구역 테두리를 그리고, `main.tscn`의 `World/Map`(기지), 코드(`_place_from_code`), 맵 생성기의 배치를 모아 건물·소품·나무를 그린다. 모델의 실제 크기로 C++ 충돌·길찾기 장애물에 등록한다 |
 | `tank_view.gd` | 전차 노드를 움직인다: 포탑, 포신 반동, 바퀴, 선택 고리. 사격 사건을 효과로 바꾼다 |
 | `blast_view.gd` | 포구 화염과 포탄 폭발 입자 |
 | `air_view.gd` | 헬기 모델과 로터, 헬기장, 곡사포 화염, 포격 폭발 |
-| `city_plan.gd` | 블록 지도를 읽어 건물, 나무, 길가 소품으로 빈 곳을 채운다. 이미 놓인 것은 건드리지 않고, 구조 지점과 전차 길은 비운다 |
+| `terrain_view.gd` | 맵 생성기가 정한 땅(`ground.gdshader`), 도로와 철도의 메시(`paving.gdshader`), 차선과 침목을 그린다 |
 | `vision_view.gd` | 아군 시야 밖을 어둡게 덮는다(`assets/shaders/vision.gdshader`). 픽셀화는 `pixel_grade.gdshader` |
 | `crowd_view.gd` | CrowdSystem이 만든 버퍼를 유닛 종류·LOD별 MultiMesh로 그린다 |
 | `squad_markers.gd` | 선택한 병사 발밑의 고리 |
@@ -117,9 +127,22 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 `assets/Improve/`의 `.py` 파일은 Codex가 Blender에서 에셋을 만들 때 쓰는 스크립트라 여기서는 다루지 않는다.
 
+## `native/src/map/`: 절차적 맵 생성의 무거운 연산
+
+`map_generator`가 GDScript(`scripts/map/`)에 아래 연산을 하나씩 내준다. 모델 이름과 수치는 모르고 번호와 규칙만 받는다.
+
+| 파일 | 내용 |
+|------|------|
+| `street_planner` | 큰길부터 동네길까지 도시를 블록으로 나누고 구역 자리를 떼어 낸다 |
+| `map_warp` | 바둑판 길을 휘어 놓는다. 구역과 시내, 큰길은 곧게 둔다 |
+| `ground_map` | 콘크리트·흙·무성함을 칠한 땅 그림 |
+| `building_planner` | 블록의 변과 안쪽에 건물을 겹치지 않게 채운다 |
+| `vegetation_planner` | 숲 무늬를 따라 나무, 덤불, 풀을 뿌린다 |
+| `map_grid`, `map_placer`, `map_random` | 겹침 검사, 놓기, 플랫폼과 상관없이 같은 난수와 잡음 |
+
 ## 맵 배치 바꾸기
 
-지면, 도로, 건물, 소품은 `scenes/main.tscn`의 `World/Map` 아래에 구역별로 있다.
+기지와 정문 앞의 건물과 소품은 `scenes/main.tscn`의 `World/Map` 아래에 있다. 나머지 도시와 자연은 절차적으로 만든다.
 
 - **에디터**: `Map` 안의 노드를 옮기거나 돌리거나 지운다. 새로 놓을 때는 `Map`이나 구역 폴더를 고른 채 `assets/models/` 아래 glb를 끌어다 놓는다. 저장하면 그림, 충돌, 길찾기, 엄폐에 모두 반영된다. 숨긴 노드는 놓지 않는다.
 - **한 줄로 놓는 것(철망, 방벽)**: `PropRow` 노드(`prop_row.gd`)를 쓴다. 인스펙터에서 모델, 개수(`count`), 간격(`spacing`), 비울 칸(`gaps`)을 바꾼다. 철망 출입구는 이웃한 두 칸을 비워야 병사가 지나간다.
@@ -128,6 +151,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 - glb가 아닌 노드(지면, 도로 등)는 보이기만 하고 유닛을 막지 않는다.
 - 가로등, 신호등, 나무, 기지 문은 길찾기를 막지 않지만 기둥에는 부딪힌다. 기둥 크기는 `world_view.gd`의 `POSTS`에 있다.
 - 그룹을 달지 않아도 통과되거나 엄폐가 안 되는 모델 목록은 `world_view.gd`의 `PASSABLE`, `NO_COVER`이다.
-- 구역 범위와 좀비 수는 `scripts/sim/scenario.gd`에 있다. 장면에 놓은 건물은 구역을 옮겨도 따라가지 않는다.
-- **도시 블록**: `scenario.gd`의 `BLOCKS` 글자를 바꾸면 그 블록의 건물 종류가 바뀐다(R 주택, W 연립과 아파트, C 상가, D 도심, I 공장과 창고, S 학교, P 공원, F 들판). 글자마다 쓰는 건물과 빽빽한 정도는 `city_plan.gd`의 `BUILDINGS`, `CHANCES`에 있다.
-- **맵 크기**: `BLOCKS`, `COLUMNS`, `ROWS`, `AREA`를 늘리고 `native/src/map_area.hpp`가 `AREA`를 덮게 한 뒤 다시 빌드한다.
+- 구역 범위와 좀비 수는 `scripts/sim/scenario.gd`에 있다. 구역은 `SITES`의 중심을 품은 블록에 맞춰 크기가 정해진다.
+- **도시와 자연**: 손으로 놓지 않고 `scripts/map/`과 `native/src/map/`이 만든다. `main.tscn`의 `Main` 노드에서 `map_seed`를 바꾸면 다른 도시가 나온다. 같은 번호면 늘 같은 맵이고, 0이면 게임마다 새로 고른다.
+- **생성 수치**: 블록 크기, 길 폭, 건물 종류와 빽빽한 정도, 나무가 자라는 정도는 `scripts/map/texas_rules.gd`에 모여 있다. 다시 빌드하지 않아도 된다.
+- **맵 크기**: `scenario.gd`의 `AREA`, `CITY`, `SITES`를 늘리고 `native/src/map_area.hpp`가 `AREA`를 덮게 한 뒤 다시 빌드한다.

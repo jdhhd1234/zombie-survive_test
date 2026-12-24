@@ -16,6 +16,9 @@ const ZONE_SIGHT: float = 62.0
 const TANK_SIGHT: float = 90.0
 const AIR_SIGHT: float = 100.0
 
+# 도시와 자연을 만드는 번호. 같은 번호면 같은 맵이고, 0이면 매번 새로 고른다.
+@export var map_seed: int = Scenario.DEFAULT_SEED
+
 var state: GameState
 var zones: Array[Zone]
 var squads: Array[Squad]
@@ -54,7 +57,11 @@ func _ready() -> void:
     var library := AssetLibrary.new()
 
     state = GameState.new()
-    zones = Scenario.create_zones()
+    if map_seed == 0:
+        map_seed = randi_range(1, 999999)
+    var map := Scenario.plan_map(map_seed)
+    zones = Scenario.create_zones(map)
+    Scenario.fill_map(map, zones, library)
     squads = Scenario.create_squads()
     crowd = CrowdSystem.new()
     crowd.set_combat_seed(20261216)
@@ -63,9 +70,9 @@ func _ready() -> void:
             PackedInt32Array(Balance.LOD_CAPACITIES))
     spawn_units(crowd, zones, squads)
 
-    world.build(zones, library)
+    world.build(zones, library, map)
     world.register_obstacles(crowd, library)
-    hordes.scatter(zones, crowd)
+    hordes.scatter(map.strays, crowd)
     tanks.setup(Scenario.create_tanks())
     world.register_obstacles(tanks.nav, library, TankForce.CLEARANCE)
     crowd_view.setup(crowd, library)

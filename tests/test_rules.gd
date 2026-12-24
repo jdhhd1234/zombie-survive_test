@@ -33,7 +33,7 @@ func _process(_delta: float) -> bool:
     _test_direct_control()
     _test_walks_past_post()
     _test_recruits()
-    _test_city_plan()
+    _test_map_generator()
     if _failures > 0:
         print("FAILED: %d" % _failures)
         quit(1)
@@ -50,7 +50,8 @@ func _check(condition: bool, text: String) -> void:
 
 
 func _world() -> Dictionary:
-    var zones := Scenario.create_zones()
+    var zones := Scenario.create_zones(
+            Scenario.plan_map(Scenario.DEFAULT_SEED))
     var squads := Scenario.create_squads()
     var crowd := CrowdSystem.new()
     MAIN.spawn_units(crowd, zones, squads)
@@ -604,7 +605,8 @@ func _test_fallen_rise() -> void:
 
 
 func _test_supply() -> void:
-    var zones := Scenario.create_zones()
+    var zones := Scenario.create_zones(
+            Scenario.plan_map(Scenario.DEFAULT_SEED))
     var supply := Supply.new()
     var ammo := supply.ammo
     supply.step(zones, Supply.PERIOD)
@@ -733,22 +735,8 @@ func _test_recruits() -> void:
             "survivors replace the fallen once each")
 
 
-func _test_city_plan() -> void:
-    # 같은 블록 지도로 만든 도시는 길이 뚫려 있고 구조 지점이 비어 있어야 한다.
-    var library := AssetLibrary.new()
-    var world := WorldView.new()
-    var map := Node3D.new()
-    map.name = "Map"
-    world.add_child(map)
-    root.add_child(world)
-    var zones := Scenario.create_zones()
-    world.build(zones, library)
-    var crowd := CrowdSystem.new()
-    world.register_obstacles(crowd, library)
-    _check(crowd.get_obstacle_count() > 3000, "the city is dense (%d)"
-            % crowd.get_obstacle_count())
-    for row in Scenario.BLOCKS:
-        _check(row.length() == Scenario.COLUMNS, "every block row is full")
+func _test_map_generator() -> void:
+    # 어떤 번호로 만들어도 길이 뚫려 있고 구조 지점이 비어 있어야 한다.
     _check(CrowdSystem.MAP_ORIGIN_X < Scenario.AREA.position.x
             and CrowdSystem.MAP_ORIGIN_Z < Scenario.AREA.position.y
             and CrowdSystem.MAP_ORIGIN_X + CrowdSystem.MAP_SIZE_X
@@ -756,9 +744,60 @@ func _test_city_plan() -> void:
             and CrowdSystem.MAP_ORIGIN_Z + CrowdSystem.MAP_SIZE_Z
                     > Scenario.AREA.end.y,
             "the native grids cover the whole area")
+    var library := AssetLibrary.new()
+    var first: PackedFloat32Array = []
+    var marks: Dictionary = {}
+    var strays: PackedVector3Array = []
+    for map_seed: int in [Scenario.DEFAULT_SEED, 7, 2026]:
+        var map := Scenario.plan_map(map_seed)
+        var zones := Scenario.create_zones(map)
+        Scenario.fill_map(map, zones, library)
+        _check_streets(map)
+        for site: Array in Scenario.SITES:
+            _check(site[2].is_empty() or not map.placements(site[2]).is_empty(),
+                    "seed %d has %s" % [map_seed, site[2]])
+        _check_zones(map, zones, library)
+        var oaks := map.placements("nature/live_oak")
+        _check(oaks != first, "another seed makes another map")
+        first = oaks
+        marks = map.marks
+        strays = map.strays
+    var again := Scenario.plan_map(2026)
+    Scenario.fill_map(again, Scenario.create_zones(again), library)
+    _check(first == again.placements("nature/live_oak")
+            and marks == again.marks and strays == again.strays,
+            "the same seed makes the same map")
+
+
+func _check_streets(map: CityMap) -> void:
+    # Killeen의 실측: 교차로의 74%가 삼거리, 길 끝의 18%가 막다른 길
+    var stats := map.core.get_road_stats()
+    var three_way := float(stats.y) / (stats.y + stats.z)
+    var dead_end := float(stats.x) / (stats.x + stats.y + stats.z)
+    _check(three_way > 0.6 and three_way < 0.88 and dead_end > 0.08
+            and dead_end < 0.28,
+            "the streets look Texan (%.2f three-way, %.2f dead ends)"
+            % [three_way, dead_end])
+
+
+func _check_zones(
+        map: CityMap, zones: Array[Zone], library: AssetLibrary
+) -> void:
+    var world := WorldView.new()
+    var scene := Node3D.new()
+    scene.name = "Map"
+    world.add_child(scene)
+    root.add_child(world)
+    world.build(zones, library, map)
+    var crowd := CrowdSystem.new()
+    world.register_obstacles(crowd, library)
+    _check(crowd.get_obstacle_count() > 6000, "the map is dense (%d)"
+            % crowd.get_obstacle_count())
     for zone in zones:
         if zone.id == Scenario.BASE_ZONE:
             continue
+        _check(minf(zone.rect.size.x, zone.rect.size.y) > 90.0,
+                "%s is large enough" % zone.display_name)
         var pickup := zone.pickup()
         _check(not crowd.is_nav_blocked(pickup),
                 "%s has a landing spot" % zone.display_name)

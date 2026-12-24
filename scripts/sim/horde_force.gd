@@ -59,8 +59,9 @@ func step(
 
 
 ## 거리 곳곳에 떠돌이 좀비를 풀어 둔다. 구역 좀비와 달리 승리 조건이 아니다.
-func scatter(zones: Array[Zone], crowd: CrowdSystem) -> void:
-    for stray in Scenario.create_strays(zones):
+func scatter(strays: PackedVector3Array, crowd: CrowdSystem) -> void:
+    # 자리는 x, z이고 y에 마릿수가 담겨 있다.
+    for stray in strays:
         infect(crowd, Vector3(stray.x, 0.0, stray.z), int(stray.y))
 
 

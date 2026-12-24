@@ -7,7 +7,8 @@ Names after "--" build only those models.
 Outputs under assets/models/v2:
     vehicles/transport_heli, vehicles/attack_heli: Body > Rotor, TailRotor
     vehicles/howitzer, buildings/tower, apartment, gas_station, motel,
-    rowhouse, warehouse, school, church, supermarket, props/water_tower
+    rowhouse, warehouse, school, church, supermarket, ranch_house,
+    brick_block, skyscraper, props/water_tower
     and the recoloured copies in TINTS
 The sources of the vehicles face -X; they are turned to -Y (Godot +Z).
 The helicopter sources have no blades: scripts/view/air_view.gd spins the
@@ -42,7 +43,12 @@ STATIC = {
     "school": ("buildings", 0, 40.0),
     "church": ("buildings", 2, 19.0),
     "supermarket": ("buildings", 1, 24.0),
+    "ranch_house": ("buildings", 0, 13.5),
+    "brick_block": ("buildings", 0, 20.0),
+    "skyscraper": ("buildings", 2, 80.0),
 }
+# Height factor for sources whose storeys came out too tall.
+SQUASH = {"brick_block": .74}
 # copy: (model it is made from, colour factor); no new Meshy model is needed
 TINTS = {
     "rowhouse_b": ("rowhouse", (.95, 1.35, 1.45)),
@@ -97,7 +103,8 @@ def load(name, axis, length):
     scale = length / (high[axis] - low[axis])
     centre = (low + high) / 2
     ob.data.transform(
-        Matrix.Scale(scale, 4)
+        Matrix.Diagonal((1, 1, SQUASH.get(name, 1), 1))
+        @ Matrix.Scale(scale, 4)
         @ Matrix.Translation((-centre.x, -centre.y, -low.z)))
     if name in SIDEWAYS:
         ob.data.transform(Matrix.Rotation(pi / 2, 4, "Z"))

@@ -32,3 +32,11 @@
 
 2026-12-23에 같은 방법(nano-banana 그림, meshy-t2.5 형태, meshy-n1 텍스처)으로 만들었다. 에셋 5개에 90크레딧을 썼다. 같은 스크립트가 크기를 맞추고, 비어 있던 연립주택 뒷벽을 막고, 색 변형을 만든다.
 이름: `rowhouse`, `warehouse`, `school`, `church`, `supermarket`. 색 변형: `rowhouse_b`, `warehouse_b`, `apartment_b`
+
+# Meshy로 직접 생성한 텍사스 맵 에셋
+
+2026-12-24에 96크레딧을 썼다.
+
+- 건물 `ranch_house`, `brick_block`, `skyscraper`: 위와 같은 방법(에셋마다 18크레딧). `build_meshy_operation.py`가 크기를 맞춘다.
+- 식물 `live_oak`, `juniper`, `cedar_elm`, `mesquite`, `shrub`, `prickly_pear`: text_to_3d(meshy-t2.5)로 형태만 만들었다(에셋마다 5크레딧). `build_meshy_nature.py`가 비율을 고치고 꼭짓점 색을 입힌다. `grass_tuft`는 이 스크립트가 직접 만든다.
+- 바닥 그림 4장(12크레딧): 배경이 지워져 쓰지 못했다. 아스팔트의 금만 `../ground-assets/cracks_source.png`로 남겼다.

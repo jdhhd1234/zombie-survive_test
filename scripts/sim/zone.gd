@@ -45,7 +45,7 @@ func pickup() -> Vector3:
     var side := 1.0
     if center().z < 0.0:
         side = -1.0
-    return center() + Vector3(0.0, 0.0, 46.0 * side)
+    return center() + Vector3(0.0, 0.0, (rect.size.y * 0.5 - 4.0) * side)
 
 
 func contains(point: Vector3) -> bool:

@@ -300,12 +300,15 @@ void LodSelector::selectLods(const std::array<LodRule, LOD_COUNT>& rules, UnitLo
 | `.\build.ps1` | 에디터용 Windows debug 빌드 |
 | `.\build.ps1 web -Serve` | 웹 debug 빌드와 내보내기 후 `http://localhost:8060`에서 실행 |
 | `.\build.ps1 web -Release` | 배포용 빌드, 결과물은 `build/web/` |
+| `vercel deploy build/web --project zunion --prod` | 위에서 만든 `build/web/`을 Vercel에 정적 파일로 올린다. 처음 한 번은 `--create-if-missing`을 붙인다 |
 
 | 도구 | 버전 | 위치 |
 |------|------|------|
 | Godot | 4.7.2 (비 Mono) | `build.ps1`의 `-Godot`으로 변경 가능 |
 | godot-cpp | 10.0.1-stable (API 4.7) | `native/godot-cpp`, 없으면 자동으로 받음 |
 | Emscripten | 4.0.20 | `~/emsdk`, `-Emsdk`로 변경 가능 |
+
+Vercel 서버에서는 Godot과 Emscripten을 빌드하지 않으므로 GitHub 저장소를 연결하지 않고 로컬에서 만든 결과물을 올린다. 스레드를 쓰지 않아 COOP/COEP 헤더는 필요 없다. 파일 하나가 100MB(Hobby 플랜의 한도)를 넘지 않도록 작업용 원본인 `assets/Improve/`는 `export_presets.cfg`에서 내보내기 대상에서 뺐다.
 
 Godot을 업데이트하면 브라우저 콘솔의 `Build configuration`에 표시되는 Emscripten 버전을 확인하고 `build.ps1`도 맞춘다.
 
