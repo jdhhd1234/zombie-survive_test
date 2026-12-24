@@ -1,6 +1,7 @@
 extends SceneTree
 ## 게임 규칙 테스트. 실행:
 ## godot --headless --path . --script res://tests/test_rules.gd
+## 뒤에 "-- 0 4"처럼 붙이면 넷으로 나눈 것 가운데 첫 조각만 돌린다.
 
 const MAIN := preload("res://scripts/main.gd")
 
@@ -9,39 +10,57 @@ var _failures: int = 0
 
 func _process(_delta: float) -> bool:
     # 카메라 전역 변환이 필요한 검사가 있어 트리가 돈 뒤에 실행한다.
-    _test_spawn()
-    _test_zone_recapture()
-    _test_soldiers_fire()
-    _test_horde_hears_and_relays()
-    _test_outcomes()
-    _test_unit_poses()
-    _test_obstacle_path()
-    _test_team_keeps_apart()
-    _test_map_placement()
-    _test_tank_guns()
-    _test_tank_drives()
-    _test_move_order_first()
-    _test_bodies_do_not_overlap()
-    _test_detour_around_tank()
-    _test_tank_hull_stays_out()
-    _test_vision()
-    _test_raid_takes_empty_zone()
-    _test_fallen_rise()
-    _test_supply()
-    _test_fire_support()
-    _test_evacuation()
-    _test_direct_control()
-    _test_walks_past_post()
-    _test_recruits()
-    _test_map_generator()
-    _test_survivors_bitten()
-    _test_death_events()
-    _test_construction()
-    _test_production()
-    _test_shelter_capacity()
-    _test_forward_helipad()
-    _test_veterancy()
-    _test_pilot_gunship()
+    var tests: Array[Callable] = [
+        _test_spawn,
+        _test_zone_recapture,
+        _test_soldiers_fire,
+        _test_horde_hears_and_relays,
+        _test_outcomes,
+        _test_unit_poses,
+        _test_obstacle_path,
+        _test_team_keeps_apart,
+        _test_map_placement,
+        _test_tank_guns,
+        _test_tank_drives,
+        _test_move_order_first,
+        _test_bodies_do_not_overlap,
+        _test_detour_around_tank,
+        _test_tank_hull_stays_out,
+        _test_vision,
+        _test_raid_takes_empty_zone,
+        _test_fallen_rise,
+        _test_supply,
+        _test_fire_support,
+        _test_evacuation,
+        _test_direct_control,
+        _test_walks_past_post,
+        _test_recruits,
+        _test_map_generator,
+        _test_survivors_bitten,
+        _test_death_events,
+        _test_construction,
+        _test_production,
+        _test_shelter_capacity,
+        _test_forward_helipad,
+        _test_veterancy,
+        _test_pilot_gunship,
+        _test_mutants,
+        _test_boomer,
+        _test_fester_and_flybat,
+        _test_vehicle_loss,
+        _test_transport,
+        _test_building_collapse,
+        _test_car_chain,
+    ]
+    var part := 0
+    var parts := 1
+    var args := OS.get_cmdline_user_args()
+    if args.size() == 2:
+        part = int(args[0])
+        parts = int(args[1])
+    for i in tests.size():
+        if i % parts == part:
+            tests[i].call()
     if _failures > 0:
         print("FAILED: %d" % _failures)
         quit(1)
@@ -1085,3 +1104,227 @@ func _test_pilot_gunship() -> void:
     _run_support(world, support, 40.0)
     _check(not heli.manual and heli.is_ready(),
             "an empty tank sends it home")
+
+
+func _zombie_crowd(kind: int, at: Vector3, count: int) -> CrowdSystem:
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(100, 0.0, Balance.CROWD_SPACING, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, at, count)
+    if kind != Balance.KIND_ZOMBIE:
+        crowd.mutate_units(100, kind, count)
+    return crowd
+
+
+func _test_mutants() -> void:
+    var crowd := _zombie_crowd(Balance.KIND_ZOMBIE, Vector3.ZERO, 300)
+    HordeForce.mutate(crowd, 100, 300)
+    _check(crowd.get_group_size(100) == 300, "mutation keeps the head count")
+    _check(crowd.get_zombies_near(Vector3.ZERO, 100.0).size() == 300,
+            "every kind of infected counts as a zombie")
+    _check(crowd.mutate_units(100, Balance.KIND_FESTER, 999) < 300 - 10,
+            "some of the horde had already mutated")
+    _check(not crowd.is_zombie_kind(Balance.KIND_CIVILIAN),
+            "civilians are not zombies")
+
+
+func _test_boomer() -> void:
+    # 차량을 보면 달려와 터지고 장갑을 크게 깎는다.
+    var crowd := _zombie_crowd(Balance.KIND_BOOMER, Vector3(30, 0, 0), 1)
+    var force := TankForce.new()
+    force.setup([Tank.new(TankSpec.stryker(), Vector3.ZERO, 0.0)])
+    var lost: Array[Tank] = []
+    var blasts := 0
+    for step in 200:
+        crowd.set_bodies(force.bodies())
+        crowd.set_vehicles(force.bodies())
+        _step(crowd)
+        blasts += crowd.get_blast_events().size()
+        lost.append_array(force.take_damage(crowd))
+        if not lost.is_empty():
+            break
+    _check(crowd.get_group_size(100) == 0 and lost.size() == 1,
+            "a boomer runs to a vehicle and destroys it")
+    _check(blasts == CrowdSystem.BLAST_EVENT_FIELDS, "one boomer, one blast")
+
+    # 무리 속에서 쏴 죽이면 둘레의 좀비가 함께 죽는다.
+    crowd = _zombie_crowd(Balance.KIND_ZOMBIE, Vector3.ZERO, 9)
+    crowd.mutate_units(100, Balance.KIND_BOOMER, 1)
+    for zombie in crowd.get_zombies_near(Vector3.ZERO, 1.5):
+        var at := Vector3(zombie.x, 0.0, zombie.y)
+        crowd.add_strike(at, at, 0.7, 5000.0, false)
+    _step(crowd)
+    _check(crowd.get_group_size(100) < 4,
+            "a boomer shot in the horde takes the horde with it (%d left)"
+            % crowd.get_group_size(100))
+
+
+func _test_fester_and_flybat() -> void:
+    # 벽 너머의 병사에게: 페스터는 돌아서, 플라이베트는 넘어서 온다.
+    var reached: Dictionary = {}
+    for kind: int in [Balance.KIND_ZOMBIE, Balance.KIND_FESTER,
+            Balance.KIND_FLYBAT]:
+        var crowd := _zombie_crowd(kind, Vector3(20, 0, 0), 1)
+        crowd.add_obstacle(
+                Vector3(10, 0, 0), Vector2(4, 40), 0.0, false, 12.0)
+        crowd.set_formation(0, 0.0, Balance.SQUAD_SPACING, false)
+        crowd.add_units(Balance.KIND_CIVILIAN, 0, Vector3.ZERO, 1)
+        reached[kind] = 999
+        for step in 400:
+            _step(crowd)
+            if crowd.get_group_center(100).length() < 2.0:
+                reached[kind] = step
+                break
+    _check(reached[Balance.KIND_FESTER] * 1.6 < reached[Balance.KIND_ZOMBIE],
+            "festers outrun plain zombies (%s)" % reached)
+    _check(reached[Balance.KIND_FLYBAT] < reached[Balance.KIND_FESTER],
+            "flybats cross the building (%s)" % reached)
+
+    # 높이 난 플라이베트에게 폭발은 닿지 않고 총은 닿는다.
+    var sky := _zombie_crowd(Balance.KIND_FLYBAT, Vector3.ZERO, 1)
+    var under := sky.get_group_center(100)
+    sky.add_strike(under, under, 8.0, 1000.0, true)
+    _step(sky)
+    _check(sky.get_group_size(100) == 1, "blasts pass under a flybat")
+    sky.add_strike(under, under, 1.6, 1000.0, true)
+    _step(sky)
+    _check(sky.get_group_size(100) == 0, "direct fire brings it down")
+
+
+func _test_vehicle_loss() -> void:
+    var force := TankForce.new()
+    force.setup(Scenario.create_tanks())
+    var count := force.tanks.size()
+    var chosen := TankSelection.new()
+    chosen.ids = [0, 2]
+    force.remove(1)
+    chosen.forget(1)
+    _check(force.tanks.size() == count - 1 and chosen.ids == [0, 1],
+            "losing a vehicle shifts the ones behind it")
+    force.move(0.1)
+
+    # 보통 좀비도 사람이 없으면 차를 두드린다.
+    var crowd := _zombie_crowd(Balance.KIND_ZOMBIE, Vector3(8, 0, 0), 20)
+    force.setup([Tank.new(TankSpec.stryker(), Vector3.ZERO, 0.0)])
+    var full := force.tanks[0].health
+    for step in 150:
+        crowd.set_bodies(force.bodies())
+        crowd.set_vehicles(force.bodies())
+        _step(crowd)
+        force.take_damage(crowd)
+    var worn := force.tanks[0].health
+    _check(worn < full and worn > full * 0.5,
+            "a horde wears a parked vehicle down (%.0f)" % worn)
+    force.repair([], Rect2(-10, -10, 20, 20), 5.0)
+    _check(force.tanks[0].health > worn, "the base repairs vehicles")
+
+
+func _test_transport() -> void:
+    var world := _quiet_city()
+    var transport := Transport.new()
+    var stryker := Tank.new(TankSpec.stryker(), Vector3(80, 0, 0), 0.0)
+    var ids: Array[int] = []
+    for i in 16:
+        ids.append(i)
+    _check(transport.order_board(ids, stryker, world.squads, world.crowd)
+            == 12, "a Stryker takes twelve")
+    var battle := BattleRules.new()
+    for step in 400:
+        world.crowd.update(Balance.SIM_STEP)
+        battle.step(world.state, world.zones, world.squads, world.crowd,
+                Balance.SIM_STEP)
+        transport.step(world.squads, world.crowd)
+    _check(stryker.passengers.size() == 12,
+            "twelve soldiers climb in (%d)" % stryker.passengers.size())
+    var rider := stryker.passengers[0]
+    _check(world.crowd.get_group_size(rider.id) == 0
+            and not rider.is_on_foot(), "riders leave the field")
+    stryker.position = Vector3(110, 0, 0)
+    battle.step(world.state, world.zones, world.squads, world.crowd,
+            Balance.SIM_STEP)
+    _check(rider.position == stryker.position, "riders move with the vehicle")
+    _check(transport.unload(stryker, world.crowd) == 12
+            and world.crowd.get_group_size(rider.id) == 1
+            and rider.is_on_foot(), "they dismount as units again")
+
+    var bradley := Tank.new(TankSpec.bradley(), Vector3(110, 0, 10), 0.0)
+    _check(transport.order_board(ids, bradley, world.squads, world.crowd)
+            == 8, "a Bradley takes eight")
+    for i in 8:
+        world.crowd.remove_units(i, 1)
+        world.squads[i].carrier = bradley
+        bradley.passengers.append(world.squads[i])
+    var lost := transport.bail_out(bradley, world.crowd)
+    var alive := 0
+    for i in 8:
+        alive += world.squads[i].soldiers
+    _check(lost + alive == 8 and bradley.passengers.is_empty(),
+            "some escape a burning vehicle (%d lost)" % lost)
+
+
+func _prop(model: String, at: Vector3, crowd: CrowdSystem) -> PropSite:
+    var site := PropSite.new()
+    site.model = model
+    site.placement = Transform3D(Basis.IDENTITY, at)
+    var size := AssetLibrary.new().model_mesh(model).get_aabb().size
+    site.obstacles.append([crowd, crowd.add_obstacle(
+            at, Vector2(size.x, size.z), 0.0, true, size.y)])
+    return site
+
+
+func _test_building_collapse() -> void:
+    var crowd := CrowdSystem.new()
+    var library := AssetLibrary.new()
+    var ruins := Ruins.new()
+    var house := _prop("buildings/house_b", Vector3(30, 0, 0), crowd)
+    var tower := _prop("buildings/tower", Vector3(90, 0, 0), crowd)
+    ruins.setup([house, tower], library)
+    var fallen: Array[int] = []
+    ruins.collapsed.connect(func(id: int) -> void: fallen.append(id))
+    _check(crowd.is_nav_blocked(Vector3(30, 0, 0)), "a house blocks the way")
+
+    # 한 발로는 금만 가고, 피로가 쌓여야 무너진다.
+    var spec := TankSpec.m1a2()
+    ruins.blast(Vector3(24, 0, 0), spec.blast_radius, spec.blast_damage)
+    ruins.advance(crowd, 0.1)
+    var scarred := ruins.core.get_health(0)
+    _check(scarred < 1.0 and scarred > 0.0,
+            "one shell scars a house (%.2f)" % scarred)
+    var shells := 1
+    while fallen.is_empty() and shells < 12:
+        ruins.blast(Vector3(24, 0, 0), spec.blast_radius, spec.blast_damage)
+        shells += 1
+        for step in 10:
+            ruins.advance(crowd, 0.1)
+    _check(fallen == [0] and shells > 1,
+            "repeated shells bring it down (%d)" % shells)
+    _check(not crowd.is_nav_blocked(Vector3(30, 0, 0)),
+            "the rubble can be crossed")
+    _check(ruins.core.get_health(1) == 1.0, "the next building stands")
+
+    # 받치는 벽이 상하면 더 맞지 않아도 피로로 무너진다.
+    var hits := 0
+    while ruins.core.get_health(1) > 0.6 and hits < 60:
+        ruins.blast(Vector3(82, 0, 0), 9.0, 900.0)
+        hits += 1
+    _check(hits > shells, "a tower is tougher than a house (%d)" % hits)
+    for step in 900:
+        ruins.advance(crowd, 0.1)
+    _check(1 in fallen, "fatigue finishes a badly damaged tower")
+
+
+func _test_car_chain() -> void:
+    var crowd := _zombie_crowd(Balance.KIND_ZOMBIE, Vector3(5, 0, 3), 4)
+    var ruins := Ruins.new()
+    var cars: Array[PropSite] = []
+    for i in 3:
+        cars.append(_prop(
+                "props/wrecked_car", Vector3(i * 7.0, 0, 0), crowd))
+    ruins.setup(cars, AssetLibrary.new())
+    var blown: Array[int] = []
+    ruins.car_exploded.connect(func(id: int) -> void: blown.append(id))
+    ruins.blast(Vector3.ZERO, 4.0, 400.0)
+    for step in 40:
+        ruins.step(crowd, Balance.SIM_STEP)
+        crowd.update_combat(Balance.SIM_STEP, true)
+    _check(blown == [0, 1, 2], "parked cars blow up in a chain %s" % [blown])
+    _check(crowd.get_group_size(100) == 0, "the chain kills zombies nearby")

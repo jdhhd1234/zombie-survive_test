@@ -37,7 +37,7 @@ void CombatSenses::markUnits(const CrowdData& crowd, CombatScratch& scratch)
         {
             scratch.isPrey[i] = 1;
         }
-        else if (crowd.kind[i] == UNIT_KIND_ZOMBIE)
+        else if (KIND_IS_ZOMBIE[crowd.kind[i]])
         {
             scratch.isZombie[i] = 1;
         }

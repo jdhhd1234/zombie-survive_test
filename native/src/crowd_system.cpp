@@ -38,6 +38,17 @@ int CrowdSystem::removeUnits(int group, int count)
     return mover.removeUnits(crowd, groups, group, count);
 }
 
+int CrowdSystem::mutateUnits(int group, int kind, int count)
+{
+    ERR_FAIL_COND_V(!isZombieKind(kind), 0);
+    return mover.mutate(crowd, group, kind, count);
+}
+
+bool CrowdSystem::isZombieKind(int kind) const
+{
+    return kind >= 0 && kind < UNIT_KIND_COUNT && KIND_IS_ZOMBIE[static_cast<std::size_t>(kind)];
+}
+
 void CrowdSystem::setGroupTarget(int group, const godot::Vector3& target)
 {
     ERR_FAIL_COND(group < 0);
@@ -70,9 +81,15 @@ int CrowdSystem::getUnitCount() const
     return static_cast<int>(crowd.x.size());
 }
 
-void CrowdSystem::addObstacle(const godot::Vector3& center, const godot::Vector2& size, float yaw, bool cover)
+int CrowdSystem::addObstacle(const godot::Vector3& center, const godot::Vector2& size, float yaw, bool cover,
+    float height)
 {
-    nav.addObstacle(center.x, center.z, size.x, size.y, yaw, cover);
+    return nav.addObstacle(center.x, center.z, size.x, size.y, yaw, cover, height);
+}
+
+void CrowdSystem::removeObstacle(int index)
+{
+    nav.removeObstacle(index);
 }
 
 void CrowdSystem::addPost(const godot::Vector3& center, float width)
@@ -83,12 +100,38 @@ void CrowdSystem::addPost(const godot::Vector3& center, float width)
 void CrowdSystem::setBodies(const godot::PackedFloat32Array& values)
 {
     ERR_FAIL_COND(values.size() % BODY_FIELDS != 0);
+    bodies.setBodies(toBoxes(values));
+}
+
+void CrowdSystem::setVehicles(const godot::PackedFloat32Array& values)
+{
+    ERR_FAIL_COND(values.size() % BODY_FIELDS != 0);
+    combat.setVehicles(toBoxes(values));
+}
+
+std::vector<NavObstacle> CrowdSystem::toBoxes(const godot::PackedFloat32Array& values) const
+{
     std::vector<NavObstacle> list;
     for (std::int64_t i = 0; i < values.size(); i += BODY_FIELDS)
     {
         list.push_back(nav.makeBox(values[i], values[i + 1], values[i + 3], values[i + 4], values[i + 2]));
     }
-    bodies.setBodies(list);
+    return list;
+}
+
+godot::PackedFloat32Array CrowdSystem::getVehicleBites() const
+{
+    return toPacked(combat.getVehicleBites());
+}
+
+godot::PackedFloat32Array CrowdSystem::getVehicleBlasts() const
+{
+    return toPacked(combat.getVehicleBlasts());
+}
+
+godot::PackedFloat32Array CrowdSystem::getBlastEvents() const
+{
+    return toPacked(combat.getBlastEvents());
 }
 
 godot::Vector3 CrowdSystem::pushOut(const godot::Vector3& point) const
@@ -148,10 +191,10 @@ void CrowdSystem::updateCombat(float delta, bool hasAmmo)
 }
 
 void CrowdSystem::addStrike(const godot::Vector3& from, const godot::Vector3& at, float radius, float damage,
-    bool loud)
+    bool loud, bool hostile)
 {
     ERR_FAIL_COND(radius <= 0.0f);
-    combat.addStrike(Strike{ from.x, from.z, at.x, at.z, radius, damage, loud });
+    combat.addStrike(Strike{ from.x, from.z, at.x, at.z, radius, damage, loud, hostile });
 }
 
 godot::PackedVector2Array CrowdSystem::getZombiesNear(const godot::Vector3& center, float radius) const
@@ -161,7 +204,7 @@ godot::PackedVector2Array CrowdSystem::getZombiesNear(const godot::Vector3& cent
     {
         const float dx = crowd.x[i] - center.x;
         const float dz = crowd.z[i] - center.z;
-        if (crowd.kind[i] == UNIT_KIND_ZOMBIE && crowd.agent.hp[i] > 0.0f && dx * dx + dz * dz <= radius * radius)
+        if (KIND_IS_ZOMBIE[crowd.kind[i]] && crowd.agent.hp[i] > 0.0f && dx * dx + dz * dz <= radius * radius)
         {
             found.push_back(godot::Vector2(crowd.x[i], crowd.z[i]));
         }
@@ -246,7 +289,7 @@ int CrowdSystem::getGroupStateCount(int group, int state) const
     int count = 0;
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
-        if (crowd.group[i] == group && crowd.kind[i] != UNIT_KIND_ZOMBIE && crowd.kind[i] != UNIT_KIND_CIVILIAN
+        if (crowd.group[i] == group && crowd.kind[i] <= UNIT_KIND_ENGINEER
             && crowd.agent.state[i] == state)
         {
             ++count;
@@ -321,7 +364,7 @@ void CrowdSystem::updateRender(godot::Camera3D* camera, float viewportHeight, fl
     lodData.lod.resize(crowd.x.size(), LOD_HIDDEN);
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
-        if (crowd.kind[i] == UNIT_KIND_ZOMBIE && !vision.isSeen(crowd.x[i], crowd.z[i]))
+        if (KIND_IS_ZOMBIE[crowd.kind[i]] && !vision.isSeen(crowd.x[i], crowd.z[i]))
         {
             lodData.screenPixels[i] = 0.0f;
         }
@@ -364,6 +407,13 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("set_formation", "group", "speed", "spacing", "scatter"), &CrowdSystem::setFormation);
     ClassDB::bind_method(D_METHOD("add_units", "kind", "group", "center", "count"), &CrowdSystem::addUnits);
     ClassDB::bind_method(D_METHOD("remove_units", "group", "count"), &CrowdSystem::removeUnits);
+    ClassDB::bind_method(D_METHOD("mutate_units", "group", "kind", "count"), &CrowdSystem::mutateUnits);
+    ClassDB::bind_method(D_METHOD("is_zombie_kind", "kind"), &CrowdSystem::isZombieKind);
+    ClassDB::bind_method(D_METHOD("remove_obstacle", "index"), &CrowdSystem::removeObstacle);
+    ClassDB::bind_method(D_METHOD("set_vehicles", "values"), &CrowdSystem::setVehicles);
+    ClassDB::bind_method(D_METHOD("get_vehicle_bites"), &CrowdSystem::getVehicleBites);
+    ClassDB::bind_method(D_METHOD("get_vehicle_blasts"), &CrowdSystem::getVehicleBlasts);
+    ClassDB::bind_method(D_METHOD("get_blast_events"), &CrowdSystem::getBlastEvents);
     ClassDB::bind_method(D_METHOD("set_group_target", "group", "target"), &CrowdSystem::setGroupTarget);
     ClassDB::bind_method(D_METHOD("get_group_center", "group"), &CrowdSystem::getGroupCenter);
     ClassDB::bind_method(D_METHOD("get_group_size", "group"), &CrowdSystem::getGroupSize);
@@ -371,7 +421,8 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_unit_count"), &CrowdSystem::getUnitCount);
     ClassDB::bind_method(D_METHOD("update", "delta"), &CrowdSystem::update);
     ClassDB::bind_method(D_METHOD("update_combat", "delta", "has_ammo"), &CrowdSystem::updateCombat);
-    ClassDB::bind_method(D_METHOD("add_strike", "from", "at", "radius", "damage", "loud"), &CrowdSystem::addStrike);
+    ClassDB::bind_method(D_METHOD("add_strike", "from", "at", "radius", "damage", "loud", "hostile"),
+        &CrowdSystem::addStrike, DEFVAL(false));
     ClassDB::bind_method(D_METHOD("get_zombies_near", "center", "radius"), &CrowdSystem::getZombiesNear);
     ClassDB::bind_method(D_METHOD("find_path", "from", "to"), &CrowdSystem::findPath);
     ClassDB::bind_method(D_METHOD("set_group_skill", "group", "skill"), &CrowdSystem::setGroupSkill);
@@ -383,7 +434,8 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_shot_events"), &CrowdSystem::getShotEvents);
     ClassDB::bind_method(D_METHOD("get_shout_events"), &CrowdSystem::getShoutEvents);
     ClassDB::bind_method(D_METHOD("get_alerted_zombie_count"), &CrowdSystem::getAlertedZombieCount);
-    ClassDB::bind_method(D_METHOD("add_obstacle", "center", "size", "yaw", "cover"), &CrowdSystem::addObstacle);
+    ClassDB::bind_method(D_METHOD("add_obstacle", "center", "size", "yaw", "cover", "height"),
+        &CrowdSystem::addObstacle, DEFVAL(3.0f));
     ClassDB::bind_method(D_METHOD("add_post", "center", "width"), &CrowdSystem::addPost);
     ClassDB::bind_method(D_METHOD("set_bodies", "values"), &CrowdSystem::setBodies);
     ClassDB::bind_method(D_METHOD("push_out", "point"), &CrowdSystem::pushOut);
@@ -405,6 +457,7 @@ void CrowdSystem::_bind_methods()
     BIND_CONSTANT(UNIT_KIND_COUNT);
     BIND_CONSTANT(SHOT_EVENT_FIELDS);
     BIND_CONSTANT(DEATH_EVENT_FIELDS);
+    BIND_CONSTANT(BLAST_EVENT_FIELDS);
     BIND_CONSTANT(LOD_COUNT);
     BIND_CONSTANT(MAP_ORIGIN_X);
     BIND_CONSTANT(MAP_ORIGIN_Z);

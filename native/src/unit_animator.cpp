@@ -92,7 +92,7 @@ std::uint8_t UnitAnimator::choosePose(const CrowdData& crowd, std::size_t index)
     {
         pose = POSE_MOVE;
     }
-    if (kind == UNIT_KIND_ZOMBIE)
+    if (KIND_IS_ZOMBIE[static_cast<std::size_t>(kind)])
     {
         if (!moving && crowd.agent.aggro[index] != 0)
         {

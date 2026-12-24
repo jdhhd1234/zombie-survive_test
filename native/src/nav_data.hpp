@@ -30,6 +30,9 @@ struct NavObstacle
     float cosA = 1.0f;
     float sinA = 0.0f;
     float round = 0.0f;
+    float height = 0.0f; // 날아서 넘을 때 넘어야 하는 높이
+    bool blocksPath = true;
+    bool gone = false;   // 무너져 없어진 장애물. 번호를 지키려고 배열에는 남겨 둔다
 };
 
 // 몸을 숨길 수 있는 자리. normal은 엄폐물 바깥쪽(숨은 병사의 등 쪽)을 향한다.

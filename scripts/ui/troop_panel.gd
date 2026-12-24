@@ -19,6 +19,7 @@ class TeamCount:
     var fighting: int = 0
     var moving: int = 0
     var chosen: int = 0
+    var riding: int = 0
     var experience: float = 0.0
     var kind_name: String = ""
 
@@ -63,7 +64,9 @@ func refresh(
         ranks[squad.rank()] += 1
         count.alive += 1
         count.experience += squad.experience
-        if _is_fighting(squad, crowd):
+        if squad.carrier != null:
+            count.riding += 1
+        elif _is_fighting(squad, crowd):
             count.fighting += 1
         if squad.moving:
             count.moving += 1
@@ -92,6 +95,9 @@ func _show(card: UnitCard, team: int, count: TeamCount) -> void:
     elif count.fighting > 0:
         state = "교전 %d" % count.fighting
         color = HudStyle.FIGHT_COLOR
+    elif count.riding > 0:
+        state = "탑승 %d" % count.riding
+        color = HudStyle.MOVE_COLOR
     elif count.moving > 0:
         state = "이동"
         color = HudStyle.MOVE_COLOR

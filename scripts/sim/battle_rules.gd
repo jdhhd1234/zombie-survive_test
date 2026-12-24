@@ -78,6 +78,10 @@ func _locate_squads(
         squad.zone_id = -1
         if squad.soldiers == 0:
             continue
+        if squad.carrier != null:
+            squad.position = squad.carrier.position
+            squad.moving = squad.carrier.is_moving()
+            continue
         var center := crowd.get_group_center(squad.id)
         squad.position = center
         if squad.moving:

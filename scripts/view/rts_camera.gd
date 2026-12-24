@@ -16,6 +16,9 @@ const SMOOTHING: float = 14.0
 const PAN_SPEED: float = 0.8
 const ROTATE_SPEED: float = 1.6
 const BOUNDS := Scenario.AREA
+const SHAKE_TIME: float = 0.6
+const SHAKE_RANGE: float = 220.0  # 화면 가운데에서 이보다 먼 폭발은 흔들지 않는다
+const SHAKE_SIZE: float = 0.012  # 보는 거리에 대한 흔들림 폭의 비율
 
 var focus := Vector3(10.0, 0.0, 0.0)
 var distance: float = 150.0
@@ -27,6 +30,7 @@ var _goal_focus := focus
 var _goal_distance: float = distance
 var _goal_yaw: float = yaw
 var _dragging: bool = false
+var _shake: float = 0.0
 
 
 func _ready() -> void:
@@ -62,6 +66,13 @@ func snap_to(point: Vector3, new_distance: float, new_yaw: float = 0.0) -> void:
     _apply()
 
 
+## 폭발에 화면이 흔들린다. 멀거나 높이서 볼수록 약하다.
+func shake(at: Vector3, strength: float) -> void:
+    var near_share := 1.0 - focus.distance_to(at) / SHAKE_RANGE
+    var zoom_share := clampf(1.3 - distance / 300.0, 0.0, 1.0)
+    _shake = maxf(_shake, strength * maxf(0.0, near_share) * zoom_share)
+
+
 func ground_point(screen_position: Vector2) -> Vector3:
     var origin := project_ray_origin(screen_position)
     var normal := project_ray_normal(screen_position)
@@ -92,6 +103,10 @@ func _process(delta: float) -> void:
     distance = lerpf(distance, _goal_distance, blend)
     yaw = lerpf(yaw, _goal_yaw, blend)
     _apply()
+    _shake = maxf(0.0, _shake - delta / SHAKE_TIME)
+    var sway := _shake * distance * SHAKE_SIZE
+    h_offset = randf_range(-sway, sway)
+    v_offset = randf_range(-sway, sway)
 
 
 func _unhandled_input(event: InputEvent) -> void:

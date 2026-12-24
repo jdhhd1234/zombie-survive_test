@@ -11,7 +11,12 @@ class NavWorld
 public:
     void clear();
     // size는 회전 전 X, Z 길이(m), yaw는 라디안이다. cover면 가장자리에 엄폐 지점을 만든다.
-    void addObstacle(float x, float z, float sizeX, float sizeZ, float yaw, bool cover);
+    // 돌려주는 번호로 removeObstacle을 부를 수 있다.
+    int addObstacle(float x, float z, float sizeX, float sizeZ, float yaw, bool cover, float height);
+    // 무너진 건물을 치운다. 그 자리로 다시 다닐 수 있다.
+    void removeObstacle(int index);
+    // (x, z) 둘레에서 가장 높은 장애물의 높이. 없으면 0
+    float heightAt(float x, float z) const;
     // 가로등처럼 가는 원기둥. 몸은 막지만 길찾기 칸은 막지 않는다.
     void addPost(float x, float z, float width);
     NavObstacle makeBox(float x, float z, float sizeX, float sizeZ, float yaw) const;
@@ -36,7 +41,9 @@ public:
 private:
     int cellOf(float x, float z) const;
     bool inside(const NavObstacle& box, float x, float z, float inflate) const;
-    void rasterize(int index, bool blocksPath);
+    void rasterize(int index);
+    // 장애물이 걸치는 칸 번호를 out에 담는다.
+    void coveredCells(const NavObstacle& box, std::vector<int>& out) const;
     void addCoverEdges(const NavObstacle& box);
     void addCoverPoint(float x, float z, float normalX, float normalZ);
     void hideCoveredPoints(const NavObstacle& box);

@@ -11,6 +11,14 @@ const KIND_INFANTRY: int = 0
 const KIND_ENGINEER: int = 1
 const KIND_ZOMBIE: int = 2
 const KIND_CIVILIAN: int = 3
+# 특수 좀비. 능력치는 native/src/ai/combat_tuning.hpp의 KIND_TRAITS에 있다.
+const KIND_BOOMER: int = 4  # 차량으로 달려가 터진다
+const KIND_FLYBAT: int = 5  # 건물을 넘어 날아온다
+const KIND_FESTER: int = 6  # 병사보다 빨리 달린다
+# 보통 좀비 이만큼마다 하나씩 섞는다
+const MUTANT_SHARES: Dictionary = {
+    KIND_BOOMER: 130, KIND_FLYBAT: 70, KIND_FESTER: 28,
+}
 
 # 무리 번호: 병사는 0부터, 구역 좀비는 100 + 구역, 생존자는 150 + 구역,
 # 버림받은 생존자는 180 + 구역, 습격과 되살아난 좀비는 200부터 차례로 쓴다.

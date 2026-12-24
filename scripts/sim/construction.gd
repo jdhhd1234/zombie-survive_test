@@ -112,6 +112,8 @@ func _labour(
     for squad in squads:
         if squad.kind != Balance.KIND_ENGINEER or squad.soldiers == 0:
             continue
+        if squad.carrier != null:
+            continue
         if squad.moving or not reach.has_point(_flat(squad.position)):
             continue
         done += ENGINEER_RATE * delta

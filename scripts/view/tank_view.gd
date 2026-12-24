@@ -7,13 +7,15 @@ const RECOIL_LENGTH: float = 0.45
 const RECOIL_RETURN: float = 1.4  # 포신이 제자리로 돌아가는 속도(m/s)
 const ROCK_ANGLE: float = deg_to_rad(1.6)
 const ROCK_TIME: float = 0.5
-const WHEEL_RADIUS: float = 0.36
+const WRECK_TIME: float = 45.0  # 부서진 차가 타다가 치워지기까지
+const WRECK_SINK: float = 3.0
 const RING_COLOR := Color(1.0, 0.85, 0.2)
 const ORDER_COLOR := Color(1.0, 0.25, 0.15)
 
+var blasts := BlastView.new()
+
 var _rigs: Array[Rig] = []
 var _gunfire: GunfireView
-var _blasts := BlastView.new()
 
 
 ## 전차 한 대의 움직이는 노드. 데이터만 담는다.
@@ -35,7 +37,7 @@ class Rig:
 
 
 func _ready() -> void:
-    add_child(_blasts)
+    add_child(blasts)
 
 
 func setup(tanks: Array[Tank], gunfire: GunfireView) -> void:
@@ -48,13 +50,35 @@ func add(tank: Tank) -> void:
     _rigs.append(_make_rig(tank))
 
 
+## 부서진 차를 터뜨리고 불탄 잔해를 잠시 남긴다. 잔해는 길을 막지 않는다.
+func destroy(id: int) -> void:
+    var rig := _rigs[id]
+    _rigs.remove_at(id)
+    rig.ring.queue_free()
+    rig.order_ring.queue_free()
+    var at := rig.root.position
+    blasts.explode_vehicle(at)
+    blasts.burn(at + Vector3.UP * 1.2, WRECK_TIME)
+    _gunfire.sound.play(BattleSound.Kind.BLAST, at)
+    for part: MeshInstance3D in rig.root.find_children(
+            "*", "MeshInstance3D", true, false):
+        part.material_override = RuinView.charred(
+                part.get_active_material(0))
+    if rig.turret != null:
+        rig.turret.rotation += Vector3(0.12, 0.7, 0.1)
+    var tween := rig.root.create_tween()
+    tween.tween_interval(WRECK_TIME)
+    tween.tween_property(rig.root, "position:y", -WRECK_SINK, WRECK_SINK)
+    tween.tween_callback(rig.root.queue_free)
+
+
 func refresh(
         tanks: Array[Tank], selection: TankSelection, delta: float
 ) -> void:
     for i in tanks.size():
         _pose(tanks[i], _rigs[i], delta)
         for shot in tanks[i].shots:
-            _show_shot(_rigs[i], shot)
+            _show_shot(_rigs[i], shot, tanks[i].spec.missile)
         tanks[i].shots.clear()
         var chosen := selection.has(i)
         _rigs[i].ring.visible = chosen
@@ -78,24 +102,25 @@ func _pose(tank: Tank, rig: Rig, delta: float) -> void:
     rig.gun.position = rig.gun_rest + Vector3.BACK * -rig.recoil
     rig.roof_gun.rotation.y = tank.roof_yaw
     for wheel in rig.left_wheels:
-        wheel.rotation.x = fmod(tank.left_track / WHEEL_RADIUS, TAU)
+        wheel.rotation.x = fmod(tank.left_track / tank.spec.wheel_radius, TAU)
     for wheel in rig.right_wheels:
-        wheel.rotation.x = fmod(tank.right_track / WHEEL_RADIUS, TAU)
+        wheel.rotation.x = fmod(tank.right_track / tank.spec.wheel_radius, TAU)
 
 
-func _show_shot(rig: Rig, shot: TankShot) -> void:
+func _show_shot(rig: Rig, shot: TankShot, missile: bool) -> void:
     var chest := shot.at + Vector3.UP * GunfireView.MISS_HEIGHT
     if shot.hit:
         chest = shot.at + Vector3.UP * GunfireView.HIT_HEIGHT
     match shot.kind:
         TankShot.Kind.CANNON:
             var muzzle := rig.muzzle.global_position
-            _blasts.muzzle(muzzle, rig.muzzle.global_basis.z.normalized())
+            blasts.muzzle(muzzle, rig.muzzle.global_basis.z.normalized())
             _gunfire.sound.play(BattleSound.Kind.CANNON, muzzle)
             _gunfire.add_tracer(
                     muzzle, shot.at + Vector3.UP * 0.3, false)
-            rig.recoil = RECOIL_LENGTH
-            rig.rock = 1.0
+            if not missile:
+                rig.recoil = RECOIL_LENGTH
+                rig.rock = 1.0
         TankShot.Kind.COAX:
             _gunfire.add_tracer(rig.coax.global_position, chest, shot.hit)
             _gunfire.sound.play(
@@ -106,7 +131,7 @@ func _show_shot(rig: Rig, shot: TankShot) -> void:
             _gunfire.sound.play(BattleSound.Kind.MACHINE_GUN,
                     rig.roof_muzzle.global_position)
         TankShot.Kind.BLAST:
-            _blasts.explode(shot.at)
+            blasts.explode(shot.at)
             _gunfire.sound.play(BattleSound.Kind.BLAST, shot.at)
 
 

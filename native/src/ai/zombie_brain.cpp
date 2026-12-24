@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-void ZombieBrain::update(CrowdData& crowd, const CombatScratch& scratch, float delta)
+void ZombieBrain::update(CrowdData& crowd, const CombatScratch& scratch, float delta, CombatReport& report)
 {
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
@@ -16,25 +16,36 @@ void ZombieBrain::update(CrowdData& crowd, const CombatScratch& scratch, float d
         crowd.agent.cooldown[i] = std::max(0.0f, crowd.agent.cooldown[i] - delta);
 
         const int target = scratch.threatTarget[i];
-        if (target >= 0)
+        const bool onVehicle = scratch.vehicleTarget[i] >= 0;
+        if (target >= 0 || onVehicle)
         {
             crowd.agent.aggro[i] = 1;
         }
-        if (crowd.agent.aggro[i] == 0 || (target < 0 && crowd.agent.leadTime[i] <= 0.0f))
+        if (crowd.kind[i] == UNIT_KIND_BOOMER && (target >= 0 || onVehicle)
+            && scratch.threatDist[i] < BOOMER_TRIGGER)
+        {
+            crowd.agent.hp[i] = 0.0f; // SquadCombat이 죽은 부머를 터뜨린다
+            continue;
+        }
+        if (crowd.agent.aggro[i] == 0 || (target < 0 && !onVehicle && crowd.agent.leadTime[i] <= 0.0f))
         {
             // 쫓을 것이 없으면 무리의 목표로 돌아간다. 구역 좀비는 무리 속도가 0이라 그 자리에 선다.
             crowd.moveSpeed[i] = 0.0f;
             continue;
         }
 
-        float speed = CHASE_SPEED;
+        float speed = KIND_TRAITS[crowd.kind[i]].speed;
         if (crowd.agent.stagger[i] > 0.0f)
         {
             speed *= STAGGER_SLOW;
         }
-        if (target < 0)
+        if (onVehicle)
         {
-            surround(crowd, i, std::min(speed, HORDE_SPEED));
+            attackVehicle(crowd, scratch, i, speed, report);
+        }
+        else if (target < 0)
+        {
+            surround(crowd, i, speed * HORDE_PACE);
         }
         else if (scratch.threatDist[i] > BITE_RANGE)
         {
@@ -88,13 +99,38 @@ void ZombieBrain::surround(CrowdData& crowd, std::size_t zombie, float speed)
 
 void ZombieBrain::bite(CrowdData& crowd, std::size_t zombie, int target)
 {
-    crowd.moveX[zombie] = crowd.x[zombie];
-    crowd.moveZ[zombie] = crowd.z[zombie];
-    crowd.heading[zombie] = std::atan2(crowd.x[target] - crowd.x[zombie], crowd.z[target] - crowd.z[zombie]);
-    if (crowd.agent.cooldown[zombie] > 0.0f)
+    if (strikes(crowd, zombie, crowd.x[target], crowd.z[target]))
     {
+        crowd.agent.hp[target] -= KIND_TRAITS[crowd.kind[zombie]].biteDamage;
+    }
+}
+
+void ZombieBrain::attackVehicle(CrowdData& crowd, const CombatScratch& scratch, std::size_t zombie, float speed,
+    CombatReport& report)
+{
+    if (scratch.threatDist[zombie] > BITE_RANGE)
+    {
+        crowd.moveX[zombie] = scratch.vehicleX[zombie];
+        crowd.moveZ[zombie] = scratch.vehicleZ[zombie];
+        crowd.moveSpeed[zombie] = speed;
         return;
     }
-    crowd.agent.cooldown[zombie] = BITE_INTERVAL;
-    crowd.agent.hp[target] -= BITE_DAMAGE;
+    if (strikes(crowd, zombie, scratch.vehicleX[zombie], scratch.vehicleZ[zombie]))
+    {
+        report.vehicleDamage[static_cast<std::size_t>(scratch.vehicleTarget[zombie])]
+            += KIND_TRAITS[crowd.kind[zombie]].biteDamage;
+    }
+}
+
+bool ZombieBrain::strikes(CrowdData& crowd, std::size_t zombie, float x, float z)
+{
+    crowd.moveX[zombie] = crowd.x[zombie];
+    crowd.moveZ[zombie] = crowd.z[zombie];
+    crowd.heading[zombie] = std::atan2(x - crowd.x[zombie], z - crowd.z[zombie]);
+    if (crowd.agent.cooldown[zombie] > 0.0f || crowd.altitude[zombie] > FLY_BITE_HEIGHT)
+    {
+        return false;
+    }
+    crowd.agent.cooldown[zombie] = KIND_TRAITS[crowd.kind[zombie]].biteInterval;
+    return true;
 }

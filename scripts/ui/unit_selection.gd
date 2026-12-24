@@ -26,7 +26,7 @@ func is_empty() -> bool:
 func pick_team(team: int, squads: Array[Squad], additive: bool) -> void:
     var members: Array[int] = []
     for squad in squads:
-        if squad.team == team and squad.soldiers > 0:
+        if squad.team == team and squad.is_on_foot():
             members.append(squad.id)
     var same := not members.is_empty() and ids.size() == members.size()
     for squad_id in members:
@@ -50,7 +50,7 @@ func pick_nearest(
     var best_id := -1
     var best := CLICK_RADIUS
     for squad in squads:
-        if squad.soldiers == 0:
+        if not squad.is_on_foot():
             continue
         var distance := crowd.get_group_center(squad.id).distance_to(point)
         if distance < best:
@@ -73,7 +73,7 @@ func pick_in_rect(
     if not additive:
         ids.clear()
     for squad in squads:
-        if squad.soldiers == 0 or has(squad.id):
+        if not squad.is_on_foot() or has(squad.id):
             continue
         var center := crowd.get_group_center(squad.id) + Vector3.UP
         if camera.is_position_behind(center):

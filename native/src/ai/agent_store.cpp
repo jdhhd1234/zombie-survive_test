@@ -5,12 +5,7 @@
 void AgentStore::push(AgentData& agent, int kind, std::uint32_t uid)
 {
     agent.uid.push_back(uid);
-    float hp = SOLDIER_HP;
-    if (kind == UNIT_KIND_ZOMBIE)
-    {
-        hp = ZOMBIE_HP;
-    }
-    agent.hp.push_back(hp);
+    agent.hp.push_back(KIND_TRAITS[static_cast<std::size_t>(kind)].hp);
     agent.cooldown.push_back(0.0f);
     agent.reload.push_back(0.0f);
     agent.rounds.push_back(MAGAZINE_SIZE);

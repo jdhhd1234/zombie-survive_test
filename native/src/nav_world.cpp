@@ -34,16 +34,72 @@ void NavWorld::clear()
     nextRoute = 0;
 }
 
-void NavWorld::addObstacle(float x, float z, float sizeX, float sizeZ, float yaw, bool isCover)
+int NavWorld::addObstacle(float x, float z, float sizeX, float sizeZ, float yaw, bool isCover, float height)
 {
-    const NavObstacle box = makeBox(x, z, sizeX, sizeZ, yaw);
+    NavObstacle box = makeBox(x, z, sizeX, sizeZ, yaw);
+    box.height = height;
     obstacles.push_back(box);
-    rasterize(static_cast<int>(obstacles.size()) - 1, true);
+    const int index = static_cast<int>(obstacles.size()) - 1;
+    rasterize(index);
     hideCoveredPoints(box);
     if (isCover)
     {
         addCoverEdges(box);
     }
+    return index;
+}
+
+void NavWorld::removeObstacle(int index)
+{
+    if (index < 0 || index >= getObstacleCount() || obstacles[static_cast<std::size_t>(index)].gone)
+    {
+        return;
+    }
+    NavObstacle& box = obstacles[static_cast<std::size_t>(index)];
+    std::vector<int> cells;
+    coveredCells(box, cells);
+    for (const int cell : cells)
+    {
+        std::vector<int>& list = cellObstacles[static_cast<std::size_t>(cell)];
+        list.erase(std::remove(list.begin(), list.end(), index), list.end());
+        // 옆 장애물이 아직 걸쳐 있으면 계속 막힌 칸이다.
+        blocked[static_cast<std::size_t>(cell)] = 0;
+        for (const int other : list)
+        {
+            if (obstacles[static_cast<std::size_t>(other)].blocksPath)
+            {
+                blocked[static_cast<std::size_t>(cell)] = 1;
+            }
+        }
+    }
+    box.gone = true;
+    std::vector<int> near;
+    coverNear(box.x, box.z, std::hypot(box.halfX, box.halfZ) + COVER_OFFSET * 2.0f, near);
+    for (const int point : near)
+    {
+        CoverPoint& spot = cover[static_cast<std::size_t>(point)];
+        if (inside(box, spot.x, spot.z, COVER_OFFSET * 1.5f))
+        {
+            spot.valid = false;
+        }
+    }
+    routes.clear();
+    nextRoute = 0;
+}
+
+float NavWorld::heightAt(float x, float z) const
+{
+    const int cell = cellOf(x, z);
+    float height = 0.0f;
+    if (cell < 0)
+    {
+        return height;
+    }
+    for (const int index : cellObstacles[static_cast<std::size_t>(cell)])
+    {
+        height = std::max(height, obstacles[static_cast<std::size_t>(index)].height);
+    }
+    return height;
 }
 
 void NavWorld::addPost(float x, float z, float width)
@@ -51,8 +107,9 @@ void NavWorld::addPost(float x, float z, float width)
     // 길찾기가 기둥을 모르므로 유닛이 정면으로 걸어온다. 네모면 면에 걸려 멈추고, 둥글면 옆으로 흘러 지나간다.
     NavObstacle post = makeBox(x, z, 0.0f, 0.0f, 0.0f);
     post.round = width * 0.5f;
+    post.blocksPath = false;
     obstacles.push_back(post);
-    rasterize(static_cast<int>(obstacles.size()) - 1, false);
+    rasterize(static_cast<int>(obstacles.size()) - 1);
 }
 
 NavObstacle NavWorld::makeBox(float x, float z, float sizeX, float sizeZ, float yaw) const
@@ -380,9 +437,24 @@ bool NavWorld::inside(const NavObstacle& box, float x, float z, float inflate) c
     return std::abs(localX) <= box.halfX + inflate && std::abs(localZ) <= box.halfZ + inflate;
 }
 
-void NavWorld::rasterize(int index, bool blocksPath)
+void NavWorld::rasterize(int index)
 {
     const NavObstacle& box = obstacles[static_cast<std::size_t>(index)];
+    std::vector<int> cells;
+    coveredCells(box, cells);
+    for (const int cell : cells)
+    {
+        if (box.blocksPath)
+        {
+            blocked[static_cast<std::size_t>(cell)] = 1;
+        }
+        cellObstacles[static_cast<std::size_t>(cell)].push_back(index);
+    }
+}
+
+void NavWorld::coveredCells(const NavObstacle& box, std::vector<int>& out) const
+{
+    out.clear();
     // 회전한 상자를 감싸는 반지름으로 검사할 칸 범위를 잡는다.
     const float reach = std::sqrt(box.halfX * box.halfX + box.halfZ * box.halfZ) + box.round + NAV_INFLATE;
     const int minX = std::max(0, static_cast<int>(std::floor((box.x - reach - NAV_ORIGIN_X) / NAV_CELL)));
@@ -399,12 +471,7 @@ void NavWorld::rasterize(int index, bool blocksPath)
             {
                 continue;
             }
-            const std::size_t cell = static_cast<std::size_t>(cz * NAV_WIDTH + cx);
-            if (blocksPath)
-            {
-                blocked[cell] = 1;
-            }
-            cellObstacles[cell].push_back(index);
+            out.push_back(cz * NAV_WIDTH + cx);
         }
     }
 }

@@ -1,13 +1,20 @@
 class_name BlastView
 extends Node3D
-## 전차포의 포구 화염과 포탄 폭발. 한 번 터지고 스스로 사라지는 입자로 그린다.
+## 포구 화염, 포탄 폭발, 차량과 부머의 큰 폭발, 무너지는 건물의 먼지.
+## 한 번 터지고 스스로 사라지는 입자로 그린다.
+
+signal shook(at: Vector3, strength: float)  # 카메라를 흔들 만큼 큰 폭발
 
 const FIRE_COLOR := Color(1.0, 0.45, 0.08)
 const CORE_COLOR := Color(1.0, 0.92, 0.6)
 const SMOKE_COLOR := Color(0.6, 0.57, 0.52, 0.55)
 const DUST_COLOR := Color(0.62, 0.54, 0.42, 0.7)
 const DIRT_COLOR := Color(0.24, 0.19, 0.14)
+const BLACK_SMOKE := Color(0.13, 0.12, 0.115, 0.6)
+const GORE_COLOR := Color(0.5, 0.05, 0.03)
+const ACID_COLOR := Color(0.75, 0.9, 0.2)
 const LIGHT_TIME: float = 0.18
+const RING_TIME: float = 0.45
 
 var _soft_texture: GradientTexture2D
 
@@ -53,6 +60,98 @@ func explode(at: Vector3) -> void:
     var dirt := _dirt(center)
     _aim(dirt, Vector3.UP, 50.0, 8.0, 18.0)
     _flash(center + Vector3.UP, 26.0)
+
+
+## 전차가 부서지거나 세워 둔 차가 터질 때
+func explode_vehicle(at: Vector3) -> void:
+    var center := at + Vector3.UP
+    _fireball(center, 1.5)
+    var smoke := _puff(center + Vector3.UP * 1.5, BLACK_SMOKE, 34, 4.5, 6.0)
+    _aim(smoke, Vector3.UP, 28.0, 4.0, 11.0)
+    smoke.damping_min = 1.5
+    smoke.damping_max = 3.0
+    _aim(_chunks(center, Color(0.1, 0.1, 0.1), 30, 0.34), Vector3.UP, 65.0,
+            9.0, 21.0)
+    _shockwave(at, 9.0)
+    _flash(center + Vector3.UP * 2.0, 40.0)
+    shook.emit(at, 0.8)
+
+
+## 부머의 폭발: 불덩이, 살점, 산성 체액, 바닥을 훑는 충격파
+func explode_boomer(at: Vector3) -> void:
+    var center := at + Vector3.UP * 1.2
+    _fireball(center, 2.0)
+    var acid := _puff(center, ACID_COLOR, 26, 0.7, 2.6, 3)
+    _aim(acid, Vector3.UP, 88.0, 7.0, 19.0)
+    acid.gravity = Vector3.DOWN * 14.0
+    _aim(_chunks(center, GORE_COLOR, 46, 0.3), Vector3.UP, 75.0, 8.0, 22.0)
+    var smoke := _puff(center, BLACK_SMOKE, 40, 4.0, 7.0)
+    _aim(smoke, Vector3.UP, 45.0, 3.0, 12.0)
+    smoke.damping_min = 2.0
+    smoke.damping_max = 4.0
+    _shockwave(at, 15.0)
+    _flash(center + Vector3.UP * 2.0, 55.0)
+    shook.emit(at, 1.2)
+
+
+## 무너지는 건물의 먼지. height는 건물 높이다.
+func dust(at: Vector3, height: float) -> void:
+    var size := clampf(height * 0.55, 5.0, 18.0)
+    var cloud := _puff(at, DUST_COLOR, 16, 5.5, size)
+    _aim(cloud, Vector3.UP, 80.0, 2.0, 4.0 + height * 0.18)
+    cloud.explosiveness = 0.35
+    cloud.damping_min = 1.0
+    cloud.damping_max = 2.5
+
+
+## seconds 동안 불과 검은 연기를 낸다.
+func burn(at: Vector3, seconds: float) -> void:
+    var fire := _puff(at, FIRE_COLOR, 12, 0.7, 1.8, 2)
+    _aim(fire, Vector3.UP, 20.0, 1.5, 3.5)
+    var smoke := _puff(at + Vector3.UP, BLACK_SMOKE, 16, 4.0, 3.6)
+    _aim(smoke, Vector3.UP, 12.0, 2.5, 4.5)
+    for flame: CPUParticles3D in [fire, smoke]:
+        flame.one_shot = false
+        flame.explosiveness = 0.0
+        flame.emitting = true
+        var tween := flame.create_tween()
+        tween.tween_interval(seconds)
+        tween.tween_callback(flame.set_emitting.bind(false))
+        tween.tween_interval(flame.lifetime)
+        tween.tween_callback(flame.queue_free)
+
+
+func _fireball(center: Vector3, size: float) -> void:
+    var fire := _puff(center, FIRE_COLOR, 46, 0.75, 4.2 * size, 2)
+    _aim(fire, Vector3.UP, 85.0, 5.0 * size, 14.0 * size)
+    fire.damping_min = 6.0
+    fire.damping_max = 12.0
+    var core := _puff(center, CORE_COLOR, 18, 0.35, 3.6 * size, 3)
+    _aim(core, Vector3.UP, 85.0, 2.0 * size, 8.0 * size)
+
+
+## 바닥을 따라 퍼지는 고리
+func _shockwave(at: Vector3, reach: float) -> void:
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.albedo_color = Color(CORE_COLOR, 0.75)
+    var torus := TorusMesh.new()
+    torus.inner_radius = 0.86
+    torus.outer_radius = 1.0
+    torus.rings = 40
+    torus.ring_segments = 4
+    torus.material = material
+    var ring := MeshInstance3D.new()
+    ring.mesh = torus
+    ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    ring.position = at + Vector3.UP * 0.4
+    add_child(ring)
+    var tween := create_tween().set_parallel()
+    tween.tween_property(ring, "scale", Vector3(reach, 1.0, reach),
+            RING_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+    tween.tween_property(material, "albedo_color:a", 0.0, RING_TIME)
+    tween.chain().tween_callback(ring.queue_free)
 
 
 func _aim(
@@ -102,12 +201,19 @@ func _puff(
 
 
 func _dirt(at: Vector3) -> CPUParticles3D:
+    return _chunks(at, DIRT_COLOR, 24, 0.22)
+
+
+## 튀어 올랐다가 떨어지는 덩어리
+func _chunks(
+        at: Vector3, color: Color, amount: int, size: float
+) -> CPUParticles3D:
     var material := StandardMaterial3D.new()
-    material.albedo_color = DIRT_COLOR
+    material.albedo_color = color
     var box := BoxMesh.new()
-    box.size = Vector3.ONE * 0.22
+    box.size = Vector3.ONE * size
     box.material = material
-    var particles := _burst(at, box, 24, 1.3)
+    var particles := _burst(at, box, amount, 1.6)
     particles.gravity = Vector3.DOWN * 18.0
     particles.scale_amount_min = 0.5
     particles.scale_amount_max = 1.5

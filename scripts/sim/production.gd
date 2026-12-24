@@ -4,22 +4,26 @@ extends RefCounted
 
 signal vehicle_built(vehicle: Tank)
 
-enum Kind { TANK, EXCAVATOR, RECRUITS }
+enum Kind { TANK, EXCAVATOR, RECRUITS, STRYKER, BRADLEY }
 
-const NAMES: Array[String] = ["전차 생산", "포크레인 생산", "병력 훈련"]
-const MATERIAL_COSTS: Array[int] = [120, 60, 40]
-const FUEL_COSTS: Array[int] = [30, 10, 0]
-const TIMES: Array[float] = [45.0, 25.0, 20.0]
+const NAMES: Array[String] = [
+    "전차 생산", "포크레인 생산", "병력 훈련", "스트라이커 생산",
+    "브래들리 생산",
+]
+const MATERIAL_COSTS: Array[int] = [120, 60, 40, 70, 95]
+const FUEL_COSTS: Array[int] = [30, 10, 0, 15, 25]
+const TIMES: Array[float] = [45.0, 25.0, 20.0, 28.0, 36.0]
 const SOURCES: Array[Structure.Kind] = [
     Structure.Kind.TANK_FACTORY, Structure.Kind.TANK_FACTORY,
-    Structure.Kind.TRAINING_CAMP,
+    Structure.Kind.TRAINING_CAMP, Structure.Kind.TANK_FACTORY,
+    Structure.Kind.TANK_FACTORY,
 ]
-const MAX_VEHICLES: int = 6
+const MAX_VEHICLES: int = 9
 const RECRUIT_COUNT: int = 5
 const TRAINING_RANGE: float = 32.0
 const TRAINING_RATE: float = 0.1  # 훈련소 둘레에서 쉬는 병사의 초당 경험
 
-var timers: Array[float] = [0.0, 0.0, 0.0]  # 0보다 크면 만드는 중이다
+var timers: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]  # 0보다 크면 만드는 중이다
 
 var _built: int = 0
 
@@ -74,8 +78,8 @@ func step(
 
 func _vehicles_under_way() -> int:
     var count := 0
-    for kind: Kind in [Kind.TANK, Kind.EXCAVATOR]:
-        if timers[kind] > 0.0:
+    for kind in timers.size():
+        if kind != Kind.RECRUITS and timers[kind] > 0.0:
             count += 1
     return count
 
@@ -112,6 +116,10 @@ func _roll_out(state: GameState, kind: Kind, factory: Structure) -> void:
         if _built % 2 == 1:
             spec = TankSpec.t90()
         _built += 1
+    elif kind == Kind.STRYKER:
+        spec = TankSpec.stryker()
+    elif kind == Kind.BRADLEY:
+        spec = TankSpec.bradley()
     vehicle_built.emit(Tank.new(spec, factory.gate(), 0.0))
     state.notify("%s 출고." % spec.display_name)
 

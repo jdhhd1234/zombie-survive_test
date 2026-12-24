@@ -2,14 +2,19 @@
 
 #include "ai/agent_data.hpp"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
-// 0: 보병, 1: 공병, 2: 좀비, 3: 민간인
-constexpr int UNIT_KIND_COUNT = 4;
+// 0: 보병, 1: 공병, 2: 좀비, 3: 민간인, 4: 부머, 5: 플라이베트, 6: 페스터
+constexpr int UNIT_KIND_COUNT = 7;
 constexpr std::uint8_t UNIT_KIND_ENGINEER = 1;
 constexpr std::uint8_t UNIT_KIND_ZOMBIE = 2;
 constexpr std::uint8_t UNIT_KIND_CIVILIAN = 3;
+constexpr std::uint8_t UNIT_KIND_BOOMER = 4;  // 차량으로 달려가 터진다
+constexpr std::uint8_t UNIT_KIND_FLYBAT = 5;  // 건물을 넘어 날아온다
+constexpr std::uint8_t UNIT_KIND_FESTER = 6;  // 빨리 달린다
+constexpr std::array<bool, UNIT_KIND_COUNT> KIND_IS_ZOMBIE = { false, false, true, false, true, true, true };
 
 // 개별 유닛 데이터. 모든 배열에서 같은 인덱스가 같은 유닛이다.
 struct CrowdData
@@ -39,6 +44,8 @@ struct CrowdData
     std::vector<float> pathGoalX;
     std::vector<float> pathGoalZ;
     std::vector<float> stall; // 가려는데 못 움직인 시간(초)
+
+    std::vector<float> altitude; // 땅에서 뜬 높이(m). 플라이베트만 쓴다
 
     // 전투와 판단 상태(native/src/ai). 민간인은 hp만 쓴다.
     AgentData agent;

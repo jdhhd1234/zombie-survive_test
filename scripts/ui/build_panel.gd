@@ -6,7 +6,7 @@ signal build_pressed(kind: int)
 signal produce_pressed(kind: int)
 
 const BUILD_KEYS: Array[String] = ["5", "6", "7", "8", "9"]
-const PRODUCE_KEYS: Array[String] = ["T", "Y", "U"]
+const PRODUCE_KEYS: Array[String] = ["T", "Y", "U", "I", "O"]
 const BUILD_HINTS: Array[String] = [
     "헬기가 멀리 있는 기지 대신 가까운 착륙장으로 돌아와 재정비한다.",
     "전차와 포크레인을 생산한다.",
@@ -18,6 +18,8 @@ const PRODUCE_HINTS: Array[String] = [
     "M1A2와 T-90을 번갈아 만든다.",
     "시설을 빠르게 짓는 건설 장비를 만든다.",
     "전사자의 빈자리를 신병 5명으로 채운다.",
+    "병사 12명을 태우는 빠른 장갑차. 무장은 12.7mm 기총뿐이다.",
+    "병사 8명을 태우고 25mm 기관포와 TOW 미사일로 싸운다.",
 ]
 
 var _note: Label

@@ -3,7 +3,8 @@ extends RefCounted
 ## 전차 한 대: 주행, 포탑 조준, 주포와 기관총 두 정의 사격.
 ##
 ## 각도는 +Z가 0이고 +X 쪽으로 커진다. 포탑 각은 차체, 옥상 기총 각은 포탑 기준이다.
-## 좀비는 전차를 부술 수 없다. 사격은 병사와 같이 건물에 막히지 않는다.
+## 좀비가 두드리거나 부머가 터지면 내구도(health)가 준다. 0이면 폭발한다.
+## 사격은 병사와 같이 건물에 막히지 않는다.
 
 const CANNON_MIN_RANGE: float = 15.0
 const CANNON_MAX_RANGE: float = 250.0
@@ -33,6 +34,10 @@ const DIG_RATE: float = 1.3
 const CRUSH_SPEED: float = 1.0
 const CRUSH_RADIUS: float = 2.4
 const CRUSH_DAMAGE: float = 1000.0
+const AIM_ASSIST: float = 4.0  # 직접 조종: 조준점에서 이 안의 좀비를 겨눈다
+# 부서질 때의 폭발
+const WRECK_RADIUS: float = 7.5
+const WRECK_DAMAGE: float = 320.0
 
 var spec: TankSpec
 var position: Vector3
@@ -55,6 +60,8 @@ var throttle: float = 0.0
 var steer: float = 0.0
 var manual_aim := Vector3.ZERO
 var trigger: bool = false
+var health: float
+var passengers: Array[Squad] = []  # Transport가 태우고 내린다
 var working: bool = false  # Construction이 켠다
 var work_point := Vector3.ZERO
 
@@ -74,7 +81,11 @@ func _init(tank_spec: TankSpec, start: Vector3, facing: float) -> void:
     spec = tank_spec
     position = start
     heading = facing
+    health = spec.health
     _rng.seed = hash(spec.model)
+    if spec.autocannon:
+        _coax = MachineGun.new(TankShot.Kind.COAX, 0.3, 10, 130.0, 0.8)
+        _coax.radius = 1.6
 
 
 func forward() -> Vector3:
@@ -98,7 +109,7 @@ func is_moving() -> bool:
 
 
 func order_fire(point: Vector3) -> bool:
-    if not spec.armed:
+    if not spec.armed or not spec.has_cannon:
         return false
     var distance := position.distance_to(point)
     if distance < CANNON_MIN_RANGE or distance > CANNON_MAX_RANGE:
@@ -144,12 +155,21 @@ func fight(crowd: CrowdSystem, delta: float) -> void:
 
     var zombies := crowd.get_zombies_near(position, AUTO_RANGE)
     var nearest := _nearest(zombies, PI)
-    _has_roof_aim = nearest >= 0
-    if _has_roof_aim:
+    var hand_held := manual and not spec.has_cannon
+    if hand_held:
+        _roof_point = _assist(zombies)
+        _has_roof_aim = true
+    elif nearest >= 0:
         _roof_point = _ground(zombies[nearest])
+        _has_roof_aim = true
+    else:
+        _has_roof_aim = false
+    if _has_roof_aim and not spec.autocannon and (trigger or not hand_held):
         if _off_aim(_roof_point, turret_yaw + roof_yaw) < GUN_AIM:
             _record(_roof.fire(
                     crowd, position, _roof_point, AUTO_RANGE, _rng))
+    if not spec.has_cannon:
+        return
 
     _aim_cannon(zombies, nearest)
     if _has_aim and reload <= 0.0 and _cannon_wanted(zombies):
@@ -264,6 +284,18 @@ func _crush(crowd: CrowdSystem) -> void:
     for reach: float in [spec.hull_shift + spec.hull_length * 0.5, -1.5]:
         var at := position + forward() * reach
         crowd.add_strike(position, at, CRUSH_RADIUS, CRUSH_DAMAGE, false)
+
+
+## 직접 조종하는 기총의 표적: 조준점 곁의 좀비, 없으면 조준점
+func _assist(zombies: PackedVector2Array) -> Vector3:
+    var best := manual_aim
+    var nearest := AIM_ASSIST
+    for zombie in zombies:
+        var gap := _ground(zombie).distance_to(manual_aim)
+        if gap < nearest:
+            nearest = gap
+            best = _ground(zombie)
+    return best
 
 
 ## 포탑 방향에서 cone 안에 있는 가장 가까운 좀비 번호. 없으면 -1

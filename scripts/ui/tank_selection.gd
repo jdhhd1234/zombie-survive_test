@@ -19,6 +19,17 @@ func is_empty() -> bool:
     return ids.is_empty()
 
 
+## 부서진 전차를 빼고, 뒤 전차들의 번호를 하나씩 당긴다.
+func forget(tank_id: int) -> void:
+    var left: Array[int] = []
+    for id in ids:
+        if id < tank_id:
+            left.append(id)
+        elif id > tank_id:
+            left.append(id - 1)
+    ids = left
+
+
 func toggle(tank_id: int, additive: bool) -> void:
     var chosen := has(tank_id)
     if not additive:

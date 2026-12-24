@@ -49,7 +49,7 @@ void CrowdBufferWriter::write(const CrowdData& crowd, const std::vector<std::uin
         out[4] = 0.0f;
         out[5] = 1.0f;
         out[6] = 0.0f;
-        out[7] = 0.0f;
+        out[7] = crowd.altitude[i];
         out[8] = -s;
         out[9] = 0.0f;
         out[10] = c;

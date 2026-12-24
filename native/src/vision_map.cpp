@@ -40,7 +40,7 @@ void VisionMap::countZombies(const CrowdData& crowd, std::vector<std::uint8_t>& 
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
         const int cell = findCell(crowd.x[i], crowd.z[i]);
-        if (crowd.kind[i] != UNIT_KIND_ZOMBIE || cell < 0 || !isSeen(crowd.x[i], crowd.z[i]))
+        if (!KIND_IS_ZOMBIE[crowd.kind[i]] || cell < 0 || !isSeen(crowd.x[i], crowd.z[i]))
         {
             continue;
         }

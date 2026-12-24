@@ -43,6 +43,10 @@ void BodyCollider::resolve(CrowdData& crowd, const NavWorld& nav, float delta)
             {
                 continue;
             }
+            if (crowd.kind[i] == UNIT_KIND_FLYBAT)
+            {
+                continue;
+            }
             pushFromBodies(nav, crowd.x[i], crowd.z[i]);
             nav.pushOut(crowd.x[i], crowd.z[i], UNIT_RADIUS);
         }
@@ -75,12 +79,24 @@ void BodyCollider::detour(float x, float z, float& goalX, float& goalZ) const
 
 void BodyCollider::findPairs(const CrowdData& crowd)
 {
+    // 나는 좀비는 땅의 유닛과 부딪히지 않는다.
     everyone.assign(crowd.x.size(), 1);
+    for (std::size_t i = 0; i < crowd.x.size(); ++i)
+    {
+        if (crowd.kind[i] == UNIT_KIND_FLYBAT)
+        {
+            everyone[i] = 0;
+        }
+    }
     grid.build(crowd, everyone, PAIR_CELL);
     pairs.clear();
     const float reach = BODY_GAP + PAIR_SKIN;
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
+        if (everyone[i] == 0)
+        {
+            continue;
+        }
         grid.query(crowd.x[i], crowd.z[i], reach, nearby);
         for (const int j : nearby)
         {

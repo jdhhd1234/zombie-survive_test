@@ -2,6 +2,7 @@ extends SceneTree
 ## 리그가 있는 유닛 GLB를 MultiMesh용 메시와 본 행렬 텍스처로 굽는다.
 ##
 ## godot --headless --path . --script res://tools/bake_units.gd
+## 뒤에 "-- 이름"을 붙이면 그 유닛만 굽는다.
 ##
 ## 입력: assets/models/v2/units/{name}_lod0~3.glb (같은 리그, LOD 0에 클립)
 ## 출력: assets/models/v2/units/baked/
@@ -33,12 +34,19 @@ const POSE_CLIPS: Dictionary = {
     ] + NO_EXTRA,
     "zombie": ["idle_sway", "move_fwd", "", "", "", "", "", "bite"]
     + NO_EXTRA,
+    "boomer": ["idle_sway", "move_fwd", "", "", "", "", "", "bite"]
+    + NO_EXTRA,
+    "flybat": ["idle_sway", "move_fwd", "", "", "", "", "", "bite"]
+    + NO_EXTRA,
+    "fester": ["idle_sway", "move_fwd", "", "", "", "", "", "bite"]
+    + NO_EXTRA,
     "civilian": ["idle_stand", "move_fwd", "", "", "", "", "", ""]
     + NO_EXTRA,
 }
 # 이동 클립의 기준 속도(m/s). docs/asset_brief_v2.md 2장과 같다.
 const MOVE_SPEEDS: Dictionary = {
     "infantry": 6.0, "engineer": 6.0, "zombie": 3.6, "civilian": 4.0,
+    "boomer": 3.2, "flybat": 9.0, "fester": 6.0,
 }
 const FIRE_WALK_SPEED: float = 2.5
 const WOUNDED_SPEED: float = 2.0
@@ -59,7 +67,10 @@ func _bake_all() -> void:
     DirAccess.make_dir_recursive_absolute(
             ProjectSettings.globalize_path(OUT_DIR))
     var baked := 0
-    for unit_name in POSE_CLIPS:
+    var only := OS.get_cmdline_user_args()
+    for unit_name: String in POSE_CLIPS:
+        if not only.is_empty() and not unit_name in only:
+            continue
         if not FileAccess.file_exists(SOURCE_DIR + unit_name + "_lod0.glb"):
             continue
         _bake_unit(unit_name)

@@ -152,6 +152,8 @@ static func create_tanks() -> Array[Tank]:
         Tank.new(TankSpec.m1a2(), Vector3(82.0, 0.0, -14.0), facing),
         Tank.new(TankSpec.t90(), Vector3(82.0, 0.0, 14.0), facing),
         Tank.new(TankSpec.excavator(), Vector3(84.0, 0.0, -22.0), facing),
+        Tank.new(TankSpec.stryker(), Vector3(94.0, 0.0, -7.0), facing),
+        Tank.new(TankSpec.bradley(), Vector3(94.0, 0.0, 7.0), facing),
     ]
     return tanks
 

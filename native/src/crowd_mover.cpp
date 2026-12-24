@@ -54,6 +54,7 @@ void CrowdMover::addUnits(CrowdData& crowd, GroupData& groups, int kind, int gro
         crowd.pathGoalX.push_back(centerX);
         crowd.pathGoalZ.push_back(centerZ);
         crowd.stall.push_back(0.0f);
+        crowd.altitude.push_back(0.0f);
         agents.push(crowd.agent, kind, crowd.nextUid);
         ++crowd.nextUid;
     }
@@ -169,6 +170,11 @@ void CrowdMover::update(CrowdData& crowd, const GroupData& groups, const Cohesio
             goalZ = crowd.moveZ[i];
             speed = crowd.moveSpeed[i];
         }
+        if (crowd.kind[i] == UNIT_KIND_FLYBAT)
+        {
+            fly(crowd, nav, i, goalX, goalZ, speed, delta);
+            continue;
+        }
         // 목표가 건물이나 전차 안이면 가장 가까운 바깥 자리를 목표로 삼는다.
         bodies.pushFromBodies(nav, goalX, goalZ);
         nav.pushOut(goalX, goalZ, UNIT_RADIUS);
@@ -241,6 +247,73 @@ void CrowdMover::update(CrowdData& crowd, const GroupData& groups, const Cohesio
         crowd.pace[i] = std::sqrt(movedX * movedX + movedZ * movedZ) / delta;
         crowd.heading[i] = std::atan2(dx, dz);
     }
+}
+
+void CrowdMover::fly(CrowdData& crowd, const NavWorld& nav, std::size_t i, float goalX, float goalZ, float speed,
+    float delta) const
+{
+    const float dx = goalX - crowd.x[i];
+    const float dz = goalZ - crowd.z[i];
+    const float distance = std::sqrt(dx * dx + dz * dz);
+    // 쫓는 중이고 물 준비가 됐으면 내려가고, 문 다음에는 다시 떠오른다.
+    float goalHeight = FLY_HEIGHT;
+    if (crowd.moveSpeed[i] > 0.0f && distance < FLY_SWOOP_RANGE && crowd.agent.cooldown[i] < 0.6f)
+    {
+        goalHeight = 1.0f;
+    }
+    float& height = crowd.altitude[i];
+    crowd.pace[i] = 0.0f;
+    float step = std::min(distance, speed * delta);
+    if (distance > 0.05f && step > 0.0f)
+    {
+        // 앞의 지붕보다 낮으면 멈춰서 먼저 올라간다.
+        const float ahead = std::min(distance, FLY_CLEARANCE);
+        const float roof = nav.heightAt(crowd.x[i] + dx / distance * ahead, crowd.z[i] + dz / distance * ahead);
+        if (roof > 0.0f && height < roof)
+        {
+            step = 0.0f;
+        }
+        crowd.x[i] += dx / distance * step;
+        crowd.z[i] += dz / distance * step;
+        crowd.pace[i] = step / delta;
+        crowd.heading[i] = std::atan2(dx, dz);
+        if (roof > 0.0f)
+        {
+            goalHeight = std::max(goalHeight, roof + FLY_CLEARANCE);
+        }
+    }
+    const float below = nav.heightAt(crowd.x[i], crowd.z[i]);
+    if (below > 0.0f)
+    {
+        goalHeight = std::max(goalHeight, below + FLY_CLEARANCE);
+    }
+    const float climb = FLY_CLIMB * delta;
+    height += std::clamp(goalHeight - height, -climb, climb);
+}
+
+int CrowdMover::mutate(CrowdData& crowd, int group, int kind, int count)
+{
+    std::vector<std::size_t> members;
+    for (std::size_t i = 0; i < crowd.x.size(); ++i)
+    {
+        if (crowd.group[i] == group && crowd.kind[i] == UNIT_KIND_ZOMBIE)
+        {
+            members.push_back(i);
+        }
+    }
+    const std::size_t wanted = std::min(members.size(), static_cast<std::size_t>(std::max(count, 0)));
+    for (std::size_t n = 0; n < wanted; ++n)
+    {
+        // 한곳에 몰리지 않게 무리 전체에서 고르게 뽑는다.
+        const std::size_t unit = members[(n * 2 + 1) * members.size() / (wanted * 2)];
+        crowd.kind[unit] = static_cast<std::uint8_t>(kind);
+        crowd.agent.hp[unit] = KIND_TRAITS[static_cast<std::size_t>(kind)].hp;
+        if (kind == UNIT_KIND_FLYBAT)
+        {
+            crowd.altitude[unit] = FLY_HEIGHT;
+        }
+    }
+    return static_cast<int>(wanted);
 }
 
 void CrowdMover::steer(CrowdData& crowd, const CohesionData& cohesion, NavWorld& nav, std::size_t i, float goalX,
@@ -447,6 +520,7 @@ void CrowdMover::eraseAt(CrowdData& crowd, std::size_t index)
     moveLastTo(crowd.pathGoalX, index);
     moveLastTo(crowd.pathGoalZ, index);
     moveLastTo(crowd.stall, index);
+    moveLastTo(crowd.altitude, index);
     agents.moveLast(crowd.agent, index);
 }
 

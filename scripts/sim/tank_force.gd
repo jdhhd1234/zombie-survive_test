@@ -12,6 +12,10 @@ const GOAL_SEARCH: float = 24.0
 # 이만큼 제자리걸음을 하면 막힌 것으로 보고, 목적지 근처면 멈추고 멀면 길을 새로 찾는다
 const STUCK_TIME: float = 6.0
 const STUCK_RADIUS: float = 2.0
+# 정비: 기지 안에서 저절로, 밖에서는 곁에 선 공병이 고친다(초당 내구도)
+const BASE_REPAIR: float = 18.0
+const ENGINEER_REPAIR: float = 5.0
+const REPAIR_RANGE: float = 9.0
 
 var tanks: Array[Tank] = []
 # 전차 폭으로 부풀린 장애물만 담은 길찾기 지도. 유닛은 넣지 않는다.
@@ -36,6 +40,50 @@ func add(tank: Tank) -> void:
     tanks.append(tank)
     _stuck.append(0.0)
     _anchors.append(tank.position)
+
+
+## 부서진 차를 목록에서 뺀다. 뒤 차들의 번호가 하나씩 당겨진다.
+func remove(id: int) -> void:
+    tanks.remove_at(id)
+    _stuck.remove_at(id)
+    _anchors.remove_at(id)
+
+
+## 좀비가 노리는 차체 상자들. CrowdSystem.set_vehicles에 넘긴다.
+func bodies() -> PackedFloat32Array:
+    var boxes: PackedFloat32Array = []
+    for tank in tanks:
+        boxes.append_array(tank.body())
+    return boxes
+
+
+## 이번 전투 단계에 받은 피해를 빼고, 부서진 차들을 돌려준다.
+## set_vehicles를 부른 뒤로 목록이 바뀌지 않았어야 한다.
+func take_damage(crowd: CrowdSystem) -> Array[Tank]:
+    var bites := crowd.get_vehicle_bites()
+    var blasts := crowd.get_vehicle_blasts()
+    var lost: Array[Tank] = []
+    for i in mini(tanks.size(), bites.size()):
+        tanks[i].health -= bites[i] * tanks[i].spec.bite_share + blasts[i]
+        if tanks[i].health <= 0.0:
+            lost.append(tanks[i])
+    return lost
+
+
+func repair(squads: Array[Squad], base: Rect2, delta: float) -> void:
+    for tank in tanks:
+        if tank.health >= tank.spec.health:
+            continue
+        var rate := 0.0
+        if base.has_point(Vector2(tank.position.x, tank.position.z)):
+            rate = BASE_REPAIR
+        for squad in squads:
+            if (squad.kind == Balance.KIND_ENGINEER and squad.soldiers > 0
+                    and squad.carrier == null and not squad.moving
+                    and squad.position.distance_to(tank.position)
+                    < REPAIR_RANGE):
+                rate += ENGINEER_REPAIR
+        tank.health = minf(tank.spec.health, tank.health + rate * delta)
 
 
 func move(delta: float) -> void:

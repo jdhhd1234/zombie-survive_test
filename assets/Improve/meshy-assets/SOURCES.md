@@ -40,3 +40,10 @@
 - 건물 `ranch_house`, `brick_block`, `skyscraper`: 위와 같은 방법(에셋마다 18크레딧). `build_meshy_operation.py`가 크기를 맞춘다.
 - 식물 `live_oak`, `juniper`, `cedar_elm`, `mesquite`, `shrub`, `prickly_pear`: text_to_3d(meshy-t2.5)로 형태만 만들었다(에셋마다 5크레딧). `build_meshy_nature.py`가 비율을 고치고 꼭짓점 색을 입힌다. `grass_tuft`는 이 스크립트가 직접 만든다.
 - 바닥 그림 4장(12크레딧): 배경이 지워져 쓰지 못했다. 아스팔트의 금만 `../ground-assets/cracks_source.png`로 남겼다.
+
+# Meshy로 직접 생성한 특수 좀비와 장갑차
+
+2026-12-24에 meshy-cli로 만들었고 103크레딧을 썼다. text-to-image(nano-banana)로 그림을 만들고(6장, 브래들리는 한 번 다시 그렸다) image-to-3d(좀비는 meshy-t2.5, 차량은 meshy-smart-topology-latest, 텍스처는 meshy-n1)로 바꿨다. 원본은 `<이름>_source.glb`이고 `build_meshy_special.py`가 게임 규격에 맞춘다.
+
+- 좀비 `boomer`, `fester`: `zombie_rig.glb`의 뼈를 새 몸의 관절로 옮겨 동작을 그대로 쓴다. `flybat`은 스크립트가 날개 뼈대와 동작을 만든다.
+- 차량 `stryker`, `bradley`: 차체, 바퀴, 포탑, 기관포(무기 스테이션)로 나눈다. 크기는 공개된 제원(M1126 길이 6.95m, M2A3 길이 6.55m)을 따랐다.

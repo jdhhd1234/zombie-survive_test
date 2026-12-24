@@ -135,6 +135,10 @@ bool SoldierBrain::fire(CrowdData& crowd, const GroupData& groups, CombatRandom&
     {
         chance *= MOVING_AIM;
     }
+    if (crowd.altitude[zombie] > FLY_BITE_HEIGHT)
+    {
+        chance *= FLYING_AIM;
+    }
 
     agent.cooldown[soldier] = FIRE_INTERVAL * (0.85f + 0.3f * random.next());
     const bool hit = random.next() < chance;
@@ -174,5 +178,5 @@ void SoldierBrain::recordShot(const CrowdData& crowd, CombatRandom& random, std:
         hitFlag = 1.0f;
     }
     report.shotEvents.insert(report.shotEvents.end(),
-        { crowd.x[soldier], crowd.z[soldier], endX, endZ, hitFlag });
+        { crowd.x[soldier], crowd.z[soldier], endX, endZ, hitFlag, crowd.altitude[zombie] });
 }

@@ -53,6 +53,9 @@ const NO_COVER: Array[String] = [
     "props/chainlink_fence", "props/military_tent",
 ]
 
+var breakables: Array[PropSite] = []  # 부술 수 있는 건물과 차. Ruins에 넘긴다
+
+var _by_place: Dictionary = {}  # [모델, 자리] -> PropSite
 var _overlays: Array[StandardMaterial3D] = []
 var _placements: Dictionary = {}  # 모델 -> 그릴 자리들
 var _covers: Dictionary = {}  # 모델 -> 막고 엄폐도 되는 자리들
@@ -134,7 +137,10 @@ func _register(
     for model in placements:
         var bounds := library.model_mesh(model).get_aabb()
         for placement: Transform3D in placements[model]:
-            _add_box(crowd, bounds, placement, cover, margin)
+            var obstacle := _add_box(crowd, bounds, placement, cover, margin)
+            var site: PropSite = _by_place.get([model, placement.origin])
+            if site != null:
+                site.obstacles.append([crowd, obstacle])
 
 
 func _add_box(
@@ -143,11 +149,11 @@ func _add_box(
         placement: Transform3D,
         cover: bool,
         margin: float,
-) -> void:
+) -> int:
     var size := bounds.size * placement.basis.get_scale()
-    crowd.add_obstacle(placement * bounds.get_center(),
+    return crowd.add_obstacle(placement * bounds.get_center(),
             Vector2(size.x, size.z) + Vector2.ONE * margin * 2.0,
-            placement.basis.get_euler().y, cover)
+            placement.basis.get_euler().y, cover, size.y)
 
 
 ## 새로 짓는 시설을 장애물로 등록한다. margin은 register_obstacles와 같다.
@@ -266,6 +272,12 @@ func _add_placement(
         no_cover: bool,
 ) -> void:
     _append(_placements, model, placement)
+    if Ruins.is_breakable(model):
+        var site := PropSite.new()
+        site.model = model
+        site.placement = placement
+        breakables.append(site)
+        _by_place[[model, placement.origin]] = site
     if passable or model in PASSABLE:
         return
     if no_cover or model in NO_COVER:
@@ -286,17 +298,24 @@ func _add_models(
         library: AssetLibrary, model: String, transforms: Array
 ) -> void:
     var mesh := library.model_mesh(model)
+    var sites: Dictionary = {}
+    for placement: Transform3D in transforms:
+        var site: PropSite = _by_place.get([model, placement.origin])
+        if site != null:
+            sites[placement.origin] = site
     var sight := 0.0
     if mesh.get_aabb().size.length() < SMALL_SIZE:
         sight = SMALL_RANGE
-    var added := _add_multimesh(mesh, transforms, CHUNK, sight)
+    var added := _add_multimesh(mesh, transforms, CHUNK, sight, sites)
     if model.begins_with("nature/") or model == "props/tree_dead":
         _plants.append_array(added)
 
 
 ## chunk(m)마다 나눠 그린다. sight(m)보다 멀면 그리지 않고, 0이면 늘 그린다.
+## sites(자리 -> PropSite)에 있는 물체에는 자기를 그리는 MultiMesh를 알려 준다.
 func _add_multimesh(
-        mesh: Mesh, transforms: Array, chunk_size: float, sight: float
+        mesh: Mesh, transforms: Array, chunk_size: float, sight: float,
+        sites: Dictionary = {}
 ) -> Array[MultiMesh]:
     var chunks: Dictionary = {}
     for placement: Transform3D in transforms:
@@ -307,7 +326,13 @@ func _add_multimesh(
         chunks[chunk].append(placement)
     var added: Array[MultiMesh] = []
     for chunk: Vector2i in chunks:
-        added.append(_add_chunk(mesh, chunks[chunk], sight))
+        var multimesh := _add_chunk(mesh, chunks[chunk], sight)
+        added.append(multimesh)
+        for i: int in chunks[chunk].size():
+            var site: PropSite = sites.get(chunks[chunk][i].origin)
+            if site != null:
+                site.multimesh = multimesh
+                site.index = i
     return added
 
 

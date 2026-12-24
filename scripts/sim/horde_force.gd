@@ -12,6 +12,8 @@ const RAID_SPEED: float = 3.0
 # 습격은 목표에서 남쪽이나 북쪽으로 이만큼 떨어진 곳에 모여 온다
 const RAID_DISTANCE: float = 170.0
 const EDGE_Z: float = 430.0
+const MUTANT_WAVE: int = 2  # 이 습격부터 특수 좀비가 섞인다
+const RAID_MUTANTS: float = 2.0  # 습격 무리에 특수 좀비가 섞이는 배율
 
 const THREAT_MIN: int = 3  # 이보다 적으면 구역이 위험하지 않다
 const FALL_TIME: float = 40.0  # 지키는 병력이 없을 때 빼앗기기까지
@@ -96,8 +98,19 @@ func launch(zones: Array[Zone], crowd: CrowdSystem) -> void:
     warning = null
     crowd.set_formation(raid.group, RAID_SPEED, Balance.CROWD_SPACING, true)
     crowd.add_units(Balance.KIND_ZOMBIE, raid.group, raid.origin, raid.size)
+    if _wave > MUTANT_WAVE:
+        mutate(crowd, raid.group, raid.size, RAID_MUTANTS)
     crowd.set_group_target(raid.group, zones[raid.zone_id].center())
     raids.append(raid)
+
+
+## 무리 일부를 특수 좀비로 바꾼다. 무리의 수는 그대로다.
+static func mutate(
+        crowd: CrowdSystem, group: int, size: int, scale: float = 1.0
+) -> void:
+    for kind: int in Balance.MUTANT_SHARES:
+        crowd.mutate_units(group, kind,
+                roundi(size * scale / Balance.MUTANT_SHARES[kind]))
 
 
 func _schedule(

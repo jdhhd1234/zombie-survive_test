@@ -26,6 +26,9 @@ public:
     void setFormation(int group, float speed, float spacing, bool scatter);
     void addUnits(int kind, int group, const godot::Vector3& center, int count);
     int removeUnits(int group, int count);
+    // 무리의 보통 좀비 count마리를 특수 좀비(kind)로 바꾸고 바꾼 수를 돌려준다.
+    int mutateUnits(int group, int kind, int count);
+    bool isZombieKind(int kind) const;
     void setGroupTarget(int group, const godot::Vector3& target);
     godot::Vector3 getGroupCenter(int group) const;
     int getGroupSize(int group) const;
@@ -33,12 +36,21 @@ public:
     int getUnitCount() const;
 
     // 건물과 소품의 바닥 모양. size는 회전 전 (X, Z) 길이, yaw는 라디안이다.
-    void addObstacle(const godot::Vector3& center, const godot::Vector2& size, float yaw, bool cover);
+    // 돌려주는 번호로 remove_obstacle을 부른다. height는 나는 좀비가 넘어야 할 높이다.
+    int addObstacle(const godot::Vector3& center, const godot::Vector2& size, float yaw, bool cover, float height);
+    void removeObstacle(int index);
     // 가로등처럼 가는 원기둥. 몸은 막지만 길찾기는 막지 않는다.
     void addPost(const godot::Vector3& center, float width);
     void clearObstacles();
     // 전차처럼 움직이는 큰 물체. 하나에 BODY_FIELDS개(x, z, yaw, 폭, 길이)
     void setBodies(const godot::PackedFloat32Array& values);
+    // 좀비가 노리는 차량. 형식은 setBodies와 같고 번호는 넣은 순서다.
+    void setVehicles(const godot::PackedFloat32Array& values);
+    // 마지막 전투 단계에 차량마다 물려서 받은 피해와 폭발로 받은 피해
+    godot::PackedFloat32Array getVehicleBites() const;
+    godot::PackedFloat32Array getVehicleBlasts() const;
+    // 마지막 전투 단계의 큰 폭발. 하나에 BLAST_EVENT_FIELDS개(x, z, 반지름, 피해, 부머면 1)
+    godot::PackedFloat32Array getBlastEvents() const;
     // 유닛 크기의 원이 장애물과 겹치면 바깥으로 옮긴 자리
     godot::Vector3 pushOut(const godot::Vector3& point) const;
     int getObstacleCount() const;
@@ -50,7 +62,9 @@ public:
     // 전투 한 단계를 진행하고 죽은 유닛을 지운다. 결과는 get_combat_*로 읽는다.
     void updateCombat(float delta, bool hasAmmo);
     // 전차처럼 무리에 속하지 않는 무기의 피해. 다음 update_combat에서 적용한다.
-    void addStrike(const godot::Vector3& from, const godot::Vector3& at, float radius, float damage, bool loud);
+    // hostile이면 병사, 생존자, 차량도 다친다.
+    void addStrike(const godot::Vector3& from, const godot::Vector3& at, float radius, float damage, bool loud,
+        bool hostile);
     // center에서 radius 안에 살아 있는 좀비의 (x, z)
     godot::PackedVector2Array getZombiesNear(const godot::Vector3& center, float radius) const;
     // 거쳐 갈 점. 마지막은 to다. 길이 없으면 비어 있다.
@@ -61,7 +75,7 @@ public:
     int getCombatShots(int group) const;
     // 마지막 전투 단계에 이 무리의 병사가 총으로 죽인 좀비 수
     int getCombatKills(int group) const;
-    // 마지막 전투 단계의 사격 기록. 한 발에 SHOT_EVENT_FIELDS개(쏜 x, z, 맞은 곳 x, z, 명중 여부)
+    // 마지막 전투 단계의 사격 기록. 한 발에 SHOT_EVENT_FIELDS개(쏜 x, z, 맞은 곳 x, z, 명중 여부, 표적 높이)
     godot::PackedFloat32Array getShotEvents() const;
     // 마지막 전투 단계에 울부짖은 좀비 위치. 한 번에 x, z
     godot::PackedFloat32Array getShoutEvents() const;
@@ -91,6 +105,7 @@ protected:
 
 private:
     bool isValidSlot(int kind, int lod) const;
+    std::vector<NavObstacle> toBoxes(const godot::PackedFloat32Array& values) const;
     godot::PackedFloat32Array toPacked(const std::vector<float>& values) const;
     godot::PackedByteArray toBytes(const std::vector<std::uint8_t>& values) const;
 

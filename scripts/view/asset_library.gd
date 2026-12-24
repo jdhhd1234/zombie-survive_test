@@ -7,13 +7,17 @@ const MODEL_ROOT: String = "res://assets/models/"
 const BAKED_ROOT: String = "res://assets/models/v2/units/baked/"
 const FONT_PATH: String = "res://assets/fonts/NanumGothic-Regular.ttf"
 const UNIT_NAMES: Array[String] = [
-    "infantry", "engineer", "zombie", "civilian",
+    "infantry", "engineer", "zombie", "civilian", "boomer", "flybat",
+    "fester",
 ]
 const UNIT_COLORS: Array[Color] = [
     Color(0.33, 0.40, 0.25),
     Color(0.80, 0.62, 0.18),
     Color(0.45, 0.55, 0.40),
     Color(0.30, 0.45, 0.72),
+    Color(0.70, 0.40, 0.15),
+    Color(0.45, 0.18, 0.18),
+    Color(0.60, 0.50, 0.62),
 ]
 const UNIT_LOD_FILES: int = 4
 

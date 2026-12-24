@@ -12,6 +12,7 @@ var zone_id: int = -1
 var moving: bool = false
 var team: int = 0  # HUD에서 함께 고르는 분대
 var position := Vector3.ZERO
+var carrier: Tank = null  # 타고 있는 장갑차. 타면 전장에 유닛이 없다
 var deployed: bool = true  # false면 기지에서 강습을 기다리는 예비대
 
 
@@ -22,6 +23,11 @@ func _init(
     display_name = squad_name
     kind = unit_kind
     soldiers = size
+
+
+## 전장에 서 있어 고르고 명령할 수 있다.
+func is_on_foot() -> bool:
+    return soldiers > 0 and carrier == null
 
 
 func rank() -> int:

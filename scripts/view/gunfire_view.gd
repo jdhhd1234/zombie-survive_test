@@ -53,7 +53,7 @@ func _ready() -> void:
     _impacts = _add_layer(_make_impact_mesh())
 
 
-## events: SHOT_EVENT_FIELDS개씩 (쏜 x, z, 맞은 곳 x, z, 명중 여부)
+## events: SHOT_EVENT_FIELDS개씩 (쏜 x, z, 맞은 곳 x, z, 명중 여부, 표적 높이)
 func add_shots(events: PackedFloat32Array) -> void:
     var fields := CrowdSystem.SHOT_EVENT_FIELDS
     var muzzles: Array[Vector3] = []
@@ -62,7 +62,8 @@ func add_shots(events: PackedFloat32Array) -> void:
             _shots.pop_front()
         var from := Vector3(events[i], 0.0, events[i + 1])
         var to := Vector3(events[i + 2], 0.0, events[i + 3])
-        _shots.append(_make_shot(from, to, events[i + 4] > 0.5))
+        var to_height := Vector3.UP * events[i + 5]
+        _shots.append(_make_shot(from, to + to_height, events[i + 4] > 0.5))
         muzzles.append(from)
     if sound != null:
         sound.volley(muzzles)
@@ -93,7 +94,7 @@ func _process(delta: float) -> void:
 
 
 func _make_shot(from: Vector3, to: Vector3, hit: bool) -> ShotEffect:
-    var flat := to - from
+    var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
     var forward := Vector3.FORWARD
     if flat.length() > 0.01:
         forward = flat.normalized()

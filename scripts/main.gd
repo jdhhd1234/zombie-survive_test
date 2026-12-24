@@ -15,7 +15,8 @@ const BUILD_KEYS: Dictionary = {
 }
 const PRODUCE_KEYS: Dictionary = {
     KEY_T: Production.Kind.TANK, KEY_Y: Production.Kind.EXCAVATOR,
-    KEY_U: Production.Kind.RECRUITS,
+    KEY_U: Production.Kind.RECRUITS, KEY_I: Production.Kind.STRYKER,
+    KEY_O: Production.Kind.BRADLEY,
 }
 const NO_SUPPORT: int = -1
 const HUD_INTERVAL: float = 0.1  # 분대 상태는 전체 유닛을 훑어 세므로 드물게 고친다
@@ -25,6 +26,7 @@ const ZONE_SIGHT: float = 62.0
 const TANK_SIGHT: float = 90.0
 const AIR_SIGHT: float = 100.0
 const FOB_SIGHT: float = 110.0
+const MUTANT_CORPSES: int = 150  # 특수 좀비 종류마다 남기는 시체 수
 
 # 도시와 자연을 만드는 번호. 같은 번호면 같은 맵이고, 0이면 매번 새로 고른다.
 @export var map_seed: int = Scenario.DEFAULT_SEED
@@ -43,6 +45,8 @@ var direct := DirectControl.new()
 var sites := Construction.new()
 var production := Production.new()
 var building := BuildOrder.new()
+var ruins := Ruins.new()
+var transport := Transport.new()
 
 var _battle := BattleRules.new()
 var _shelters := ShelterRules.new()
@@ -51,6 +55,8 @@ var _step_time: float = 0.0
 var _hud_wait: float = 0.0
 var _drag_start := Vector2.ZERO
 var _drag_pressed: bool = false
+var _ruin_view := RuinView.new()
+var _mutant_corpses: Array[CorpseView] = []
 var _pending: int = NO_SUPPORT  # 지도에서 자리를 고르는 중인 지원
 
 @onready var camera: RtsCamera = $Camera
@@ -96,10 +102,21 @@ func _ready() -> void:
     world.register_obstacles(tanks.nav, library, TankForce.CLEARANCE)
     crowd_view.setup(crowd, library)
     corpses.setup(library)
+    for kind: int in [Balance.KIND_FLYBAT, Balance.KIND_FESTER]:
+        var pile := CorpseView.new()
+        pile.kind = kind
+        pile.capacity = MUTANT_CORPSES
+        add_child(pile)
+        pile.setup(library)
+        _mutant_corpses.append(pile)
     structure_view.setup(library)
     gunfire.sound = sound
     markers.setup(squads)
     tank_view.setup(tanks.tanks, gunfire)
+    ruins.setup(world.breakables, library)
+    add_child(_ruin_view)
+    _ruin_view.setup(ruins, library, tank_view.blasts, sound)
+    tank_view.blasts.shook.connect(camera.shake)
     support.setup(squads)
     air_view.setup(support, gunfire)
     ops_map.setup(self, camera, library.font)
@@ -138,6 +155,7 @@ static func spawn_units(
         target.set_formation(zombie_group, 0.0, Balance.CROWD_SPACING, true)
         target.add_units(Balance.KIND_ZOMBIE, zombie_group, zone.center(),
                 zone.zombies)
+        HordeForce.mutate(target, zombie_group, zone.zombies)
 
 
 func _process(delta: float) -> void:
@@ -151,7 +169,10 @@ func _process(delta: float) -> void:
     tank_view.refresh(tanks.tanks, tank_selection, delta)
     air_view.refresh(support, delta * speed)
     structure_view.refresh()
+    _ruin_view.refresh(delta)
     corpses.refresh(camera)
+    for pile in _mutant_corpses:
+        pile.refresh(camera)
     hud.refresh_tanks(tanks.tanks, tank_selection)
     # 가까이 볼수록 그림자를 좁은 범위에 촘촘히 그린다.
     sun.directional_shadow_max_distance = clampf(
@@ -181,13 +202,20 @@ func _advance(sim_delta: float) -> void:
             bodies.append_array(heli.body())
     crowd.set_bodies(bodies)
     crowd.update(sim_delta)
+    ruins.advance(crowd, sim_delta)
     _step_time = minf(_step_time + sim_delta,
             Balance.SIM_STEP * MAX_STEPS_PER_FRAME)
     while _step_time >= Balance.SIM_STEP:
         _step_time -= Balance.SIM_STEP
         tanks.fight(crowd, Balance.SIM_STEP)
         support.step(state, crowd, Balance.SIM_STEP)
+        crowd.set_vehicles(tanks.bodies())
         _battle.step(state, zones, squads, crowd, Balance.SIM_STEP)
+        for vehicle in tanks.take_damage(crowd):
+            _lose_vehicle(vehicle)
+        ruins.step(crowd, Balance.SIM_STEP)
+        transport.step(squads, crowd)
+        tanks.repair(squads, zones[Scenario.BASE_ZONE].rect, Balance.SIM_STEP)
         hordes.step(state, zones, squads, tanks.tanks, crowd,
                 Balance.SIM_STEP)
         sites.step(state, squads, tanks.tanks, Balance.SIM_STEP)
@@ -197,12 +225,46 @@ func _advance(sim_delta: float) -> void:
         gunfire.add_shots(crowd.get_shot_events())
         blood.add_deaths(crowd.get_death_events())
         corpses.add_deaths(crowd.get_death_events())
+        for pile in _mutant_corpses:
+            pile.add_deaths(crowd.get_death_events())
+        _show_boomers()
         horde.add_shouts(_seen_shouts())
 
     state.day_time += sim_delta
     if state.day_time >= Balance.DAY_LENGTH:
         state.day_time -= Balance.DAY_LENGTH
         state.day += 1
+
+
+## 터진 부머를 그린다. 그 밖의 폭발은 쏜 쪽(전차, 헬기, 포격)이 그린다.
+func _show_boomers() -> void:
+    var events := crowd.get_blast_events()
+    var fields := CrowdSystem.BLAST_EVENT_FIELDS
+    for i in range(0, events.size() - fields + 1, fields):
+        var at := Vector3(events[i], 0.0, events[i + 1])
+        if events[i + 4] < 0.5 or not crowd.is_seen(at):
+            continue
+        tank_view.blasts.explode_boomer(at)
+        sound.play(BattleSound.Kind.BLAST, at)
+
+
+## 부서진 차가 터진다. 둘레가 함께 다치고 탄 병사는 일부만 빠져나온다.
+func _lose_vehicle(vehicle: Tank) -> void:
+    var id := tanks.tanks.find(vehicle)
+    var lost := transport.bail_out(vehicle, crowd)
+    state.soldiers_lost += lost
+    if direct.tank == vehicle:
+        direct.stop(camera)
+        _refresh_hint()
+    tank_view.destroy(id)
+    tank_selection.forget(id)
+    tanks.remove(id)
+    crowd.add_strike(vehicle.position, vehicle.position, Tank.WRECK_RADIUS,
+            Tank.WRECK_DAMAGE, true, true)
+    var text := "%s 파괴." % vehicle.spec.display_name
+    if lost > 0:
+        text += " 탑승 병력 %d명 전사." % lost
+    state.alert(text)
 
 
 ## 병사, 전차, 헬기, 통제 구역이 보는 곳을 다시 계산한다.
@@ -276,7 +338,9 @@ func _unhandled_input(event: InputEvent) -> void:
             _drag_pressed = true
             _drag_start = button.position
         elif button.button_index == MOUSE_BUTTON_RIGHT:
-            _order_move(camera.ground_point(button.position))
+            var point := camera.ground_point(button.position)
+            if not _order_board(point):
+                _order_move(point)
         return
 
     var key := event as InputEventKey
@@ -294,6 +358,8 @@ func _unhandled_input(event: InputEvent) -> void:
     match key.physical_keycode:
         KEY_G:
             _toggle_pilot()
+        KEY_B:
+            _unload()
         KEY_M:
             AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
         KEY_TAB:
@@ -486,7 +552,7 @@ func _refresh_hint() -> void:
         text = ("공격 헬기 직접 조종: WASD 비행, 마우스 조준, 좌클릭 기관포, "
                 + "우클릭 로켓 (G: 복귀)")
     elif direct.is_active():
-        text = ("%s 직접 조종: WASD 주행, 마우스 조준, 좌클릭 발사 (Tab: 해제)"
+        text = ("%s 직접 조종: WASD 주행, 마우스 조준, 좌클릭 발사, B 하차 (Tab: 해제)"
                 % direct.tank.spec.display_name)
     hud.show_hint(text)
 
@@ -499,7 +565,8 @@ func _select_tank(tank_id: int) -> void:
 
 func _drop_dead_from_selection() -> void:
     for squad in squads:
-        if squad.soldiers == 0 and selection.has(squad.id):
+        var gone := squad.soldiers == 0 or squad.carrier != null
+        if gone and selection.has(squad.id):
             selection.ids.erase(squad.id)
 
 
@@ -514,10 +581,42 @@ func _order_move(point: Vector3) -> void:
     var inside := Scenario.AREA.grow(-15.0)
     point.x = clampf(point.x, inside.position.x, inside.end.x)
     point.z = clampf(point.z, inside.position.y, inside.end.y)
+    transport.cancel(selection.ids)
     tanks.order_move(tank_selection.ids, point)
     var targets := selection.formation_targets(point, crowd)
     for squad_id in targets:
         crowd.set_group_target(squad_id, targets[squad_id])
+
+
+## 고른 병사가 있고 누른 곳에 장갑차가 있으면 태운다.
+func _order_board(point: Vector3) -> bool:
+    if selection.is_empty() or not state.outcome.is_empty():
+        return false
+    for vehicle in tanks.tanks:
+        if vehicle.spec.seats == 0:
+            continue
+        if vehicle.position.distance_to(point) > TankSelection.CLICK_RADIUS:
+            continue
+        var sent := transport.order_board(
+                selection.ids, vehicle, squads, crowd)
+        if sent == 0:
+            state.notify("%s에 빈자리가 없다." % vehicle.spec.display_name)
+        else:
+            state.notify("%d명이 %s에 탄다." % [
+                sent, vehicle.spec.display_name])
+        return true
+    return false
+
+
+## 고른 장갑차의 병력을 내린다.
+func _unload() -> void:
+    var count := 0
+    for id in tank_selection.ids:
+        count += transport.unload(tanks.tanks[id], crowd)
+    if count > 0:
+        state.notify("%d명이 내렸다." % count)
+    else:
+        state.notify("병력이 탄 장갑차를 먼저 고른다.")
 
 
 func _order_fire(point: Vector3) -> void:

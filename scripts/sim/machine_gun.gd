@@ -12,6 +12,7 @@ var interval: float
 var burst: int
 var damage: float
 var accuracy: float
+var radius: float = HIT_RADIUS  # 기관포탄은 둘레까지 다치게 한다
 
 var _cooldown: float = 0.0
 var _fired: int = 0
@@ -62,5 +63,5 @@ func fire(
                 rng.randf_range(-1.0, 1.0)) * MISS_SPREAD
         dealt = 0.0
     if hit or loud:
-        crowd.add_strike(from, at, HIT_RADIUS, dealt, loud)
+        crowd.add_strike(from, at, radius, dealt, loud)
     return TankShot.new(kind, at, hit)

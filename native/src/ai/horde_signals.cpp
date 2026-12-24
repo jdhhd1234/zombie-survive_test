@@ -32,6 +32,11 @@ void HordeSignals::spot(CrowdData& crowd, const CombatScratch& scratch)
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
         const int target = scratch.threatTarget[i];
+        if (scratch.isZombie[i] != 0 && scratch.vehicleTarget[i] >= 0)
+        {
+            learn(agent, i, scratch.vehicleX[i], scratch.vehicleZ[i], LEAD_MEMORY, 0);
+            continue;
+        }
         if (scratch.isZombie[i] == 0 || target < 0)
         {
             continue;
