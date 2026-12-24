@@ -183,6 +183,8 @@ func _puff(
     material.vertex_color_use_as_albedo = true
     material.albedo_texture = _soft_texture
     material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+    # 끄면 크기가 0인, 아직 나오지 않은 입자가 검은 원으로 그려진다.
+    material.billboard_keep_scale = true
     material.disable_receive_shadows = true
     var quad := QuadMesh.new()
     quad.size = Vector2.ONE * size

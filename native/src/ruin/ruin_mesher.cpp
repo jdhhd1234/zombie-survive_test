@@ -76,6 +76,18 @@ void RuinMesher::cut(std::vector<std::vector<float>>& polygons, int axis, float 
     const std::size_t offset = static_cast<std::size_t>(axis);
     for (std::size_t i = 0; i < before; ++i)
     {
+        // 평면에 걸치지 않는 다각형이 대부분이라 복사하기 전에 거른다.
+        bool below = false;
+        bool above = false;
+        for (std::size_t v = offset; v < polygons[i].size(); v += SOURCE_CORNER)
+        {
+            below = below || polygons[i][v] < value;
+            above = above || polygons[i][v] > value;
+        }
+        if (!below || !above)
+        {
+            continue;
+        }
         const std::vector<float> source = polygons[i];
         const std::size_t count = source.size() / SOURCE_CORNER;
         std::vector<float> low;

@@ -2,18 +2,21 @@ class_name Ruins
 extends RefCounted
 ## 폭발이 건물과 세워 둔 차를 부수는 규칙. 포탄, 로켓, 포격, 부머, 차량 폭발이
 ## 모두 CrowdSystem.get_blast_events로 들어온다.
-## 건물은 폴리곤마다 내구도 변수가 있고(C++ RuinSystem), 0이 된 폴리곤은 떨어진다.
-## 받치는 벽이 많이 부서지면 피로가 번져 저절로 약해지다가 건물 전체가 무너진다.
+## 건물은 기둥, 보, 슬래브, 벽체마다 내구도 변수가 있고(C++ RuinSystem), 0이 되면
+## 떨어진다. 받침을 잃은 부재도 따라 떨어지고, 무게를 넘겨받은 기둥은 피로가
+## 쌓여 뒤늦게 무너진다.
 
-signal opened(site: int)  # 건물이 처음 맞아 폴리곤으로 나뉘었다
-signal collapsed(site: int)
+signal opened(site: int)  # 건물이 처음 맞아 부재로 나뉘었다
+signal collapsed(site: int)  # 절반 넘게 무너졌다
 signal car_exploded(site: int)
 
 const HIT_HEIGHT: float = 2.2  # 폭발이 벽을 때리는 높이
-# 폴리곤 하나를 한 번에 부수는 피해. 높은 건물일수록 튼튼하다
+# 벽체 하나를 한 번에 부수는 피해. 높은 건물일수록 튼튼하다
 const TOUGHNESS: float = 230.0
 const TOUGHNESS_PER_METER: float = 9.0
 const DEBRIS_DAMAGE: float = 300.0  # 무너지는 건물 둘레의 좀비가 깔린다
+
+const BOX_FIELDS: int = 6  # RuinSystem.get_ground_boxes의 상자 하나
 
 const CAR_HEALTH: float = 130.0
 const CAR_RADIUS: float = 6.5
@@ -80,19 +83,38 @@ func step(crowd: CrowdSystem, delta: float) -> void:
         _burning.remove_at(i)
 
 
-## 매 프레임: 피로를 번지게 하고 무너진 건물을 길에서 치운다.
+## 매 프레임: 피로를 쌓고 잔해를 떨어뜨린다. 잔해가 멎으면 길을 다시 그린다.
 func advance(crowd: CrowdSystem, delta: float) -> void:
     core.step(delta)
     for id in core.take_collapsed():
         var site := sites[id]
-        for obstacle: Array in site.obstacles:
-            obstacle[0].remove_obstacle(obstacle[1])
-        site.obstacles.clear()
         var size := _library.model_mesh(site.model).get_aabb().size
         var at := _center(site)
         crowd.add_strike(at, at, maxf(size.x, size.z) * 0.6, DEBRIS_DAMAGE,
                 false)
         collapsed.emit(id)
+    for id in core.take_ground_changed():
+        _update_obstacles(id)
+
+
+## 건물 전체를 막던 상자를 남은 1층 벽과 기둥, 높은 잔해로 바꾼다.
+func _update_obstacles(id: int) -> void:
+    var site := sites[id]
+    var margins: Dictionary = {}  # CrowdSystem -> 부풀린 폭
+    for obstacle: Array in site.obstacles:
+        margins[obstacle[0]] = obstacle[2]
+        obstacle[0].remove_obstacle(obstacle[1])
+    site.obstacles.clear()
+    var boxes := core.get_ground_boxes(id)
+    for map: CrowdSystem in margins:
+        var margin: float = margins[map]
+        var grow := Vector2.ONE * margin * 2.0
+        for i in range(0, boxes.size(), BOX_FIELDS):
+            var at := Vector3(boxes[i], 0.0, boxes[i + 1])
+            var size := Vector2(boxes[i + 2], boxes[i + 3]) + grow
+            site.obstacles.append([map, map.add_obstacle(
+                    at, size, boxes[i + 4], false, boxes[i + 5]),
+                    margin])
 
 
 func blast(at: Vector3, radius: float, damage: float) -> void:

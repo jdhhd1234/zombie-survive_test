@@ -378,6 +378,9 @@ void RuinFramer::addWall(RuinFrame& frame, int bayX, int bayZ, int storey, int s
         wall.nodes[0] = nodeAt(frame, firstX, firstZ, storey - 1);
         wall.nodes[1] = nodeAt(frame, secondX, secondZ, storey - 1);
     }
+    // 양끝 기둥. 벽이 서 있는 동안 기둥의 하중을 덜어 준다.
+    wall.nodes[2] = nodeAt(frame, firstX, firstZ, storey);
+    wall.nodes[3] = nodeAt(frame, secondX, secondZ, storey);
     wall.present = false; // RuinMesher가 원본의 외벽을 찾으면 세운다
     const int index = static_cast<int>(frame.elements.size());
     const std::size_t cell = static_cast<std::size_t>(storey) * frame.bayStoreys.size()

@@ -1267,8 +1267,28 @@ func _prop(model: String, at: Vector3, crowd: CrowdSystem) -> PropSite:
     site.placement = Transform3D(Basis.IDENTITY, at)
     var size := AssetLibrary.new().model_mesh(model).get_aabb().size
     site.obstacles.append([crowd, crowd.add_obstacle(
-            at, Vector2(size.x, size.z), 0.0, true, size.y)])
+            at, Vector2(size.x, size.z), 0.0, true, size.y), 0.0])
     return site
+
+
+## 건물 둘레의 자리마다 포탄을 한 발씩 돌아가며 쏜다. 쏜 수를 돌려준다.
+func _shell_building(
+        ruins: Ruins, crowd: CrowdSystem, id: int, limit: int,
+        fallen: Array[int]
+) -> int:
+    var spec := TankSpec.m1a2()
+    var site := ruins.sites[id]
+    var box := AssetLibrary.new().model_mesh(site.model).get_aabb()
+    for shells in limit:
+        if id in fallen:
+            return shells
+        var around := Vector2.from_angle(shells * 1.3)
+        ruins.blast(site.center(box) + Vector3(
+                around.x * box.size.x, 0.0, around.y * box.size.z) * 0.5,
+                spec.blast_radius, spec.blast_damage)
+        for step in 20:
+            ruins.advance(crowd, 0.1)
+    return limit
 
 
 func _test_building_collapse() -> void:
@@ -1277,39 +1297,43 @@ func _test_building_collapse() -> void:
     var ruins := Ruins.new()
     var house := _prop("buildings/house_b", Vector3(30, 0, 0), crowd)
     var tower := _prop("buildings/tower", Vector3(90, 0, 0), crowd)
-    ruins.setup([house, tower], library)
+    var spare := _prop("buildings/tower", Vector3(150, 0, 0), crowd)
+    ruins.setup([house, tower, spare], library)
     var fallen: Array[int] = []
     ruins.collapsed.connect(func(id: int) -> void: fallen.append(id))
     _check(crowd.is_nav_blocked(Vector3(30, 0, 0)), "a house blocks the way")
 
-    # 한 발로는 금만 가고, 피로가 쌓여야 무너진다.
+    # 한 발은 맞은 쪽만 부순다. 남은 벽은 계속 길을 막고 안쪽은 열린다.
     var spec := TankSpec.m1a2()
-    ruins.blast(Vector3(24, 0, 0), spec.blast_radius, spec.blast_damage)
-    ruins.advance(crowd, 0.1)
+    ruins.blast(Vector3(36, 0, 0), spec.blast_radius, spec.blast_damage)
+    for step in 50:
+        ruins.advance(crowd, 0.1)
     var scarred := ruins.core.get_health(0)
-    _check(scarred < 1.0 and scarred > 0.0,
-            "one shell scars a house (%.2f)" % scarred)
-    var shells := 1
-    while fallen.is_empty() and shells < 12:
-        ruins.blast(Vector3(24, 0, 0), spec.blast_radius, spec.blast_damage)
-        shells += 1
-        for step in 10:
-            ruins.advance(crowd, 0.1)
-    _check(fallen == [0] and shells > 1,
-            "repeated shells bring it down (%d)" % shells)
-    _check(not crowd.is_nav_blocked(Vector3(30, 0, 0)),
-            "the rubble can be crossed")
+    _check(scarred < 1.0 and scarred > 0.5,
+            "one shell breaks a part (%.2f)" % scarred)
+    _check(fallen.is_empty(), "the rest of the house stands")
+    _check(not ruins.core.get_ground_boxes(0).is_empty()
+            and crowd.is_nav_blocked(Vector3(24, 0, 0)),
+            "the far wall still blocks the way")
+    _check(_shell_building(ruins, crowd, 0, 12, fallen) < 12
+            and fallen == [0],
+            "repeated shells bring it down")
     _check(ruins.core.get_health(1) == 1.0, "the next building stands")
 
-    # 받치는 벽이 상하면 더 맞지 않아도 피로로 무너진다.
-    var hits := 0
-    while ruins.core.get_health(1) > 0.6 and hits < 60:
-        ruins.blast(Vector3(82, 0, 0), 9.0, 900.0)
-        hits += 1
-    _check(hits > shells, "a tower is tougher than a house (%d)" % hits)
-    for step in 900:
+    var shells := _shell_building(ruins, crowd, 1, 40, fallen)
+    _check(shells > 6 and shells < 40 and 1 in fallen,
+            "a tower is tougher than a house (%d)" % shells)
+
+    # 1층 한쪽 기둥이 끊기면 더 맞지 않아도 보와 기둥의 피로로 무너진다.
+    for side in [-4.0, 0.0, 4.0]:
+        ruins.blast(Vector3(156, 0, side), spec.blast_radius, 900.0)
+    ruins.advance(crowd, 0.1)
+    var struck := ruins.core.get_health(2)
+    for step in 1200:
         ruins.advance(crowd, 0.1)
-    _check(1 in fallen, "fatigue finishes a badly damaged tower")
+    _check(struck > 0.8 and ruins.core.get_health(2) < struck - 0.1,
+            "fatigue spreads the damage (%.2f to %.2f)"
+            % [struck, ruins.core.get_health(2)])
 
 
 func _test_car_chain() -> void:

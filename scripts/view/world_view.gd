@@ -140,7 +140,7 @@ func _register(
             var obstacle := _add_box(crowd, bounds, placement, cover, margin)
             var site: PropSite = _by_place.get([model, placement.origin])
             if site != null:
-                site.obstacles.append([crowd, obstacle])
+                site.obstacles.append([crowd, obstacle, margin])
 
 
 func _add_box(

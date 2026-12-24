@@ -9,7 +9,7 @@ var is_car: bool = false
 # 멀쩡할 때 이 물체를 그리는 MultiMesh와 그 안의 번호
 var multimesh: MultiMesh = null
 var index: int = -1
-# 길찾기에서 치울 장애물. [CrowdSystem, 번호]의 목록
+# 길찾기에서 치울 장애물. [CrowdSystem, 번호, 부풀린 폭]의 목록
 var obstacles: Array = []
 # 차에만 쓴다. fuse가 0보다 크면 곧 터진다
 var health: float = 0.0

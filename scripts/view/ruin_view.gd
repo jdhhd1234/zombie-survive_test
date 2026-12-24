@@ -1,29 +1,33 @@
 class_name RuinView
 extends Node3D
 ## 부서지는 건물과 터진 차를 그린다. 멀쩡한 건물은 WorldView의 MultiMesh에 있다가
-## 처음 맞을 때 폴리곤으로 나눈 메시로 바뀐다. 폴리곤의 움직임은 ruin.gdshader가 한다.
+## 처음 맞을 때 부재로 나눈 메시로 바뀐다. C++가 계산한 덩어리의 자리를 텍스처로
+## 올리면 ruin.gdshader가 옮긴다.
 
 const SHADER: Shader = preload("res://assets/shaders/ruin.gdshader")
-const AWAKE_TIME: float = 5.0  # 마지막으로 바뀐 뒤 떨어지는 폴리곤을 움직이는 시간
-const REST_CLOCK: float = 1.0e6  # 멈춘 건물의 시계. 떨어진 것은 모두 바닥에 있다
 const CHAR_COLOR := Color(0.3, 0.27, 0.25)
 const BURN_TIME: float = 25.0
 const DUST_SPACING: float = 7.0
 const MAX_DUST: int = 14
+const IMPACT_FIELDS: int = 4  # RuinSystem.take_impacts의 충격 하나
+const IMPACT_MIN: float = 4.0  # 이보다 약한 충격에는 먼지가 없다
+const IMPACT_DUST_HEIGHT: float = 9.0
+const IMPACT_WAIT: float = 0.12  # 먼지가 너무 많이 겹치지 않게 띄우는 시간
+const TEXEL_BYTES: int = 16
 
 var _ruins: Ruins
 var _library: AssetLibrary
 var _blasts: BlastView
 var _sound: BattleSound
-var _meshes: Dictionary = {}  # 모델 이름 -> 폴리곤으로 나눈 메시
+var _meshes: Dictionary = {}  # 모델 이름 -> 부재로 나눈 메시
 var _rigs: Dictionary = {}  # 자리 번호 -> Rig
+var _dust_wait: float = 0.0
 
 
 ## 부서지는 건물 하나의 노드. 데이터만 담는다.
 class Rig:
     var materials: Array[ShaderMaterial] = []
     var texture: ImageTexture = null
-    var awake: float = AWAKE_TIME
 
 
 func setup(
@@ -41,18 +45,21 @@ func setup(
 
 func refresh(delta: float) -> void:
     for id in _ruins.core.take_changed():
-        _rigs[id].awake = AWAKE_TIME
         _upload(_rigs[id], id)
-    var clock := _ruins.core.get_clock()
-    for rig: Rig in _rigs.values():
-        if rig.awake <= 0.0:
-            continue
-        rig.awake -= delta
-        var shown := clock
-        if rig.awake <= 0.0:
-            shown = REST_CLOCK
-        for material in rig.materials:
-            material.set_shader_parameter("clock", shown)
+    _dust_wait -= delta
+    var impacts := _ruins.core.take_impacts()
+    if _dust_wait > 0.0:
+        return
+    var best := -1
+    var strongest := IMPACT_MIN
+    for i in range(0, impacts.size(), IMPACT_FIELDS):
+        if impacts[i + 3] > strongest:
+            strongest = impacts[i + 3]
+            best = i
+    if best >= 0:
+        _dust_wait = IMPACT_WAIT
+        _blasts.dust(Vector3(impacts[best], impacts[best + 1] + 0.5,
+                impacts[best + 2]), IMPACT_DUST_HEIGHT)
 
 
 func _open(id: int) -> void:
@@ -65,10 +72,14 @@ func _open(id: int) -> void:
     instance.transform = site.placement
     # 잔해가 벽 밖으로 흩어져도 화면에서 잘리지 않게 한다.
     instance.custom_aabb = source.get_aabb().grow(8.0)
-    for surface in source.get_surface_count():
+    for surface in instance.mesh.get_surface_count():
         var material := ShaderMaterial.new()
         material.shader = SHADER
-        var plain := source.surface_get_material(surface) as BaseMaterial3D
+        var plain: BaseMaterial3D = null
+        if surface < source.get_surface_count():
+            plain = source.surface_get_material(surface) as BaseMaterial3D
+        else:
+            material.set_shader_parameter("concrete", true)
         if plain != null:
             material.set_shader_parameter("albedo_tex", plain.albedo_texture)
             material.set_shader_parameter("albedo_color", plain.albedo_color)
@@ -85,7 +96,8 @@ func _broken_mesh(model: String, source: Mesh) -> ArrayMesh:
     var mesh := ArrayMesh.new()
     var flags := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT
             << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-    for surface in source.get_surface_count():
+    # 마지막 표면은 콘크리트 속살이다.
+    for surface in source.get_surface_count() + 1:
         mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,
                 _ruins.core.get_model_arrays(
                         _ruins.model_id(model), surface), [], {}, flags)
@@ -97,7 +109,8 @@ func _upload(rig: Rig, id: int) -> void:
     var bytes := _ruins.core.get_state(id)
     var width := RuinSystem.RUIN_STATE_WIDTH
     var image := Image.create_from_data(
-            width, bytes.size() / (width * 8), false, Image.FORMAT_RGF, bytes)
+            width, bytes.size() / (width * TEXEL_BYTES), false,
+            Image.FORMAT_RGBAF, bytes)
     if rig.texture != null:
         rig.texture.update(image)
         return

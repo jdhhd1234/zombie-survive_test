@@ -32,8 +32,10 @@ constexpr float RUIN_STRESS_LIMIT = 0.8f; // 버틸 수 있는 하중의 이 비
 constexpr float RUIN_FATIGUE = 0.25f;
 constexpr float RUIN_BRIDGE_FATIGUE = 0.012f; // 끊긴 기둥의 하중을 넘겨주는 보가 약해지는 빠르기
 constexpr float RUIN_WALL_HELP = 0.25f;   // 곁의 벽체 하나가 기둥을 돕는 비율
-constexpr float RUIN_IMPACT = 0.0045f;    // 떨어진 덩어리가 아래 슬래브를 때리는 세기
+constexpr float RUIN_IMPACT = 0.0022f;    // 떨어진 덩어리가 아래 슬래브를 때리는 세기
 constexpr float RUIN_SOLVE_STEP = 0.1f;
+constexpr float RUIN_COLLAPSED = 0.5f;    // 서 있는 부재의 무게가 이보다 적으면 무너진 건물로 친다
+constexpr float RUIN_EMPTY = 0.02f;       // 이보다 적게 남으면 더 부술 것이 없다
 
 // 잔해
 constexpr float RUIN_GRAVITY = 9.8f;
@@ -74,7 +76,8 @@ struct RuinElement
     int side = 0; // 벽체의 방향
     godot::Vector3 center;
     godot::Vector3 half;
-    // 받쳐 주는 절점. 기둥은 자기 머리 절점 하나를 담고, 1층 벽은 비어 있다(땅이 받친다).
+    // 받쳐 주는 절점. 기둥은 자기 머리 절점 하나를 담는다.
+    // 벽은 앞의 둘이 아래층 받침(1층은 땅이 받쳐서 비어 있다), 뒤의 둘이 양끝 기둥이다.
     std::array<int, 4> nodes = { -1, -1, -1, -1 };
     float weight = 0.0f;
     float design = 1.0f;  // 멀쩡할 때 기둥이 지는 하중
@@ -182,8 +185,9 @@ struct RuinBody
     int pileDepth = 0;
     bool stressed = true;  // 피로가 쌓이는 중이라 계속 계산해야 한다
     bool moving = false;
+    bool collapsed = false;
     bool groundChanged = false; // 1층의 벽, 기둥, 잔해가 바뀌어 길을 다시 그려야 한다
-    float pause = 0.0f;
+    float pause = 0.0f;    // 마지막 하중 계산 뒤로 지난 시간
 };
 
 // 부술 수 있는 물체의 자리. 회전은 Godot의 Y축 회전과 같다.
