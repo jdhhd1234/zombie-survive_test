@@ -25,6 +25,7 @@ func _process(_delta: float) -> bool:
         _test_move_order_first,
         _test_bodies_do_not_overlap,
         _test_pushed_sleepers_settle,
+        _test_sleepers_yield_to_bodies,
         _test_detour_around_tank,
         _test_tank_hull_stays_out,
         _test_vision,
@@ -37,6 +38,7 @@ func _process(_delta: float) -> bool:
         _test_walks_past_post,
         _test_recruits,
         _test_map_generator,
+        _test_zone_planner,
         _test_survivors_bitten,
         _test_death_events,
         _test_construction,
@@ -536,6 +538,34 @@ func _test_pushed_sleepers_settle() -> void:
             % worst)
 
 
+func _test_sleepers_yield_to_bodies() -> void:
+    # 자는 좀비도 다가온 전차와 새로 생긴 벽에는 밀려난다.
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(100, 0.0, 1.2, false)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3.ZERO, 100)
+    for step in 360:
+        crowd.update(1.0 / 60.0)
+    var inside := 0
+    for step in 300:
+        var x := -20.0 + step * 0.1
+        crowd.set_bodies([x, 0.0, PI * 0.5, 3.8, 7.7])
+        crowd.update(1.0 / 60.0)
+        for at in crowd.get_zombies_near(Vector3(x, 0, 0), 6.0):
+            if absf(at.x - x) < 3.6 and absf(at.y) < 1.6:
+                inside += 1
+    _check(inside == 0, "a tank pushes sleeping zombies (%d)" % inside)
+    crowd.set_bodies([])
+    for step in 420:
+        crowd.update(1.0 / 60.0)
+    crowd.add_obstacle(Vector3(0, 0, 4), Vector2(5, 3), 0.0, false)
+    crowd.update(1.0 / 60.0)
+    inside = 0
+    for at in crowd.get_zombies_near(Vector3(0, 0, 4), 4.0):
+        if absf(at.x) < 2.3 and absf(at.y - 4.0) < 1.3:
+            inside += 1
+    _check(inside == 0, "a new wall pushes sleeping zombies (%d)" % inside)
+
+
 func _test_detour_around_tank() -> void:
     # 전차가 길을 막으면 뚫지 않고 돌아간다.
     var crowd := CrowdSystem.new()
@@ -798,9 +828,11 @@ func _test_map_generator() -> void:
         var zones := Scenario.create_zones(map)
         Scenario.fill_map(map, zones, library)
         _check_streets(map)
-        for site: Array in Scenario.SITES:
-            _check(site[2].is_empty() or not map.placements(site[2]).is_empty(),
-                    "seed %d has %s" % [map_seed, site[2]])
+        for plan in map.zone_plans:
+            var landmark: String = plan.rule("landmark")
+            _check(landmark.is_empty()
+                    or not map.placements(landmark).is_empty(),
+                    "seed %d has %s" % [map_seed, landmark])
         _check_zones(map, zones, library)
         var oaks := map.placements("nature/live_oak")
         _check(oaks != first, "another seed makes another map")
@@ -812,6 +844,49 @@ func _test_map_generator() -> void:
     _check(first == again.placements("nature/live_oak")
             and marks == again.marks and strays == again.strays,
             "the same seed makes the same map")
+
+
+func _test_zone_planner() -> void:
+    # 씨앗마다 구역의 자리와 구성은 달라도 규칙은 지켜야 한다.
+    var layouts: Dictionary = {}
+    for map_seed in range(1, 41):
+        var map := Scenario.plan_map(map_seed)
+        var zones := Scenario.create_zones(map)
+        var zombies := 0
+        var survivors := 0
+        var names: Dictionary = {}
+        var kinds: Dictionary = {}
+        for zone in zones:
+            zombies += zone.zombies
+            survivors += zone.survivors
+            names[zone.display_name] = true
+        for plan in map.zone_plans:
+            kinds[plan.kind] = true
+        var label := "seed %d" % map_seed
+        _check(ZonePlanner.is_sound(map), label + " gives every zone a block")
+        _check(zones.size() == ZoneRules.COUNT + 1
+                and names.size() == zones.size(),
+                label + " names every zone differently")
+        _check(zombies == ZoneRules.TOTAL_ZOMBIES
+                and survivors == ZoneRules.TOTAL_SURVIVORS,
+                label + " hands out all zombies and survivors")
+        _check(kinds.has(&"downtown") and kinds.has_all(ZoneRules.ESSENTIAL)
+                and map.zone_plans[0].kind == ZoneRules.GATE_KIND,
+                label + " has the essential zones")
+        _check(zones[1].center().distance_to(zones[0].center()) < 300.0,
+                label + " starts near the gate")
+        layouts[zones[2].center()] = true
+    _check(layouts.size() > 35, "seeds make different layouts (%d)"
+            % layouts.size())
+    var again: Array[Zone] = []
+    for i in 2:
+        var zones := Scenario.create_zones(Scenario.plan_map(5))
+        for j in again.size():
+            _check(again[j].rect == zones[j].rect
+                    and again[j].zombies == zones[j].zombies
+                    and again[j].income == zones[j].income,
+                    "the same seed makes the same zones")
+        again = zones
 
 
 func _check_streets(map: CityMap) -> void:

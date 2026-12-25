@@ -29,7 +29,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 역할 |
 |------|------|
 | `balance.gd` | 게임 규칙 수치와 무리 번호 규칙. 전투 수치는 `native/src/ai/combat_tuning.hpp`에 있다 |
-| `scenario.gd` | 시작 배치. 작전 지역 크기, 12개 구역의 자리와 용도(`SITES`), 좀비·생존자 수, 보급, 분대와 예비대, 전차, 헬기장, 곡사포 위치. `plan_map`과 `fill_map`이 `CityMap`을 부른다 |
+| `scenario.gd` | 시작 배치. 작전 지역 크기, 분대와 예비대, 전차, 헬기장, 곡사포 위치. `plan_map`과 `fill_map`이 `CityMap`을 부른다 |
 | `tank_spec.gd` | 차량 기종별 수치(속도, 포탑 회전, 장전, 폭발 반경, 내구도, 좌석). M1A2, T-90, 스트라이커, 브래들리, 비무장 포크레인 |
 | `tank.gd` | 전차 한 대의 주행, 포탑·옥상 기총 조준, 주포·동축·옥상 기총 사격, 좀비 깔아뭉개기 |
 | `machine_gun.gd` | 전차 기관총 하나의 점사와 명중 판정 |
@@ -58,7 +58,9 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 내용 |
 |------|------|
 | `texas_rules.gd` | 실측 통계, 용도별 블록 크기·건물·나무 비율, 모델 표. 바꿔도 다시 빌드하지 않는다 |
-| `city_map.gd` | 생성 순서. 시내, 철도, 개울의 자리와 구역 한가운데 건물, 용도별 건물 고르기, 진입로 |
+| `zone_rules.gd` | 작전 구역의 수, 좀비·생존자 총수, 구역 종류표(용도, 대표 건물, 밀도, 보급). 바꿔도 다시 빌드하지 않는다 |
+| `zone_planner.gd`, `zone_plan.gd` | 씨앗 번호로 철도와 구역 자리, 종류, 이름, 좀비·생존자 수, 보급을 정한다. 길이 제대로 나지 않는 배치는 다시 뽑는다 |
+| `city_map.gd` | 생성 순서. 개울의 자리와 구역 한가운데 건물, 용도별 건물 고르기, 진입로 |
 | `street_dresser.gd` | 차선, 침목, 가로등, 신호등, 버려진 차, 잔해, 떠돌이 좀비 자리 |
 
 ### `scripts/ui/`
@@ -157,7 +159,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 역할 | 실행 |
 |------|------|------|
 | `tools/bake_units.gd` | 리그가 있는 유닛 GLB를 MultiMesh용 메시와 본 행렬 텍스처로 굽는다. 에셋을 바꾸면 다시 돌린다 | `godot --headless --path . --script res://tools/bake_units.gd` |
-| `tests/test_rules.gd` | 게임 규칙 테스트(생성, 구역 탈환, 사격, 승패, 길찾기, 시야, 습격, 보급, 지원, 구조, 직접 조종, 건설, 생산, 대피소, 숙련도, 시체, 특수 좀비, 수송, 건물 붕괴, 차량 폭발). 뒤에 `-- 0 4`를 붙이면 넷으로 나눈 첫 조각만 돌린다 | `godot --headless --path . --script res://tests/test_rules.gd` |
+| `tests/test_rules.gd` | 게임 규칙 테스트(생성, 구역 탈환, 사격, 승패, 길찾기, 시야, 습격, 보급, 구역 생성, 지원, 구조, 직접 조종, 건설, 생산, 대피소, 숙련도, 시체, 특수 좀비, 수송, 건물 붕괴, 차량 폭발). 뒤에 `-- 0 4`를 붙이면 넷으로 나눈 첫 조각만 돌린다 | `godot --headless --path . --script res://tests/test_rules.gd` |
 | `tests/scene_shot.gd` | 지정한 카메라 위치의 게임 화면을 PNG로 저장한다 | `godot --path . --script res://tests/scene_shot.gd -- out.png x z distance` |
 | `tests/anim_preview.gd` | 구운 유닛 애니메이션을 PNG로 저장한다 | `godot --path . --script res://tests/anim_preview.gd -- infantry out.png 0 8` |
 
@@ -187,7 +189,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 - glb가 아닌 노드(지면, 도로 등)는 보이기만 하고 유닛을 막지 않는다.
 - 가로등, 신호등, 나무, 기지 문은 길찾기를 막지 않지만 기둥에는 부딪힌다. 기둥 크기는 `world_view.gd`의 `POSTS`에 있다.
 - 그룹을 달지 않아도 통과되거나 엄폐가 안 되는 모델 목록은 `world_view.gd`의 `PASSABLE`, `NO_COVER`이다.
-- 구역 범위와 좀비 수는 `scripts/sim/scenario.gd`에 있다. 구역은 `SITES`의 중심을 품은 블록에 맞춰 크기가 정해진다.
+- **작전 구역**: 손으로 적지 않고 `ZonePlanner`가 씨앗 번호로 만든다. 구역 수(`COUNT`), 도시 전체의 좀비 수(`TOTAL_ZOMBIES`)와 종류표는 `scripts/map/zone_rules.gd`에 있다. 새 종류는 `KINDS`에 한 칸 넣고 `ESSENTIAL`(꼭 하나)이나 `FILLERS`(섞어서)에 이름을 적는다.
 - **도시와 자연**: 손으로 놓지 않고 `scripts/map/`과 `native/src/map/`이 만든다. `main.tscn`의 `Main` 노드에서 `map_seed`를 바꾸면 다른 도시가 나온다. 같은 번호면 늘 같은 맵이고, 0이면 게임마다 새로 고른다.
 - **생성 수치**: 블록 크기, 길 폭, 건물 종류와 빽빽한 정도, 나무가 자라는 정도는 `scripts/map/texas_rules.gd`에 모여 있다. 다시 빌드하지 않아도 된다.
-- **맵 크기**: `scenario.gd`의 `AREA`, `CITY`, `SITES`를 늘리고 `native/src/map_area.hpp`가 `AREA`를 덮게 한 뒤 다시 빌드한다.
+- **맵 크기**: `scenario.gd`의 `AREA`, `CITY`를 늘리고 `native/src/map_area.hpp`가 `AREA`를 덮게 한 뒤 다시 빌드한다.

@@ -7,25 +7,24 @@ extends RefCounted
 const CREEK_CLEAR: float = 95.0  # 개울과 구역 중심의 최소 거리
 const CREEK_FROM_DOWNTOWN: float = 260.0
 const CREEK_TRIES: int = 200
-const RAIL_TRIES: int = 80
-const RAIL_CLEAR: float = 57.0  # 철도와 구역 중심의 최소 거리
-const RAIL_FROM_DOWNTOWN: float = 190.0
 const STRIP_CHANCE: float = 0.7  # 큰길가 주택 블록에 상가가 서는 비율
 const LANDMARK_STEPS: int = 24  # 대표 건물을 옮겨 보는 거리(m)
 const DRIVEWAY_WIDTH: float = 4.0
 
 var core := MapGenerator.new()
+var map_seed: int
+var zone_plans: Array[ZonePlan] = []  # ZonePlanner가 정한 구역 자리
 var names := TexasRules.model_names()
 var marks: Dictionary = {}  # StreetDresser.Mark -> Array[Transform3D]
 var strays: PackedVector3Array = []  # 떠돌이 떼의 자리(x, z)와 y에 담은 수
 
 var _rng := RandomNumberGenerator.new()
 var _city: Rect2
-var _sites: Array = []  # [중심, 용도, 한가운데 건물]
 var _bounds: Array[AABB] = []
 
 
-func _init(map_seed: int, city: Rect2) -> void:
+func _init(city_seed: int, city: Rect2) -> void:
+    map_seed = city_seed
     _rng.seed = map_seed
     _city = city
     core.set_city(city)
@@ -37,23 +36,16 @@ func _init(map_seed: int, city: Rect2) -> void:
         core.set_habitat(habitat, _models(choices), _weights(choices))
 
 
-## 게임 구역이 될 자리. reach만큼 씨앗마다 옮긴다.
-func add_site(at: Vector2, use: int, landmark: String, reach: float) -> void:
-    var shift := Vector2(
-            _rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.6, 0.6))
-    at += shift * reach
-    _sites.append([at, use, landmark])
-    core.add_site(at, use)
-
-
-## 도로망과 구역 자리를 정한다.
-func plan() -> void:
+## 구역 자리(plans)와 철도(rail의 z)를 피해 도로망을 정한다.
+func plan(plans: Array[ZonePlan], rail: float) -> void:
+    zone_plans = plans
     var downtown := _city.get_center()
-    for site: Array in _sites:
-        if site[1] == MapGenerator.USE_DOWNTOWN:
-            downtown = site[0]
+    for zone in zone_plans:
+        core.add_site(zone.at, zone.rule("use"))
+        if zone.rule("use") == MapGenerator.USE_DOWNTOWN:
+            downtown = zone.at
     core.set_downtown(downtown)
-    core.set_rail(_pick_rail(downtown))
+    core.set_rail(rail)
     core.set_creek(_pick_creek(downtown))
     core.plan(_rng.seed)
 
@@ -85,23 +77,6 @@ func model_size(model: String) -> Vector3:
     return _bounds[names.find(model)].size
 
 
-func _pick_rail(downtown: Vector2) -> float:
-    # 시내에서 가까우면서 어느 구역도 자르지 않는 자리
-    var rail := _city.end.y - 130.0
-    var best := INF
-    for i in RAIL_TRIES:
-        var at := _rng.randf_range(
-                _city.position.y + 130.0, _city.end.y - 130.0)
-        var off := absf(absf(at - downtown.y) - RAIL_FROM_DOWNTOWN)
-        var clear := absf(at) > 125.0
-        for site: Array in _sites:
-            clear = clear and absf(site[0].y - at) > RAIL_CLEAR
-        if clear and off < best:
-            best = off
-            rail = at
-    return rail
-
-
 func _pick_creek(downtown: Vector2) -> PackedVector2Array:
     for i in CREEK_TRIES:
         var base := _rng.randf_range(
@@ -124,21 +99,22 @@ func _pick_creek(downtown: Vector2) -> PackedVector2Array:
 
 
 func _is_clear_of_sites(path: PackedVector2Array) -> bool:
-    for site: Array in _sites:
+    for zone in zone_plans:
         for point in path:
-            if point.distance_to(site[0]) < CREEK_CLEAR:
+            if point.distance_to(zone.at) < CREEK_CLEAR:
                 return false
     return true
 
 
 func _place_landmarks() -> void:
     var rects := core.get_site_rects()
-    for i in _sites.size():
-        if _sites[i][2].is_empty():
+    for i in zone_plans.size():
+        var landmark: String = zone_plans[i].rule("landmark")
+        if landmark.is_empty():
             continue
         var center: Vector2 = rects[i].get_center()
-        if not _place_landmark(names.find(_sites[i][2]), center):
-            push_warning("%s does not fit its site" % _sites[i][2])
+        if not _place_landmark(names.find(landmark), center):
+            push_warning("%s does not fit its site" % landmark)
 
 
 ## 전차 길 서쪽에 붙여 세운다. 들어가지 않으면 돌리거나 조금씩 옮겨 본다.
