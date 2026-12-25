@@ -6,6 +6,8 @@
 
 #include <vector>
 
+constexpr float WAKE_TIME = 5.0f; // 밀린 유닛이 충돌 검사에 깨어 있는 시간(초)
+
 // 유닛끼리, 그리고 전차·헬기처럼 움직이는 큰 물체와 겹치지 않게 한다.
 // CrowdMover가 움직인 뒤에 겹친 만큼 밀어낸다. 마지막은 항상 벽이 이긴다.
 class BodyCollider
@@ -21,6 +23,10 @@ public:
     // (x, z)에서 (goalX, goalZ)로 가는 길을 큰 물체가 막으면 돌아갈 모서리로 목표를 바꾼다.
     void detour(float x, float z, float& goalX, float& goalZ) const;
 
+    // 좀비가 활성하고 있는지 아닌지 확인만 하는 로직.
+    // 이번에 움직였거나 밀린 지 WAKE_TIME이 지나지 않았으면 1을 담는다.
+    void foundActive(const CrowdData& crowd, std::vector<std::uint8_t>& active) const;
+
 private:
     void findPairs(const CrowdData& crowd);
     void separate(CrowdData& crowd);
@@ -34,6 +40,7 @@ private:
     std::vector<float> startZ;
     std::vector<std::uint8_t> everyone;
     std::vector<int> nearby;
+    std::vector<std::uint8_t> active;  // 이번 이동에서 자리가 바뀐 유닛
     std::vector<std::uint8_t> touched; // 이번 풀기에서 이웃에게 밀린 유닛
     std::vector<int> pairs; // 가까운 두 유닛의 번호가 차례로 들어 있다
     SpatialGrid grid;

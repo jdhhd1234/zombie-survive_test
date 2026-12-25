@@ -45,6 +45,9 @@ struct CrowdData
     std::vector<float> pathGoalZ;
     std::vector<float> stall; // 가려는데 못 움직인 시간(초)
 
+    // 밀린 뒤 충돌 검사에 깨어 있을 남은 시간(초). 0이면 스스로 움직일 때만 검사한다
+    std::vector<float> unsettled;
+
     std::vector<float> altitude; // 땅에서 뜬 높이(m). 플라이베트만 쓴다
 
     // 전투와 판단 상태(native/src/ai). 민간인은 hp만 쓴다.

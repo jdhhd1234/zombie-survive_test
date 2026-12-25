@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 
 constexpr float BODY_GAP = UNIT_RADIUS * 2.0f;
@@ -32,6 +33,11 @@ void BodyCollider::resolve(CrowdData& crowd, const NavWorld& nav, float delta)
     {
         return;
     }
+    foundActive(crowd, active);
+    for (float& left : crowd.unsettled)
+    {
+        left = std::max(0.0f, left - delta);
+    }
     findPairs(crowd);
     for (int step = 0; step < SOLVE_STEPS; ++step)
     {
@@ -47,8 +53,14 @@ void BodyCollider::resolve(CrowdData& crowd, const NavWorld& nav, float delta)
             {
                 continue;
             }
+            const float oldX = crowd.x[i];
+            const float oldZ = crowd.z[i];
             pushFromBodies(nav, crowd.x[i], crowd.z[i]);
             nav.pushOut(crowd.x[i], crowd.z[i], UNIT_RADIUS);
+            if (crowd.x[i] != oldX || crowd.z[i] != oldZ)
+            {
+                crowd.unsettled[i] = WAKE_TIME;
+            }
         }
     }
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
@@ -77,6 +89,18 @@ void BodyCollider::detour(float x, float z, float& goalX, float& goalZ) const
     }
 }
 
+void BodyCollider::foundActive(const CrowdData& crowd, std::vector<std::uint8_t>& active) const
+{
+    active.assign(crowd.x.size(), 0);
+    for (std::size_t i = 0; i < crowd.x.size(); ++i)
+    {
+        if (crowd.x[i] != startX[i] || crowd.z[i] != startZ[i] || crowd.unsettled[i] > 0.0f)
+        {
+            active[i] = 1;
+        }
+    }
+}
+
 void BodyCollider::findPairs(const CrowdData& crowd)
 {
     // 나는 좀비는 땅의 유닛과 부딪히지 않는다.
@@ -93,7 +117,8 @@ void BodyCollider::findPairs(const CrowdData& crowd)
     const float reach = BODY_GAP + PAIR_SKIN;
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
-        if (everyone[i] == 0)
+        // 멈춘 유닛은 이웃을 찾지 않는다. 움직인 이웃이 찾아 준다.
+        if (everyone[i] == 0 || active[i] == 0)
         {
             continue;
         }
@@ -102,7 +127,9 @@ void BodyCollider::findPairs(const CrowdData& crowd)
         {
             const float dx = crowd.x[j] - crowd.x[i];
             const float dz = crowd.z[j] - crowd.z[i];
-            if (j > static_cast<int>(i) && dx * dx + dz * dz < reach * reach)
+            // 둘 다 움직였으면 번호가 작은 쪽만 담아 같은 쌍이 두 번 들어가지 않게 한다.
+            const bool mine = j > static_cast<int>(i) || active[static_cast<std::size_t>(j)] == 0;
+            if (mine && dx * dx + dz * dz < reach * reach)
             {
                 pairs.push_back(static_cast<int>(i));
                 pairs.push_back(j);
@@ -147,6 +174,8 @@ void BodyCollider::separate(CrowdData& crowd)
         const float scale = overlap / (distance * (moveA + moveB));
         touched[a] = 1;
         touched[b] = 1;
+        crowd.unsettled[a] = WAKE_TIME;
+        crowd.unsettled[b] = WAKE_TIME;
         crowd.x[a] -= dx * scale * moveA;
         crowd.z[a] -= dz * scale * moveA;
         crowd.x[b] += dx * scale * moveB;

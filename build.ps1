@@ -16,11 +16,26 @@ $GodotCppVersion = '10.0.1-stable'
 $EmscriptenVersion = '4.0.20'
 $root = $PSScriptRoot
 
+# Windows PowerShell 5.1 turns a native program's stderr output into an error
+# record, and 'Stop' then aborts the script even when the program succeeded
+# (git progress, linker notes). Run native commands with 'Continue' and judge
+# them by exit code only.
+function Invoke-Native {
+    param(
+        [Parameter(Mandatory)][scriptblock]$Command,
+        [Parameter(Mandatory)][string]$FailMessage
+    )
+    $ErrorActionPreference = 'Continue'
+    & $Command 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE) { throw "$FailMessage (exit code $LASTEXITCODE)" }
+}
+
 if ($Release) { $mode = 'release' } else { $mode = 'debug' }
 
 if (-not (Test-Path "$root\native\godot-cpp\SConstruct")) {
-    git clone --depth 1 --branch $GodotCppVersion https://github.com/godotengine/godot-cpp "$root\native\godot-cpp"
-    if ($LASTEXITCODE) { throw 'godot-cpp clone failed' }
+    Invoke-Native -FailMessage 'godot-cpp clone failed' {
+        git clone --depth 1 --branch $GodotCppVersion https://github.com/godotengine/godot-cpp "$root\native\godot-cpp"
+    }
 }
 
 if ($Platform -eq 'web') {
@@ -31,14 +46,16 @@ if ($Platform -eq 'web') {
     $env:PATH = "$Emsdk\upstream\emscripten;$env:PATH"
 }
 
-python -m SCons -C "$root\native" "platform=$Platform" "target=template_$mode" "compiledb=yes" "-j$env:NUMBER_OF_PROCESSORS"
-if ($LASTEXITCODE) { throw 'C++ build failed' }
+Invoke-Native -FailMessage 'C++ build failed' {
+    python -m SCons -C "$root\native" "platform=$Platform" "target=template_$mode" "compiledb=yes" "-j$env:NUMBER_OF_PROCESSORS"
+}
 
 if ($Platform -eq 'web') {
     # Start clean so files from the other build mode are not deployed.
     if (Test-Path "$root\build\web") { Remove-Item -Recurse -Force "$root\build\web" }
     New-Item -ItemType Directory -Force "$root\build\web" | Out-Null
-    & $Godot --headless --path $root "--export-$mode" Web "$root\build\web\index.html"
-    if ($LASTEXITCODE) { throw 'Web export failed' }
+    Invoke-Native -FailMessage 'Web export failed' {
+        & $Godot --headless --path $root "--export-$mode" Web "$root\build\web\index.html"
+    }
     if ($Serve) { python -m http.server 8060 --bind 127.0.0.1 --directory "$root\build\web" }
 }

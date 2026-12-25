@@ -24,6 +24,7 @@ func _process(_delta: float) -> bool:
         _test_tank_drives,
         _test_move_order_first,
         _test_bodies_do_not_overlap,
+        _test_pushed_sleepers_settle,
         _test_detour_around_tank,
         _test_tank_hull_stays_out,
         _test_vision,
@@ -516,6 +517,23 @@ func _test_bodies_do_not_overlap() -> void:
                 inside += 1
     _check(worst < 0.15, "zombies do not overlap (%.2fm)" % worst)
     _check(inside == 0, "nobody stands inside a building (%d)" % inside)
+
+
+func _test_pushed_sleepers_settle() -> void:
+    # 자는 무리를 뚫고 지나가면, 줄줄이 밀린 좀비도 겹친 채로 남지 않는다.
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(100, 0.0, 0.95, false)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3.ZERO, 256)
+    for step in 360:
+        crowd.update(1.0 / 60.0)
+    crowd.set_formation(101, 3.0, 1.0, false)
+    crowd.add_units(Balance.KIND_ZOMBIE, 101, Vector3(-16, 0, 0), 25)
+    crowd.set_group_target(101, Vector3(20, 0, 0))
+    for step in 1200:
+        crowd.update(1.0 / 60.0)
+    var worst := _worst_overlap(crowd.get_zombies_near(Vector3.ZERO, 60.0))
+    _check(worst < 0.15, "pushed sleepers do not stay overlapped (%.2fm)"
+            % worst)
 
 
 func _test_detour_around_tank() -> void:

@@ -55,6 +55,7 @@ void CrowdMover::addUnits(CrowdData& crowd, GroupData& groups, int kind, int gro
         crowd.pathGoalZ.push_back(centerZ);
         crowd.stall.push_back(0.0f);
         crowd.altitude.push_back(0.0f);
+        crowd.unsettled.push_back(WAKE_TIME); // 겹쳐 태어난 유닛이 떨어질 때까지 깨워 둔다
         agents.push(crowd.agent, kind, crowd.nextUid);
         ++crowd.nextUid;
     }
@@ -521,6 +522,7 @@ void CrowdMover::eraseAt(CrowdData& crowd, std::size_t index)
     moveLastTo(crowd.pathGoalZ, index);
     moveLastTo(crowd.stall, index);
     moveLastTo(crowd.altitude, index);
+    moveLastTo(crowd.unsettled, index);
     agents.moveLast(crowd.agent, index);
 }
 

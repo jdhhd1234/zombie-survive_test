@@ -22,10 +22,10 @@ const MUTANT_SHARES: Dictionary = {
 
 # 무리 번호: 병사는 0부터, 구역 좀비는 100 + 구역, 생존자는 150 + 구역,
 # 버림받은 생존자는 180 + 구역, 습격과 되살아난 좀비는 200부터 차례로 쓴다.
-const ZOMBIE_GROUP_BASE: int = 10000
+const ZOMBIE_GROUP_BASE: int = 100
 const SURVIVOR_GROUP_BASE: int = 150
 const ABANDONED_GROUP_BASE: int = 180
-const LOOSE_GROUP_BASE: int = 2000
+const LOOSE_GROUP_BASE: int = 200
 
 const SOLDIER_SPEED: float = 6.0
 const SURVIVOR_SPEED: float = 2.0
