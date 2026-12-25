@@ -6,7 +6,7 @@ extends RefCounted
 # 구역의 수. 무리 번호(Balance.SURVIVOR_GROUP_BASE)가 겹치므로 29개까지다.
 const COUNT: int = 12
 # 도시 전체의 수. 구역의 넓이, 종류, 기지에서의 거리에 따라 나눈다.
-const TOTAL_ZOMBIES: int = 12000
+const TOTAL_ZOMBIES: int = 10000
 const TOTAL_SURVIVORS: int = 600
 # 기지에서 가장 가까운 곳과 먼 곳의 좀비 밀도 배율. 멀수록 어렵다.
 const NEAR_DENSITY: float = 0.6
