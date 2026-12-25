@@ -32,6 +32,7 @@ void NavWorld::clear()
     coverBuckets.clear();
     routes.clear();
     nextRoute = 0;
+    ++revision;
 }
 
 int NavWorld::addObstacle(float x, float z, float sizeX, float sizeZ, float yaw, bool isCover, float height)
@@ -41,6 +42,7 @@ int NavWorld::addObstacle(float x, float z, float sizeX, float sizeZ, float yaw,
     obstacles.push_back(box);
     const int index = static_cast<int>(obstacles.size()) - 1;
     rasterize(index);
+    ++revision;
     hideCoveredPoints(box);
     if (isCover)
     {
@@ -85,6 +87,7 @@ void NavWorld::removeObstacle(int index)
     }
     routes.clear();
     nextRoute = 0;
+    ++revision;
 }
 
 float NavWorld::heightAt(float x, float z) const
@@ -133,6 +136,16 @@ bool NavWorld::isBlocked(float x, float z) const
 {
     const int cell = cellOf(x, z);
     return cell >= 0 && blocked[static_cast<std::size_t>(cell)] != 0;
+}
+
+bool NavWorld::isCellBlocked(int cell) const
+{
+    return blocked[static_cast<std::size_t>(cell)] != 0;
+}
+
+std::uint32_t NavWorld::getRevision() const
+{
+    return revision;
 }
 
 bool NavWorld::lineClear(float ax, float az, float bx, float bz) const

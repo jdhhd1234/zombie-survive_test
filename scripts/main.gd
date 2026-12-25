@@ -5,18 +5,18 @@ const MAX_STEPS_PER_FRAME: int = 20
 # 마우스를 이만큼(픽셀) 넘게 끌어야 박스 선택으로 본다.
 const DRAG_THRESHOLD: float = 6.0
 const SUPPORT_KEYS: Dictionary = {
-    KEY_Z: FireSupport.Kind.ARTILLERY, KEY_X: FireSupport.Kind.GUNSHIP,
-    KEY_C: FireSupport.Kind.AIRLIFT, KEY_V: FireSupport.Kind.EVAC,
+	KEY_Z: FireSupport.Kind.ARTILLERY, KEY_X: FireSupport.Kind.GUNSHIP,
+	KEY_C: FireSupport.Kind.AIRLIFT, KEY_V: FireSupport.Kind.EVAC,
 }
 const BUILD_KEYS: Dictionary = {
-    KEY_5: Structure.Kind.HELIPAD, KEY_6: Structure.Kind.TANK_FACTORY,
-    KEY_7: Structure.Kind.TRAINING_CAMP, KEY_8: Structure.Kind.FOB,
-    KEY_9: Structure.Kind.SHELTER,
+	KEY_5: Structure.Kind.HELIPAD, KEY_6: Structure.Kind.TANK_FACTORY,
+	KEY_7: Structure.Kind.TRAINING_CAMP, KEY_8: Structure.Kind.FOB,
+	KEY_9: Structure.Kind.SHELTER,
 }
 const PRODUCE_KEYS: Dictionary = {
-    KEY_T: Production.Kind.TANK, KEY_Y: Production.Kind.EXCAVATOR,
-    KEY_U: Production.Kind.RECRUITS, KEY_I: Production.Kind.STRYKER,
-    KEY_O: Production.Kind.BRADLEY,
+	KEY_T: Production.Kind.TANK, KEY_Y: Production.Kind.EXCAVATOR,
+	KEY_U: Production.Kind.RECRUITS, KEY_I: Production.Kind.STRYKER,
+	KEY_O: Production.Kind.BRADLEY,
 }
 const NO_SUPPORT: int = -1
 const HUD_INTERVAL: float = 0.1  # 분대 상태는 전체 유닛을 훑어 세므로 드물게 고친다
@@ -78,554 +78,554 @@ var _pending: int = NO_SUPPORT  # 지도에서 자리를 고르는 중인 지원
 
 
 func _ready() -> void:
-    sun.rotation_degrees = Vector3(-42.0, 38.0, 0.0)
-    var library := _library
+	sun.rotation_degrees = Vector3(-42.0, 38.0, 0.0)
+	var library := _library
 
-    state = GameState.new()
-    if map_seed == 0:
-        map_seed = randi_range(1, 999999)
-    var map := Scenario.plan_map(map_seed)
-    zones = Scenario.create_zones(map)
-    Scenario.fill_map(map, zones, library)
-    squads = Scenario.create_squads()
-    crowd = CrowdSystem.new()
-    crowd.set_combat_seed(20261216)
-    crowd.configure_lods(
-            PackedFloat32Array(Balance.LOD_MIN_PIXELS),
-            PackedInt32Array(Balance.LOD_CAPACITIES))
-    spawn_units(crowd, zones, squads)
+	state = GameState.new()
+	if map_seed == 0:
+		map_seed = randi_range(1, 999999)
+	var map := Scenario.plan_map(map_seed)
+	zones = Scenario.create_zones(map)
+	Scenario.fill_map(map, zones, library)
+	squads = Scenario.create_squads()
+	crowd = CrowdSystem.new()
+	crowd.set_combat_seed(20261216)
+	crowd.configure_lods(
+			PackedFloat32Array(Balance.LOD_MIN_PIXELS),
+			PackedInt32Array(Balance.LOD_CAPACITIES))
+	spawn_units(crowd, zones, squads)
 
-    world.build(zones, library, map)
-    world.register_obstacles(crowd, library)
-    hordes.scatter(map.strays, crowd)
-    tanks.setup(Scenario.create_tanks())
-    world.register_obstacles(tanks.nav, library, TankForce.CLEARANCE)
-    crowd_view.setup(crowd, library)
-    corpses.setup(library)
-    for kind: int in [Balance.KIND_FLYBAT, Balance.KIND_FESTER]:
-        var pile := CorpseView.new()
-        pile.kind = kind
-        pile.capacity = MUTANT_CORPSES
-        add_child(pile)
-        pile.setup(library)
-        _mutant_corpses.append(pile)
-    structure_view.setup(library)
-    gunfire.sound = sound
-    markers.setup(squads)
-    tank_view.setup(tanks.tanks, gunfire)
-    ruins.setup(world.breakables, library)
-    add_child(_ruin_view)
-    _ruin_view.setup(ruins, library, tank_view.blasts, sound)
-    tank_view.blasts.shook.connect(camera.shake)
-    support.setup(squads)
-    air_view.setup(support, gunfire)
-    ops_map.setup(self, camera, library.font)
-    hud.setup(squads, zones)
-    hud.team_pressed.connect(_select_team)
-    hud.speed_pressed.connect(_set_speed)
-    hud.zone_pressed.connect(_focus_zone)
-    hud.tank_pressed.connect(_select_tank)
-    hud.support_pressed.connect(_aim_support)
-    hud.build_pressed.connect(_aim_build)
-    hud.produce_pressed.connect(_produce)
-    hud.pilot_pressed.connect(_toggle_pilot)
-    hud.transport_pressed.connect(func() -> void:
-        camera.focus_on(support.transport.position))
-    sites.started.connect(_open_site)
-    sites.finished.connect(_open_structure)
-    production.vehicle_built.connect(_add_vehicle)
-    state.message.connect(hud.add_message)
-    state.alarm.connect(hud.show_alarm)
-    state.notify("포트 브래넌. 도시를 되찾고 생존자를 데려와라. (H: 도움말)")
-    _look()
+	world.build(zones, library, map)
+	world.register_obstacles(crowd, library)
+	hordes.scatter(map.strays, crowd)
+	tanks.setup(Scenario.create_tanks())
+	world.register_obstacles(tanks.nav, library, TankForce.CLEARANCE)
+	crowd_view.setup(crowd, library)
+	corpses.setup(library)
+	for kind: int in [Balance.KIND_FLYBAT, Balance.KIND_FESTER]:
+		var pile := CorpseView.new()
+		pile.kind = kind
+		pile.capacity = MUTANT_CORPSES
+		add_child(pile)
+		pile.setup(library)
+		_mutant_corpses.append(pile)
+	structure_view.setup(library)
+	gunfire.sound = sound
+	markers.setup(squads)
+	tank_view.setup(tanks.tanks, gunfire)
+	ruins.setup(world.breakables, library)
+	add_child(_ruin_view)
+	_ruin_view.setup(ruins, library, tank_view.blasts, sound)
+	tank_view.blasts.shook.connect(camera.shake)
+	support.setup(squads)
+	air_view.setup(support, gunfire)
+	ops_map.setup(self, camera, library.font)
+	hud.setup(squads, zones)
+	hud.team_pressed.connect(_select_team)
+	hud.speed_pressed.connect(_set_speed)
+	hud.zone_pressed.connect(_focus_zone)
+	hud.tank_pressed.connect(_select_tank)
+	hud.support_pressed.connect(_aim_support)
+	hud.build_pressed.connect(_aim_build)
+	hud.produce_pressed.connect(_produce)
+	hud.pilot_pressed.connect(_toggle_pilot)
+	hud.transport_pressed.connect(func() -> void:
+		camera.focus_on(support.transport.position))
+	sites.started.connect(_open_site)
+	sites.finished.connect(_open_structure)
+	production.vehicle_built.connect(_add_vehicle)
+	state.message.connect(hud.add_message)
+	state.alarm.connect(hud.show_alarm)
+	state.notify("포트 브래넌. 도시를 되찾고 생존자를 데려와라. (H: 도움말)")
+	_look()
 
 
 static func spawn_units(
-        target: CrowdSystem, zone_list: Array[Zone], squad_list: Array[Squad]
+		target: CrowdSystem, zone_list: Array[Zone], squad_list: Array[Squad]
 ) -> void:
-    for squad in squad_list:
-        if not squad.deployed:
-            continue
-        target.set_formation(squad.id, Balance.SOLDIER_SPEED,
-                Balance.SQUAD_SPACING, false)
-        target.add_units(squad.kind, squad.id,
-                Scenario.squad_start(squad.id), squad.soldiers)
-    for zone in zone_list:
-        var zombie_group := Balance.ZOMBIE_GROUP_BASE + zone.id
-        target.set_formation(zombie_group, 0.0, Balance.CROWD_SPACING, true)
-        target.add_units(Balance.KIND_ZOMBIE, zombie_group, zone.center(),
-                zone.zombies)
-        HordeForce.mutate(target, zombie_group, zone.zombies)
+	for squad in squad_list:
+		if not squad.deployed:
+			continue
+		target.set_formation(squad.id, Balance.SOLDIER_SPEED,
+				Balance.SQUAD_SPACING, false)
+		target.add_units(squad.kind, squad.id,
+				Scenario.squad_start(squad.id), squad.soldiers)
+	for zone in zone_list:
+		var zombie_group := Balance.ZOMBIE_GROUP_BASE + zone.id
+		target.set_formation(zombie_group, 0.0, Balance.CROWD_SPACING, true)
+		target.add_units(Balance.KIND_ZOMBIE, zombie_group, zone.center(),
+				zone.zombies)
+		HordeForce.mutate(target, zombie_group, zone.zombies)
 
 
 func _process(delta: float) -> void:
-    var mouse := get_viewport().get_mouse_position()
-    direct.update(camera, mouse)
-    if state.outcome.is_empty() and speed > 0.0:
-        _advance(delta * speed)
-    _drop_dead_from_selection()
-    world.refresh(zones)
-    markers.refresh(squads, crowd, selection)
-    tank_view.refresh(tanks.tanks, tank_selection, delta)
-    air_view.refresh(support, delta * speed)
-    structure_view.refresh()
-    _ruin_view.refresh(delta)
-    corpses.refresh(camera)
-    for pile in _mutant_corpses:
-        pile.refresh(camera)
-    hud.refresh_tanks(tanks.tanks, tank_selection)
-    # 가까이 볼수록 그림자를 좁은 범위에 촘촘히 그린다.
-    sun.directional_shadow_max_distance = clampf(
-            camera.distance * 3.0, 80.0, 600.0)
-    ops_map.aim_radius = 0.0
-    if _pending != NO_SUPPORT:
-        ops_map.aim_radius = FireSupport.RADII[_pending]
-        ops_map.aim_point = camera.ground_point(mouse)
-    if building.is_active():
-        building.aim(camera.ground_point(mouse), sites, zones, crowd)
-    hud.refresh_support(support, state.supply, _pending)
-    _hud_wait -= delta
-    if _hud_wait <= 0.0:
-        _hud_wait = HUD_INTERVAL
-        hud.refresh(state, zones, squads, crowd, selection, hordes, speed)
-        _refresh_build()
+	var mouse := get_viewport().get_mouse_position()
+	direct.update(camera, mouse)
+	if state.outcome.is_empty() and speed > 0.0:
+		_advance(delta * speed)
+	_drop_dead_from_selection()
+	world.refresh(zones)
+	markers.refresh(squads, crowd, selection)
+	tank_view.refresh(tanks.tanks, tank_selection, delta)
+	air_view.refresh(support, delta * speed)
+	structure_view.refresh()
+	_ruin_view.refresh(delta)
+	corpses.refresh(camera)
+	for pile in _mutant_corpses:
+		pile.refresh(camera)
+	hud.refresh_tanks(tanks.tanks, tank_selection)
+	# 가까이 볼수록 그림자를 좁은 범위에 촘촘히 그린다.
+	sun.directional_shadow_max_distance = clampf(
+			camera.distance * 3.0, 80.0, 600.0)
+	ops_map.aim_radius = 0.0
+	if _pending != NO_SUPPORT:
+		ops_map.aim_radius = FireSupport.RADII[_pending]
+		ops_map.aim_point = camera.ground_point(mouse)
+	if building.is_active():
+		building.aim(camera.ground_point(mouse), sites, zones, crowd)
+	hud.refresh_support(support, state.supply, _pending)
+	_hud_wait -= delta
+	if _hud_wait <= 0.0:
+		_hud_wait = HUD_INTERVAL
+		hud.refresh(state, zones, squads, crowd, selection, hordes, speed)
+		_refresh_build()
 
 
 func _advance(sim_delta: float) -> void:
-    tanks.move(sim_delta)
-    support.move(sim_delta)
-    var bodies: PackedFloat32Array = []
-    for tank in tanks.tanks:
-        bodies.append_array(tank.body())
-    for heli: Helicopter in [support.gunship, support.transport]:
-        if heli.position.y < Helicopter.GROUND_HEIGHT:
-            bodies.append_array(heli.body())
-    crowd.set_bodies(bodies)
-    crowd.update(sim_delta)
-    ruins.advance(crowd, sim_delta)
-    _step_time = minf(_step_time + sim_delta,
-            Balance.SIM_STEP * MAX_STEPS_PER_FRAME)
-    while _step_time >= Balance.SIM_STEP:
-        _step_time -= Balance.SIM_STEP
-        tanks.fight(crowd, Balance.SIM_STEP)
-        support.step(state, crowd, Balance.SIM_STEP)
-        crowd.set_vehicles(tanks.bodies())
-        _battle.step(state, zones, squads, crowd, Balance.SIM_STEP)
-        for vehicle in tanks.take_damage(crowd):
-            _lose_vehicle(vehicle)
-        ruins.step(crowd, Balance.SIM_STEP)
-        transport.step(squads, crowd)
-        tanks.repair(squads, zones[Scenario.BASE_ZONE].rect, Balance.SIM_STEP)
-        hordes.step(state, zones, squads, tanks.tanks, crowd,
-                Balance.SIM_STEP)
-        sites.step(state, squads, tanks.tanks, Balance.SIM_STEP)
-        production.step(state, sites, squads, crowd, Balance.SIM_STEP)
-        _shelters.step(state, zones, sites, crowd, Balance.SIM_STEP)
-        _look()
-        gunfire.add_shots(crowd.get_shot_events())
-        blood.add_deaths(crowd.get_death_events())
-        corpses.add_deaths(crowd.get_death_events())
-        for pile in _mutant_corpses:
-            pile.add_deaths(crowd.get_death_events())
-        _show_boomers()
-        horde.add_shouts(_seen_shouts())
+	tanks.move(sim_delta)
+	support.move(sim_delta)
+	var bodies: PackedFloat32Array = []
+	for tank in tanks.tanks:
+		bodies.append_array(tank.body())
+	for heli: Helicopter in [support.gunship, support.transport]:
+		if heli.position.y < Helicopter.GROUND_HEIGHT:
+			bodies.append_array(heli.body())
+	crowd.set_bodies(bodies)
+	crowd.update(sim_delta)
+	ruins.advance(crowd, sim_delta)
+	_step_time = minf(_step_time + sim_delta,
+			Balance.SIM_STEP * MAX_STEPS_PER_FRAME)
+	while _step_time >= Balance.SIM_STEP:
+		_step_time -= Balance.SIM_STEP
+		tanks.fight(crowd, Balance.SIM_STEP)
+		support.step(state, crowd, Balance.SIM_STEP)
+		crowd.set_vehicles(tanks.bodies())
+		_battle.step(state, zones, squads, crowd, Balance.SIM_STEP)
+		for vehicle in tanks.take_damage(crowd):
+			_lose_vehicle(vehicle)
+		ruins.step(crowd, Balance.SIM_STEP)
+		transport.step(squads, crowd)
+		tanks.repair(squads, zones[Scenario.BASE_ZONE].rect, Balance.SIM_STEP)
+		hordes.step(state, zones, squads, tanks.tanks, crowd,
+				Balance.SIM_STEP)
+		sites.step(state, squads, tanks.tanks, Balance.SIM_STEP)
+		production.step(state, sites, squads, crowd, Balance.SIM_STEP)
+		_shelters.step(state, zones, sites, crowd, Balance.SIM_STEP)
+		_look()
+		gunfire.add_shots(crowd.get_shot_events())
+		blood.add_deaths(crowd.get_death_events())
+		corpses.add_deaths(crowd.get_death_events())
+		for pile in _mutant_corpses:
+			pile.add_deaths(crowd.get_death_events())
+		_show_boomers()
+		horde.add_shouts(_seen_shouts())
 
-    state.day_time += sim_delta
-    if state.day_time >= Balance.DAY_LENGTH:
-        state.day_time -= Balance.DAY_LENGTH
-        state.day += 1
+	state.day_time += sim_delta
+	if state.day_time >= Balance.DAY_LENGTH:
+		state.day_time -= Balance.DAY_LENGTH
+		state.day += 1
 
 
 ## 터진 부머를 그린다. 그 밖의 폭발은 쏜 쪽(전차, 헬기, 포격)이 그린다.
 func _show_boomers() -> void:
-    var events := crowd.get_blast_events()
-    var fields := CrowdSystem.BLAST_EVENT_FIELDS
-    for i in range(0, events.size() - fields + 1, fields):
-        var at := Vector3(events[i], 0.0, events[i + 1])
-        if events[i + 4] < 0.5 or not crowd.is_seen(at):
-            continue
-        tank_view.blasts.explode_boomer(at)
-        sound.play(BattleSound.Kind.BLAST, at)
+	var events := crowd.get_blast_events()
+	var fields := CrowdSystem.BLAST_EVENT_FIELDS
+	for i in range(0, events.size() - fields + 1, fields):
+		var at := Vector3(events[i], 0.0, events[i + 1])
+		if events[i + 4] < 0.5 or not crowd.is_seen(at):
+			continue
+		tank_view.blasts.explode_boomer(at)
+		sound.play(BattleSound.Kind.BLAST, at)
 
 
 ## 부서진 차가 터진다. 둘레가 함께 다치고 탄 병사는 일부만 빠져나온다.
 func _lose_vehicle(vehicle: Tank) -> void:
-    var id := tanks.tanks.find(vehicle)
-    var lost := transport.bail_out(vehicle, crowd)
-    state.soldiers_lost += lost
-    if direct.tank == vehicle:
-        direct.stop(camera)
-        _refresh_hint()
-    tank_view.destroy(id)
-    tank_selection.forget(id)
-    tanks.remove(id)
-    crowd.add_strike(vehicle.position, vehicle.position, Tank.WRECK_RADIUS,
-            Tank.WRECK_DAMAGE, true, true)
-    var text := "%s 파괴." % vehicle.spec.display_name
-    if lost > 0:
-        text += " 탑승 병력 %d명 전사." % lost
-    state.alert(text)
+	var id := tanks.tanks.find(vehicle)
+	var lost := transport.bail_out(vehicle, crowd)
+	state.soldiers_lost += lost
+	if direct.tank == vehicle:
+		direct.stop(camera)
+		_refresh_hint()
+	tank_view.destroy(id)
+	tank_selection.forget(id)
+	tanks.remove(id)
+	crowd.add_strike(vehicle.position, vehicle.position, Tank.WRECK_RADIUS,
+			Tank.WRECK_DAMAGE, true, true)
+	var text := "%s 파괴." % vehicle.spec.display_name
+	if lost > 0:
+		text += " 탑승 병력 %d명 전사." % lost
+	state.alert(text)
 
 
 ## 병사, 전차, 헬기, 통제 구역이 보는 곳을 다시 계산한다.
 func _look() -> void:
-    var spotters: PackedVector3Array = []
-    for tank in tanks.tanks:
-        spotters.append(Vector3(tank.position.x, TANK_SIGHT, tank.position.z))
-    for heli: Helicopter in [support.gunship, support.transport]:
-        if heli.phase != Helicopter.Phase.PARKED:
-            spotters.append(
-                    Vector3(heli.position.x, AIR_SIGHT, heli.position.z))
-    for fob in sites.done_of(Structure.Kind.FOB):
-        spotters.append(
-                Vector3(fob.position.x, FOB_SIGHT, fob.position.z))
-    for zone in zones:
-        if not zone.controlled:
-            continue
-        var sight := ZONE_SIGHT
-        if zone.id == Scenario.BASE_ZONE:
-            sight = BASE_SIGHT
-        spotters.append(Vector3(zone.center().x, sight, zone.center().z))
-    crowd.update_vision(spotters)
-    vision_view.refresh(crowd)
-    ops_map.update_density(crowd.get_zombie_density())
+	var spotters: PackedVector3Array = []
+	for tank in tanks.tanks:
+		spotters.append(Vector3(tank.position.x, TANK_SIGHT, tank.position.z))
+	for heli: Helicopter in [support.gunship, support.transport]:
+		if heli.phase != Helicopter.Phase.PARKED:
+			spotters.append(
+					Vector3(heli.position.x, AIR_SIGHT, heli.position.z))
+	for fob in sites.done_of(Structure.Kind.FOB):
+		spotters.append(
+				Vector3(fob.position.x, FOB_SIGHT, fob.position.z))
+	for zone in zones:
+		if not zone.controlled:
+			continue
+		var sight := ZONE_SIGHT
+		if zone.id == Scenario.BASE_ZONE:
+			sight = BASE_SIGHT
+		spotters.append(Vector3(zone.center().x, sight, zone.center().z))
+	crowd.update_vision(spotters)
+	vision_view.refresh(crowd)
+	ops_map.update_density(crowd.get_zombie_density())
 
 
 func _seen_shouts() -> PackedFloat32Array:
-    var events := crowd.get_shout_events()
-    var seen: PackedFloat32Array = []
-    for i in range(0, events.size() - 1, 2):
-        if crowd.is_seen(Vector3(events[i], 0.0, events[i + 1])):
-            seen.append(events[i])
-            seen.append(events[i + 1])
-    return seen
+	var events := crowd.get_shout_events()
+	var seen: PackedFloat32Array = []
+	for i in range(0, events.size() - 1, 2):
+		if crowd.is_seen(Vector3(events[i], 0.0, events[i + 1])):
+			seen.append(events[i])
+			seen.append(events[i + 1])
+	return seen
 
 
 ## 드래그 중의 움직임과 놓기는 UI 위에서 일어나도 받아야 하므로 여기서 처리한다.
 func _input(event: InputEvent) -> void:
-    if not _drag_pressed:
-        return
-    var motion := event as InputEventMouseMotion
-    if motion != null:
-        if _drag_start.distance_to(motion.position) > DRAG_THRESHOLD:
-            hud.show_selection_box(_drag_rect(motion.position))
-        return
-    var button := event as InputEventMouseButton
-    if button == null or button.button_index != MOUSE_BUTTON_LEFT:
-        return
-    if not button.pressed:
-        _finish_drag(button.position)
-        get_viewport().set_input_as_handled()
+	if not _drag_pressed:
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		if _drag_start.distance_to(motion.position) > DRAG_THRESHOLD:
+			hud.show_selection_box(_drag_rect(motion.position))
+		return
+	var button := event as InputEventMouseButton
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not button.pressed:
+		_finish_drag(button.position)
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-    var button := event as InputEventMouseButton
-    if button != null and direct.is_active():
-        direct.press(button.button_index, button.pressed)
-        return
-    if button != null and button.pressed:
-        if building.is_active():
-            if button.button_index == MOUSE_BUTTON_LEFT:
-                _build_at(camera.ground_point(button.position))
-            elif button.button_index == MOUSE_BUTTON_RIGHT:
-                _aim_build(BuildOrder.NONE)
-        elif _pending != NO_SUPPORT:
-            if button.button_index == MOUSE_BUTTON_LEFT:
-                _call_support(camera.ground_point(button.position))
-            elif button.button_index == MOUSE_BUTTON_RIGHT:
-                _aim_support(NO_SUPPORT)
-        elif button.button_index == MOUSE_BUTTON_LEFT:
-            _drag_pressed = true
-            _drag_start = button.position
-        elif button.button_index == MOUSE_BUTTON_RIGHT:
-            var point := camera.ground_point(button.position)
-            if not _order_board(point):
-                _order_move(point)
-        return
+	var button := event as InputEventMouseButton
+	if button != null and direct.is_active():
+		direct.press(button.button_index, button.pressed)
+		return
+	if button != null and button.pressed:
+		if building.is_active():
+			if button.button_index == MOUSE_BUTTON_LEFT:
+				_build_at(camera.ground_point(button.position))
+			elif button.button_index == MOUSE_BUTTON_RIGHT:
+				_aim_build(BuildOrder.NONE)
+		elif _pending != NO_SUPPORT:
+			if button.button_index == MOUSE_BUTTON_LEFT:
+				_call_support(camera.ground_point(button.position))
+			elif button.button_index == MOUSE_BUTTON_RIGHT:
+				_aim_support(NO_SUPPORT)
+		elif button.button_index == MOUSE_BUTTON_LEFT:
+			_drag_pressed = true
+			_drag_start = button.position
+		elif button.button_index == MOUSE_BUTTON_RIGHT:
+			var point := camera.ground_point(button.position)
+			if not _order_board(point):
+				_order_move(point)
+		return
 
-    var key := event as InputEventKey
-    if key == null or not key.pressed or key.echo:
-        return
-    if SUPPORT_KEYS.has(key.physical_keycode):
-        _aim_support(SUPPORT_KEYS[key.physical_keycode])
-        return
-    if BUILD_KEYS.has(key.physical_keycode):
-        _aim_build(BUILD_KEYS[key.physical_keycode])
-        return
-    if PRODUCE_KEYS.has(key.physical_keycode):
-        _produce(PRODUCE_KEYS[key.physical_keycode])
-        return
-    match key.physical_keycode:
-        KEY_G:
-            _toggle_pilot()
-        KEY_B:
-            _unload()
-        KEY_M:
-            AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
-        KEY_TAB:
-            _toggle_direct()
-        KEY_H:
-            hud.toggle_help()
-        KEY_SPACE:
-            if speed == 0.0:
-                _set_speed(1.0)
-            else:
-                _set_speed(0.0)
-        KEY_1:
-            _set_speed(1.0)
-        KEY_2:
-            _set_speed(2.0)
-        KEY_3:
-            _set_speed(4.0)
-        KEY_ESCAPE:
-            if direct.is_active():
-                _toggle_direct()
-            elif building.is_active():
-                _aim_build(BuildOrder.NONE)
-            elif _pending != NO_SUPPORT:
-                _aim_support(NO_SUPPORT)
-            else:
-                selection.clear()
-                tank_selection.clear()
-        KEY_F:
-            _order_fire(camera.ground_point(
-                    get_viewport().get_mouse_position()))
-        KEY_R:
-            if not state.outcome.is_empty():
-                get_tree().reload_current_scene()
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if SUPPORT_KEYS.has(key.physical_keycode):
+		_aim_support(SUPPORT_KEYS[key.physical_keycode])
+		return
+	if BUILD_KEYS.has(key.physical_keycode):
+		_aim_build(BUILD_KEYS[key.physical_keycode])
+		return
+	if PRODUCE_KEYS.has(key.physical_keycode):
+		_produce(PRODUCE_KEYS[key.physical_keycode])
+		return
+	match key.physical_keycode:
+		KEY_G:
+			_toggle_pilot()
+		KEY_B:
+			_unload()
+		KEY_M:
+			AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+		KEY_TAB:
+			_toggle_direct()
+		KEY_H:
+			hud.toggle_help()
+		KEY_SPACE:
+			if speed == 0.0:
+				_set_speed(1.0)
+			else:
+				_set_speed(0.0)
+		KEY_1:
+			_set_speed(1.0)
+		KEY_2:
+			_set_speed(2.0)
+		KEY_3:
+			_set_speed(4.0)
+		KEY_ESCAPE:
+			if direct.is_active():
+				_toggle_direct()
+			elif building.is_active():
+				_aim_build(BuildOrder.NONE)
+			elif _pending != NO_SUPPORT:
+				_aim_support(NO_SUPPORT)
+			else:
+				selection.clear()
+				tank_selection.clear()
+		KEY_F:
+			_order_fire(camera.ground_point(
+					get_viewport().get_mouse_position()))
+		KEY_R:
+			if not state.outcome.is_empty():
+				get_tree().reload_current_scene()
 
 
 func _finish_drag(release: Vector2) -> void:
-    _drag_pressed = false
-    hud.hide_selection_box()
-    var additive := Input.is_key_pressed(KEY_SHIFT)
-    if _drag_start.distance_to(release) <= DRAG_THRESHOLD:
-        var point := camera.ground_point(release)
-        if not tank_selection.pick_nearest(point, tanks.tanks, additive):
-            selection.pick_nearest(point, squads, crowd, additive)
-        elif not additive:
-            selection.clear()
-        return
-    tank_selection.pick_in_rect(
-            _drag_rect(release), camera, tanks.tanks, additive)
-    selection.pick_in_rect(
-            _drag_rect(release), camera, squads, crowd, additive)
+	_drag_pressed = false
+	hud.hide_selection_box()
+	var additive := Input.is_key_pressed(KEY_SHIFT)
+	if _drag_start.distance_to(release) <= DRAG_THRESHOLD:
+		var point := camera.ground_point(release)
+		if not tank_selection.pick_nearest(point, tanks.tanks, additive):
+			selection.pick_nearest(point, squads, crowd, additive)
+		elif not additive:
+			selection.clear()
+		return
+	tank_selection.pick_in_rect(
+			_drag_rect(release), camera, tanks.tanks, additive)
+	selection.pick_in_rect(
+			_drag_rect(release), camera, squads, crowd, additive)
 
 
 func _drag_rect(corner: Vector2) -> Rect2:
-    return Rect2(_drag_start, Vector2.ZERO).expand(corner)
+	return Rect2(_drag_start, Vector2.ZERO).expand(corner)
 
 
 func _select_team(team: int) -> void:
-    selection.pick_team(team, squads, Input.is_key_pressed(KEY_SHIFT))
-    if not selection.is_empty():
-        camera.focus_on(squads[selection.ids[-1]].position, 110.0)
+	selection.pick_team(team, squads, Input.is_key_pressed(KEY_SHIFT))
+	if not selection.is_empty():
+		camera.focus_on(squads[selection.ids[-1]].position, 110.0)
 
 
 ## 지원을 고르거나(같은 것을 다시 누르면) 취소한다.
 func _aim_support(kind: int) -> void:
-    if kind == _pending or not state.outcome.is_empty():
-        kind = NO_SUPPORT
-    if kind != NO_SUPPORT:
-        var reason := support.blocker(kind, state.supply)
-        if not reason.is_empty():
-            state.notify("%s: %s." % [FireSupport.NAMES[kind], reason])
-            kind = NO_SUPPORT
-    _pending = kind
-    building.cancel()
-    _refresh_hint()
+	if kind == _pending or not state.outcome.is_empty():
+		kind = NO_SUPPORT
+	if kind != NO_SUPPORT:
+		var reason := support.blocker(kind, state.supply)
+		if not reason.is_empty():
+			state.notify("%s: %s." % [FireSupport.NAMES[kind], reason])
+			kind = NO_SUPPORT
+	_pending = kind
+	building.cancel()
+	_refresh_hint()
 
 
 func _call_support(point: Vector3) -> void:
-    var reason := support.request(
-            _pending, point, state.supply, zones, crowd)
-    if not reason.is_empty():
-        state.notify("%s: %s." % [FireSupport.NAMES[_pending], reason])
-        return
-    state.notify("%s 요청 접수." % FireSupport.NAMES[_pending])
-    _pending = NO_SUPPORT
-    _refresh_hint()
+	var reason := support.request(
+			_pending, point, state.supply, zones, crowd)
+	if not reason.is_empty():
+		state.notify("%s: %s." % [FireSupport.NAMES[_pending], reason])
+		return
+	state.notify("%s 요청 접수." % FireSupport.NAMES[_pending])
+	_pending = NO_SUPPORT
+	_refresh_hint()
 
 
 func _toggle_direct() -> void:
-    if direct.is_active():
-        direct.stop(camera)
-    elif tank_selection.is_empty():
-        state.notify("직접 조종할 전차를 먼저 고른다.")
-    else:
-        _pending = NO_SUPPORT
-        building.cancel()
-        direct.start(tanks.tanks[tank_selection.ids[0]], camera)
-    _refresh_hint()
+	if direct.is_active():
+		direct.stop(camera)
+	elif tank_selection.is_empty():
+		state.notify("직접 조종할 전차를 먼저 고른다.")
+	else:
+		_pending = NO_SUPPORT
+		building.cancel()
+		direct.start(tanks.tanks[tank_selection.ids[0]], camera)
+	_refresh_hint()
 
 
 ## 공격 헬기의 조종간을 잡거나 놓는다.
 func _toggle_pilot() -> void:
-    if direct.heli != null:
-        direct.stop(camera)
-    elif state.outcome.is_empty():
-        var reason := support.take_gunship(state.supply)
-        if not reason.is_empty():
-            state.notify("공격 헬기: %s." % reason)
-            return
-        _pending = NO_SUPPORT
-        building.cancel()
-        direct.start_heli(support.gunship, camera)
-    _refresh_hint()
+	if direct.heli != null:
+		direct.stop(camera)
+	elif state.outcome.is_empty():
+		var reason := support.take_gunship(state.supply)
+		if not reason.is_empty():
+			state.notify("공격 헬기: %s." % reason)
+			return
+		_pending = NO_SUPPORT
+		building.cancel()
+		direct.start_heli(support.gunship, camera)
+	_refresh_hint()
 
 
 ## 지을 시설을 고르거나(같은 것을 다시 누르면) 취소한다.
 func _aim_build(kind: int) -> void:
-    if kind == building.kind or not state.outcome.is_empty():
-        kind = BuildOrder.NONE
-    if direct.is_active():
-        direct.stop(camera)
-    _pending = NO_SUPPORT
-    building.kind = kind
-    _refresh_hint()
+	if kind == building.kind or not state.outcome.is_empty():
+		kind = BuildOrder.NONE
+	if direct.is_active():
+		direct.stop(camera)
+	_pending = NO_SUPPORT
+	building.kind = kind
+	_refresh_hint()
 
 
 func _build_at(point: Vector3) -> void:
-    var reason := sites.begin(
-            building.kind, point, state.supply, zones, crowd)
-    if not reason.is_empty():
-        state.notify("%s: %s." % [Structure.NAMES[building.kind], reason])
-        return
-    building.cancel()
-    _refresh_hint()
+	var reason := sites.begin(
+			building.kind, point, state.supply, zones, crowd)
+	if not reason.is_empty():
+		state.notify("%s: %s." % [Structure.NAMES[building.kind], reason])
+		return
+	building.cancel()
+	_refresh_hint()
 
 
 func _open_site(structure: Structure) -> void:
-    state.notify("%s 부지 확보. 건설 인원이 이동한다."
-            % Structure.NAMES[structure.kind])
-    world.clear_plants(structure.footprint())
-    world.register_structure(structure, crowd, _library)
-    world.register_structure(
-            structure, tanks.nav, _library, TankForce.CLEARANCE)
-    structure_view.add(structure)
-    sites.clear_vehicles(structure, tanks.tanks)
-    building.send_crew(structure, squads, selection, tanks, tank_selection,
-            crowd)
+	state.notify("%s 부지 확보. 건설 인원이 이동한다."
+			% Structure.NAMES[structure.kind])
+	world.clear_plants(structure.footprint())
+	world.register_structure(structure, crowd, _library)
+	world.register_structure(
+			structure, tanks.nav, _library, TankForce.CLEARANCE)
+	structure_view.add(structure)
+	sites.clear_vehicles(structure, tanks.tanks)
+	building.send_crew(structure, squads, selection, tanks, tank_selection,
+			crowd)
 
 
 func _open_structure(structure: Structure) -> void:
-    if structure.kind == Structure.Kind.HELIPAD:
-        support.pads.append(structure.position)
-        air_view.add_pad(structure.position)
-    elif structure.kind == Structure.Kind.FOB:
-        state.supply.forward_bases += 1
+	if structure.kind == Structure.Kind.HELIPAD:
+		support.pads.append(structure.position)
+		air_view.add_pad(structure.position)
+	elif structure.kind == Structure.Kind.FOB:
+		state.supply.forward_bases += 1
 
 
 func _produce(kind: int) -> void:
-    if not state.outcome.is_empty():
-        return
-    var reason := production.blocker(
-            kind, state.supply, sites, squads, tanks.tanks.size())
-    if not reason.is_empty():
-        state.notify("%s: %s." % [Production.NAMES[kind], reason])
-        return
-    production.order(kind, state.supply)
-    state.notify("%s 시작." % Production.NAMES[kind])
+	if not state.outcome.is_empty():
+		return
+	var reason := production.blocker(
+			kind, state.supply, sites, squads, tanks.tanks.size())
+	if not reason.is_empty():
+		state.notify("%s: %s." % [Production.NAMES[kind], reason])
+		return
+	production.order(kind, state.supply)
+	state.notify("%s 시작." % Production.NAMES[kind])
 
 
 func _add_vehicle(vehicle: Tank) -> void:
-    tanks.add(vehicle)
-    tank_view.add(vehicle)
+	tanks.add(vehicle)
+	tank_view.add(vehicle)
 
 
 func _refresh_build() -> void:
-    var blockers: PackedStringArray = []
-    for kind in Production.NAMES.size():
-        blockers.append(production.blocker(
-                kind, state.supply, sites, squads, tanks.tanks.size()))
-    hud.refresh_build(state.supply, building.kind, blockers)
+	var blockers: PackedStringArray = []
+	for kind in Production.NAMES.size():
+		blockers.append(production.blocker(
+				kind, state.supply, sites, squads, tanks.tanks.size()))
+	hud.refresh_build(state.supply, building.kind, blockers)
 
 
 func _refresh_hint() -> void:
-    var text := ""
-    if building.is_active():
-        text = "%s 자리를 좌클릭 (우클릭: 취소)" % (
-                Structure.NAMES[building.kind])
-    elif _pending != NO_SUPPORT:
-        text = "%s 지점을 좌클릭 (우클릭: 취소)" % FireSupport.NAMES[_pending]
-    elif direct.heli != null:
-        text = ("공격 헬기 직접 조종: WASD 비행, 마우스 조준, 좌클릭 기관포, "
-                + "우클릭 로켓 (G: 복귀)")
-    elif direct.is_active():
-        text = ("%s 직접 조종: WASD 주행, 마우스 조준, 좌클릭 발사, B 하차 (Tab: 해제)"
-                % direct.tank.spec.display_name)
-    hud.show_hint(text)
+	var text := ""
+	if building.is_active():
+		text = "%s 자리를 좌클릭 (우클릭: 취소)" % (
+				Structure.NAMES[building.kind])
+	elif _pending != NO_SUPPORT:
+		text = "%s 지점을 좌클릭 (우클릭: 취소)" % FireSupport.NAMES[_pending]
+	elif direct.heli != null:
+		text = ("공격 헬기 직접 조종: WASD 비행, 마우스 조준, 좌클릭 기관포, "
+				+ "우클릭 로켓 (G: 복귀)")
+	elif direct.is_active():
+		text = ("%s 직접 조종: WASD 주행, 마우스 조준, 좌클릭 발사, B 하차 (Tab: 해제)"
+				% direct.tank.spec.display_name)
+	hud.show_hint(text)
 
 
 func _select_tank(tank_id: int) -> void:
-    tank_selection.toggle(tank_id, Input.is_key_pressed(KEY_SHIFT))
-    if tank_selection.has(tank_id):
-        camera.focus_on(tanks.tanks[tank_id].position, 60.0)
+	tank_selection.toggle(tank_id, Input.is_key_pressed(KEY_SHIFT))
+	if tank_selection.has(tank_id):
+		camera.focus_on(tanks.tanks[tank_id].position, 60.0)
 
 
 func _drop_dead_from_selection() -> void:
-    for squad in squads:
-        var gone := squad.soldiers == 0 or squad.carrier != null
-        if gone and selection.has(squad.id):
-            selection.ids.erase(squad.id)
+	for squad in squads:
+		var gone := squad.soldiers == 0 or squad.carrier != null
+		if gone and selection.has(squad.id):
+			selection.ids.erase(squad.id)
 
 
 func _focus_zone(zone_id: int) -> void:
-    camera.focus_on(zones[zone_id].center(), 180.0)
+	camera.focus_on(zones[zone_id].center(), 180.0)
 
 
 func _order_move(point: Vector3) -> void:
-    if not state.outcome.is_empty():
-        return
-    # 자리마다 자르면 맵 끝에서 겹치므로 대형 중심만 맵 안으로 당긴다.
-    var inside := Scenario.AREA.grow(-15.0)
-    point.x = clampf(point.x, inside.position.x, inside.end.x)
-    point.z = clampf(point.z, inside.position.y, inside.end.y)
-    transport.cancel(selection.ids)
-    tanks.order_move(tank_selection.ids, point)
-    var targets := selection.formation_targets(point, crowd)
-    for squad_id in targets:
-        crowd.set_group_target(squad_id, targets[squad_id])
+	if not state.outcome.is_empty():
+		return
+	# 자리마다 자르면 맵 끝에서 겹치므로 대형 중심만 맵 안으로 당긴다.
+	var inside := Scenario.AREA.grow(-15.0)
+	point.x = clampf(point.x, inside.position.x, inside.end.x)
+	point.z = clampf(point.z, inside.position.y, inside.end.y)
+	transport.cancel(selection.ids)
+	tanks.order_move(tank_selection.ids, point)
+	var targets := selection.formation_targets(point, crowd)
+	for squad_id in targets:
+		crowd.set_group_target(squad_id, targets[squad_id])
 
 
 ## 고른 병사가 있고 누른 곳에 장갑차가 있으면 태운다.
 func _order_board(point: Vector3) -> bool:
-    if selection.is_empty() or not state.outcome.is_empty():
-        return false
-    for vehicle in tanks.tanks:
-        if vehicle.spec.seats == 0:
-            continue
-        if vehicle.position.distance_to(point) > TankSelection.CLICK_RADIUS:
-            continue
-        var sent := transport.order_board(
-                selection.ids, vehicle, squads, crowd)
-        if sent == 0:
-            state.notify("%s에 빈자리가 없다." % vehicle.spec.display_name)
-        else:
-            state.notify("%d명이 %s에 탄다." % [
-                sent, vehicle.spec.display_name])
-        return true
-    return false
+	if selection.is_empty() or not state.outcome.is_empty():
+		return false
+	for vehicle in tanks.tanks:
+		if vehicle.spec.seats == 0:
+			continue
+		if vehicle.position.distance_to(point) > TankSelection.CLICK_RADIUS:
+			continue
+		var sent := transport.order_board(
+				selection.ids, vehicle, squads, crowd)
+		if sent == 0:
+			state.notify("%s에 빈자리가 없다." % vehicle.spec.display_name)
+		else:
+			state.notify("%d명이 %s에 탄다." % [
+				sent, vehicle.spec.display_name])
+		return true
+	return false
 
 
 ## 고른 장갑차의 병력을 내린다.
 func _unload() -> void:
-    var count := 0
-    for id in tank_selection.ids:
-        count += transport.unload(tanks.tanks[id], crowd)
-    if count > 0:
-        state.notify("%d명이 내렸다." % count)
-    else:
-        state.notify("병력이 탄 장갑차를 먼저 고른다.")
+	var count := 0
+	for id in tank_selection.ids:
+		count += transport.unload(tanks.tanks[id], crowd)
+	if count > 0:
+		state.notify("%d명이 내렸다." % count)
+	else:
+		state.notify("병력이 탄 장갑차를 먼저 고른다.")
 
 
 func _order_fire(point: Vector3) -> void:
-    if tank_selection.is_empty() or not state.outcome.is_empty():
-        return
-    if not tanks.order_fire(tank_selection.ids, point):
-        state.notify("주포 사거리(%d~%dm) 밖이다." % [
-            int(Tank.CANNON_MIN_RANGE), int(Tank.CANNON_MAX_RANGE)])
+	if tank_selection.is_empty() or not state.outcome.is_empty():
+		return
+	if not tanks.order_fire(tank_selection.ids, point):
+		state.notify("주포 사거리(%d~%dm) 밖이다." % [
+			int(Tank.CANNON_MIN_RANGE), int(Tank.CANNON_MAX_RANGE)])
 
 
 func _set_speed(value: float) -> void:
-    speed = value
+	speed = value

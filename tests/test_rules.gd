@@ -18,6 +18,7 @@ func _process(_delta: float) -> bool:
         _test_outcomes,
         _test_unit_poses,
         _test_obstacle_path,
+        _test_horde_shares_path,
         _test_team_keeps_apart,
         _test_map_placement,
         _test_tank_guns,
@@ -272,6 +273,27 @@ func _test_obstacle_path() -> void:
     var center := crowd.get_group_center(0)
     _check(center.x > 20.0, "squad walks around the wall (x=%.1f)"
             % center.x)
+
+
+func _test_horde_shares_path() -> void:
+    # 큰 무리가 ㄷ자 벽 안에서 나와 목적지로 간다. 곧장 걸으면 벽에 갇힌다.
+    var crowd := CrowdSystem.new()
+    crowd.add_obstacle(Vector3(40, 0, 0), Vector2(2, 120), 0.0, false)
+    crowd.add_obstacle(Vector3(10, 0, -60), Vector2(62, 2), 0.0, false)
+    crowd.add_obstacle(Vector3(10, 0, 60), Vector2(62, 2), 0.0, false)
+    crowd.set_formation(100, 6.0, 1.5, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3(10, 0, 0), 900)
+    crowd.set_group_target(100, Vector3(120, 0, 0))
+    for i in roundi(4.0 / Balance.SIM_STEP):
+        crowd.update(Balance.SIM_STEP)
+    # 가던 중에 북쪽 길이 막혀도 새 길을 찾아야 한다.
+    crowd.add_obstacle(Vector3(0, 0, -90), Vector2(2, 60), 0.0, false)
+    crowd.add_obstacle(Vector3(60, 0, -90), Vector2(2, 60), 0.0, false)
+    for i in roundi(56.0 / Balance.SIM_STEP):
+        crowd.update(Balance.SIM_STEP)
+    var arrived := crowd.get_zombies_near(Vector3(120, 0, 0), 45.0).size()
+    _check(arrived >= 880, "a big horde walks around the walls (%d of 900)"
+            % arrived)
 
 
 func _test_team_keeps_apart() -> void:

@@ -23,6 +23,11 @@ public:
     int getObstacleCount() const;
 
     bool isBlocked(float x, float z) const;
+    // 길찾기 칸 번호. 지역 밖이면 -1
+    int cellOf(float x, float z) const;
+    bool isCellBlocked(int cell) const;
+    // 막힌 칸이 바뀔 때마다 늘어난다. 미리 계산한 길을 버릴 때를 알려 준다.
+    std::uint32_t getRevision() const;
     // 두 점 사이에 막힌 칸이 없는지. 두 끝점이 있는 칸은 보지 않는다.
     bool lineClear(float ax, float az, float bx, float bz) const;
     // 거쳐 갈 점을 out에 x, z 순서로 담는다. 마지막은 goal이다. 길이 없으면 false
@@ -39,7 +44,6 @@ public:
     void coverNear(float x, float z, float radius, std::vector<int>& out) const;
 
 private:
-    int cellOf(float x, float z) const;
     bool inside(const NavObstacle& box, float x, float z, float inflate) const;
     void rasterize(int index);
     // 장애물이 걸치는 칸 번호를 out에 담는다.
@@ -59,6 +63,7 @@ private:
     std::vector<std::vector<int>> coverBuckets;
     NavSearch search;
     std::uint64_t searched = 0;
+    std::uint32_t revision = 0;
     std::vector<NavRoute> routes;
     std::size_t nextRoute = 0;
 };

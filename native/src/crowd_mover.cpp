@@ -8,7 +8,11 @@
 // 한 이동 단계에 새로 만드는 경로 수. 나머지는 다음 단계로 미룬다.
 constexpr int PATH_PLANS_PER_STEP = 10;
 constexpr std::uint64_t PATH_CELLS_PER_STEP = 12000; // 이만큼 뒤졌으면 남은 계획 수와 상관없이 미룬다
+constexpr int SHORT_PLANS_PER_STEP = 60; // 흐름장이 목적지 앞까지 데려온 좀비의 짧은 경로 수
 constexpr float PATH_REPLAN_DRIFT = 2.0f;
+constexpr float FLOW_DROP_DRIFT = 8.0f;  // 목표가 이만큼 옮겨 가면 가던 점도 버린다
+constexpr int PATH_DIRECT = 1;           // 경로가 비었고 pathStep이 이 값이면 목표까지 곧게 갈 수 있다
+constexpr std::uint32_t DIRECT_RECHECK = 16; // 밀려서 벽 뒤로 갔을 수 있어 이 단계마다 다시 본다
 constexpr float PATH_POINT_REACHED = 1.2f;
 constexpr float STALL_TIME = 1.5f;  // 이만큼 못 움직이면 옆으로 비켜 길을 다시 찾는다
 constexpr float STALL_PACE = 0.1f;  // 가려는 속도에 대한 비율. 이보다 느리면 못 움직인 것으로 본다
@@ -157,6 +161,9 @@ void CrowdMover::update(CrowdData& crowd, const GroupData& groups, const Cohesio
     const BodyCollider& bodies, NavWorld& nav, float delta)
 {
     int plans = PATH_PLANS_PER_STEP;
+    int shortPlans = SHORT_PLANS_PER_STEP;
+    flows.begin(nav);
+    ++tick;
     const std::uint64_t searchedBefore = nav.getSearched();
     for (std::size_t i = 0; i < crowd.x.size(); ++i)
     {
@@ -210,6 +217,7 @@ void CrowdMover::update(CrowdData& crowd, const GroupData& groups, const Cohesio
         if (nav.getSearched() - searchedBefore > PATH_CELLS_PER_STEP)
         {
             plans = 0;
+            shortPlans = 0;
         }
         if (lastPace > speed * STALL_PACE)
         {
@@ -221,13 +229,21 @@ void CrowdMover::update(CrowdData& crowd, const GroupData& groups, const Cohesio
             // 동료에게 밀려 경로에서 벗어났거나 기둥에 정면으로 걸린 유닛이다.
             crowd.stall[i] = 0.0f;
             crowd.path[i].clear();
+            crowd.pathStep[i] = 0;
             const float side = static_cast<float>(crowd.agent.uid[i] % 2u) * 2.0f - 1.0f;
             const float shrink = STALL_NUDGE * side / std::max(std::sqrt(goalSq), 0.001f);
             crowd.x[i] -= goalDz * shrink;
             crowd.z[i] += goalDx * shrink;
             nav.pushOut(crowd.x[i], crowd.z[i], UNIT_RADIUS);
         }
-        steer(crowd, cohesion, nav, i, goalX, goalZ, plans, stepX, stepZ);
+        if (KIND_IS_ZOMBIE[crowd.kind[i]])
+        {
+            steerByFlow(crowd, nav, i, goalX, goalZ, shortPlans, stepX, stepZ);
+        }
+        else
+        {
+            steer(crowd, cohesion, nav, i, goalX, goalZ, plans, stepX, stepZ);
+        }
         bodies.detour(crowd.x[i], crowd.z[i], stepX, stepZ);
         const float dx = stepX - crowd.x[i];
         const float dz = stepZ - crowd.z[i];
@@ -365,6 +381,79 @@ void CrowdMover::steer(CrowdData& crowd, const CohesionData& cohesion, NavWorld&
             return;
         }
         ++at;
+    }
+}
+
+void CrowdMover::steerByFlow(CrowdData& crowd, NavWorld& nav, std::size_t i, float goalX, float goalZ, int& plans,
+    float& stepX, float& stepZ)
+{
+    std::vector<float>& path = crowd.path[i];
+    int& at = crowd.pathStep[i];
+    // 닿은 점은 지나간다.
+    while (static_cast<std::size_t>(at) * 2 < path.size())
+    {
+        const float dx = path[static_cast<std::size_t>(at) * 2] - crowd.x[i];
+        const float dz = path[static_cast<std::size_t>(at) * 2 + 1] - crowd.z[i];
+        if (dx * dx + dz * dz > PATH_POINT_REACHED * PATH_POINT_REACHED)
+        {
+            break;
+        }
+        ++at;
+        if (static_cast<std::size_t>(at) * 2 >= path.size())
+        {
+            path.clear();
+            at = 0;
+        }
+    }
+
+    const float driftX = goalX - crowd.pathGoalX[i];
+    const float driftZ = goalZ - crowd.pathGoalZ[i];
+    const float driftSq = driftX * driftX + driftZ * driftZ;
+    const bool drifted = driftSq > PATH_REPLAN_DRIFT * PATH_REPLAN_DRIFT;
+    const bool recheck = (crowd.agent.uid[i] + tick) % DIRECT_RECHECK == 0;
+    if (path.empty() && at == PATH_DIRECT && !drifted && !recheck)
+    {
+        return;
+    }
+    if (drifted || path.empty())
+    {
+        crowd.pathGoalX[i] = goalX;
+        crowd.pathGoalZ[i] = goalZ;
+        if (nav.lineClear(crowd.x[i], crowd.z[i], goalX, goalZ))
+        {
+            path.clear();
+            at = PATH_DIRECT;
+            return;
+        }
+        if (driftSq > FLOW_DROP_DRIFT * FLOW_DROP_DRIFT)
+        {
+            path.clear();
+        }
+    }
+    if (path.empty())
+    {
+        at = 0;
+        float nextX = 0.0f;
+        float nextZ = 0.0f;
+        const int answer = flows.aim(nav, crowd.x[i], crowd.z[i], goalX, goalZ, nextX, nextZ);
+        if (answer == FLOW_FOUND)
+        {
+            path.push_back(nextX);
+            path.push_back(nextZ);
+        }
+        else if (answer == FLOW_NONE && plans > 0)
+        {
+            --plans;
+            if (!nav.findPath(crowd.x[i], crowd.z[i], goalX, goalZ, path))
+            {
+                path.clear();
+            }
+        }
+    }
+    if (!path.empty())
+    {
+        stepX = path[static_cast<std::size_t>(at) * 2];
+        stepZ = path[static_cast<std::size_t>(at) * 2 + 1];
     }
 }
 

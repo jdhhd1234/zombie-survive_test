@@ -4,6 +4,7 @@
 #include "ai/cohesion_data.hpp"
 #include "body_collider.hpp"
 #include "crowd_data.hpp"
+#include "flow_fields.hpp"
 #include "nav_world.hpp"
 
 // 무리 단위로 유닛을 만들고, 없애고, 목표 지점까지 이동시킨다.
@@ -40,6 +41,9 @@ private:
     // 목표로 가는 다음 지점. 막혀 있으면 경로를 만들고 그 경로의 다음 점을 준다.
     void steer(CrowdData& crowd, const CohesionData& cohesion, NavWorld& nav, std::size_t i, float goalX, float goalZ,
         int& plans, float& stepX, float& stepZ);
+    // 좀비용 steer. 같은 곳으로 가는 좀비끼리 흐름장을 나눠 쓰고, 목적지 앞에서만 저마다 길을 찾는다.
+    void steerByFlow(CrowdData& crowd, NavWorld& nav, std::size_t i, float goalX, float goalZ, int& plans,
+        float& stepX, float& stepZ);
     // 경로의 at번째 점을 팀 대형의 내 자리만큼 옆으로 옮긴다. 그 자리로 갈 수 없으면 원래 점을 쓴다.
     void shiftToLane(const CrowdData& crowd, const CohesionData& cohesion, const NavWorld& nav, std::size_t i, int at,
         float& pointX, float& pointZ) const;
@@ -54,4 +58,6 @@ private:
     float hashUnit(int a, int b) const;
 
     AgentStore agents;
+    FlowFields flows;
+    std::uint32_t tick = 0;
 };
