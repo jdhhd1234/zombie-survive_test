@@ -13,6 +13,7 @@ constexpr int SOLVE_STEPS = 5;
 constexpr float DEEP_OVERLAP = UNIT_RADIUS; // 중심이 이보다 가까우면 옆으로도 비켜 푼다
 constexpr float DEEP_TWIST = 0.5f;
 constexpr float SOLDIER_MOBILITY = 0.25f; // 병사는 버티고 서서 좀비보다 덜 밀린다
+constexpr float BODY_MARGIN = 4.0f; // 한 번 푸는 동안 이만큼 밀려 와도 차량 검사에서 빠지지 않는다
 constexpr float DETOUR_RANGE = 14.0f;
 constexpr float CORNER_GAP = 0.3f;
 
@@ -27,47 +28,63 @@ void BodyCollider::begin(const CrowdData& crowd)
     startZ = crowd.z;
 }
 
-void BodyCollider::resolve(CrowdData& crowd, const NavWorld& nav, float delta)
+void BodyCollider::resolve(CrowdData& crowd, const NavWorld& nav, float delta, Profiler& profiler)
 {
     if (delta <= 0.0f)
     {
         return;
     }
+    const double gridStart = profiler.start();
     foundActive(crowd, active);
-    for (float& left : crowd.unsettled)
-    {
-        left = std::max(0.0f, left - delta);
-    }
     fillGrid(crowd);
     wakeByObstacles(nav);
+    listActive();
+    markNearBodies(crowd.x.size());
+    // 시간이 남은 유닛은 모두 활성이라 활성 유닛만 줄이면 된다.
+    for (const int unit : activeUnits)
+    {
+        float& left = crowd.unsettled[static_cast<std::size_t>(unit)];
+        left = std::max(0.0f, left - delta);
+    }
+    profiler.stop(PROFILE_GRID, gridStart);
+    const double pairStart = profiler.start();
     findPairs(crowd);
+    profiler.stop(PROFILE_PAIRS, pairStart);
+    profiler.tally(TALLY_STEPS, 1);
+    profiler.tally(TALLY_ACTIVE, static_cast<std::int64_t>(activeUnits.size()));
+    profiler.tally(TALLY_PAIRS, static_cast<std::int64_t>(pairs.size() / 2));
+    touched.assign(crowd.x.size(), 0);
+    touchedUnits.clear();
     for (int step = 0; step < SOLVE_STEPS; ++step)
     {
+        const double separateStart = profiler.start();
         separate(crowd);
-        for (std::size_t i = 0; i < crowd.x.size(); ++i)
+        profiler.stop(PROFILE_SEPARATE, separateStart);
+        const double wallStart = profiler.start();
+        for (const int unit : touchedUnits)
         {
-            // 자는 유닛은 밀리지 않는 한 그대로다. 활성 유닛도 첫 풀기에서 벽 밖으로 나오면
-            // 다시 밀릴 때까지 검사하지 않는다.
-            if (touched[i] == 0 && (step > 0 || active[i] == 0))
+            pushFromWalls(crowd, nav, static_cast<std::size_t>(unit));
+        }
+        if (step > 0)
+        {
+            profiler.stop(PROFILE_WALLS, wallStart);
+            continue;
+        }
+        // 활성 유닛은 밀리지 않았어도 첫 풀기에서 한 번은 본다. 그 뒤로는 다시 밀릴 때만 본다.
+        for (const int unit : activeUnits)
+        {
+            const std::size_t i = static_cast<std::size_t>(unit);
+            if (touched[i] == 0 && crowd.kind[i] != UNIT_KIND_FLYBAT)
             {
-                continue;
-            }
-            if (crowd.kind[i] == UNIT_KIND_FLYBAT)
-            {
-                continue;
-            }
-            const float oldX = crowd.x[i];
-            const float oldZ = crowd.z[i];
-            pushFromBodies(nav, crowd.x[i], crowd.z[i]);
-            nav.pushOut(crowd.x[i], crowd.z[i], UNIT_RADIUS);
-            if (crowd.x[i] != oldX || crowd.z[i] != oldZ)
-            {
-                crowd.unsettled[i] = WAKE_TIME;
+                pushFromWalls(crowd, nav, i);
             }
         }
+        profiler.stop(PROFILE_WALLS, wallStart);
     }
-    for (std::size_t i = 0; i < crowd.x.size(); ++i)
+    // 활성이 아닌 유닛은 스스로 걷지 않아 pace가 이미 0이다.
+    for (const int unit : activeUnits)
     {
+        const std::size_t i = static_cast<std::size_t>(unit);
         const float moved = std::hypot(crowd.x[i] - startX[i], crowd.z[i] - startZ[i]);
         crowd.pace[i] = std::min(crowd.pace[i], moved / delta);
     }
@@ -78,6 +95,21 @@ void BodyCollider::pushFromBodies(const NavWorld& nav, float& x, float& z) const
     for (const NavObstacle& body : bodies)
     {
         nav.pushFromBox(body, x, z, UNIT_RADIUS);
+    }
+}
+
+void BodyCollider::pushFromWalls(CrowdData& crowd, const NavWorld& nav, std::size_t unit) const
+{
+    const float oldX = crowd.x[unit];
+    const float oldZ = crowd.z[unit];
+    if (nearBody[unit] != 0)
+    {
+        pushFromBodies(nav, crowd.x[unit], crowd.z[unit]);
+    }
+    nav.pushOut(crowd.x[unit], crowd.z[unit], UNIT_RADIUS);
+    if (crowd.x[unit] != oldX || crowd.z[unit] != oldZ)
+    {
+        crowd.unsettled[unit] = WAKE_TIME;
     }
 }
 
@@ -138,14 +170,40 @@ void BodyCollider::wakeByObstacles(const NavWorld& nav)
     }
 }
 
+void BodyCollider::listActive()
+{
+    activeUnits.clear();
+    for (std::size_t i = 0; i < active.size(); ++i)
+    {
+        if (active[i] != 0)
+        {
+            activeUnits.push_back(static_cast<int>(i));
+        }
+    }
+}
+
+void BodyCollider::markNearBodies(std::size_t count)
+{
+    nearBody.assign(count, 0);
+    for (const NavObstacle& body : bodies)
+    {
+        grid.query(body.x, body.z, std::hypot(body.halfX, body.halfZ) + BODY_GAP + BODY_MARGIN, nearby);
+        for (const int unit : nearby)
+        {
+            nearBody[static_cast<std::size_t>(unit)] = 1;
+        }
+    }
+}
+
 void BodyCollider::findPairs(const CrowdData& crowd)
 {
     pairs.clear();
     const float reach = BODY_GAP + PAIR_SKIN;
-    for (std::size_t i = 0; i < crowd.x.size(); ++i)
+    // 멈춘 유닛은 이웃을 찾지 않는다. 움직인 이웃이 찾아 준다.
+    for (const int unit : activeUnits)
     {
-        // 멈춘 유닛은 이웃을 찾지 않는다. 움직인 이웃이 찾아 준다.
-        if (everyone[i] == 0 || active[i] == 0)
+        const std::size_t i = static_cast<std::size_t>(unit);
+        if (everyone[i] == 0)
         {
             continue;
         }
@@ -167,7 +225,11 @@ void BodyCollider::findPairs(const CrowdData& crowd)
 
 void BodyCollider::separate(CrowdData& crowd)
 {
-    touched.assign(crowd.x.size(), 0);
+    for (const int unit : touchedUnits)
+    {
+        touched[static_cast<std::size_t>(unit)] = 0;
+    }
+    touchedUnits.clear();
     for (std::size_t p = 0; p + 1 < pairs.size(); p += 2)
     {
         const std::size_t a = static_cast<std::size_t>(pairs[p]);
@@ -199,14 +261,22 @@ void BodyCollider::separate(CrowdData& crowd)
         const float moveA = mobility(crowd, a);
         const float moveB = mobility(crowd, b);
         const float scale = overlap / (distance * (moveA + moveB));
-        touched[a] = 1;
-        touched[b] = 1;
-        crowd.unsettled[a] = WAKE_TIME;
-        crowd.unsettled[b] = WAKE_TIME;
+        touch(crowd, a);
+        touch(crowd, b);
         crowd.x[a] -= dx * scale * moveA;
         crowd.z[a] -= dz * scale * moveA;
         crowd.x[b] += dx * scale * moveB;
         crowd.z[b] += dz * scale * moveB;
+    }
+}
+
+void BodyCollider::touch(CrowdData& crowd, std::size_t unit)
+{
+    crowd.unsettled[unit] = WAKE_TIME;
+    if (touched[unit] == 0)
+    {
+        touched[unit] = 1;
+        touchedUnits.push_back(static_cast<int>(unit));
     }
 }
 

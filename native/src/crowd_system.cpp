@@ -170,24 +170,50 @@ bool CrowdSystem::isNavBlocked(const godot::Vector3& point) const
     return nav.isBlocked(point.x, point.z);
 }
 
+void CrowdSystem::setProfiling(bool on)
+{
+    profiler.setEnabled(on);
+}
+
+godot::Dictionary CrowdSystem::takeProfile()
+{
+    godot::Dictionary result;
+    for (int section = 0; section < PROFILE_COUNT; ++section)
+    {
+        result[PROFILE_NAMES[static_cast<std::size_t>(section)]] = profiler.getMilliseconds(section);
+    }
+    for (int kind = 0; kind < TALLY_COUNT; ++kind)
+    {
+        result[TALLY_NAMES[static_cast<std::size_t>(kind)]] = profiler.getTally(kind);
+    }
+    profiler.reset();
+    return result;
+}
+
 void CrowdSystem::update(float delta)
 {
+    const double cohesionStart = profiler.start();
     cohesion.update(crowd, groups, nav, cohesionData);
+    profiler.stop(PROFILE_COHESION, cohesionStart);
     // 한 번에 멀리 움직이면 서로 깊이 겹치므로 배속이 높거나 프레임이 느릴 때는 나눠 움직인다.
     const int steps = std::max(1, static_cast<int>(std::ceil(delta / MAX_MOVE_STEP - 0.01f)));
     const float step = delta / static_cast<float>(steps);
     for (int i = 0; i < steps; ++i)
     {
+        const double moveStart = profiler.start();
         bodies.begin(crowd);
-        mover.update(crowd, groups, cohesionData, bodies, nav, step);
-        bodies.resolve(crowd, nav, step);
+        mover.update(crowd, groups, cohesionData, bodies, nav, step, profiler);
+        profiler.stop(PROFILE_MOVE, moveStart);
+        bodies.resolve(crowd, nav, step, profiler);
     }
 }
 
 void CrowdSystem::updateCombat(float delta, bool hasAmmo)
 {
+    const double started = profiler.start();
     combat.update(crowd, groups, hasAmmo, delta);
     mover.removeDead(crowd);
+    profiler.stop(PROFILE_COMBAT, started);
 }
 
 void CrowdSystem::addStrike(const godot::Vector3& from, const godot::Vector3& at, float radius, float damage,
@@ -305,7 +331,9 @@ void CrowdSystem::updateVision(const godot::PackedVector3Array& spotters)
     {
         list.push_back(Spotter{ spotter.x, spotter.z, spotter.y });
     }
+    const double started = profiler.start();
     vision.update(crowd, list);
+    profiler.stop(PROFILE_VISION, started);
 }
 
 bool CrowdSystem::isSeen(const godot::Vector3& point) const
@@ -353,6 +381,7 @@ void CrowdSystem::setUnitClips(int kind, const godot::PackedFloat32Array& table)
 void CrowdSystem::updateRender(godot::Camera3D* camera, float viewportHeight, float delta)
 {
     ERR_FAIL_NULL(camera);
+    const double started = profiler.start();
 
     culler.computeScreenPixels(
         crowd,
@@ -373,6 +402,7 @@ void CrowdSystem::updateRender(godot::Camera3D* camera, float viewportHeight, fl
     selector.selectLods(rules, lodData);
     animator.advance(crowd, delta);
     writer.write(crowd, lodData.lod, animator.getFrames());
+    profiler.stop(PROFILE_RENDER, started);
 }
 
 godot::PackedFloat32Array CrowdSystem::getBuffer(int kind, int lod) const
@@ -419,6 +449,8 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_group_size", "group"), &CrowdSystem::getGroupSize);
     ClassDB::bind_method(D_METHOD("is_group_moving", "group"), &CrowdSystem::isGroupMoving);
     ClassDB::bind_method(D_METHOD("get_unit_count"), &CrowdSystem::getUnitCount);
+    ClassDB::bind_method(D_METHOD("set_profiling", "on"), &CrowdSystem::setProfiling);
+    ClassDB::bind_method(D_METHOD("take_profile"), &CrowdSystem::takeProfile);
     ClassDB::bind_method(D_METHOD("update", "delta"), &CrowdSystem::update);
     ClassDB::bind_method(D_METHOD("update_combat", "delta", "has_ammo"), &CrowdSystem::updateCombat);
     ClassDB::bind_method(D_METHOD("add_strike", "from", "at", "radius", "damage", "loud", "hostile"),

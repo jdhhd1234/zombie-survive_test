@@ -27,6 +27,7 @@ func _process(_delta: float) -> bool:
         _test_bodies_do_not_overlap,
         _test_pushed_sleepers_settle,
         _test_sleepers_yield_to_bodies,
+        _test_profiler,
         _test_detour_around_tank,
         _test_tank_hull_stays_out,
         _test_vision,
@@ -586,6 +587,26 @@ func _test_sleepers_yield_to_bodies() -> void:
         if absf(at.x) < 2.3 and absf(at.y - 4.0) < 1.3:
             inside += 1
     _check(inside == 0, "a new wall pushes sleeping zombies (%d)" % inside)
+
+
+func _test_profiler() -> void:
+    var crowd := CrowdSystem.new()
+    crowd.set_formation(100, 3.0, 1.0, true)
+    crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3.ZERO, 200)
+    crowd.set_group_target(100, Vector3(30, 0, 0))
+    crowd.update(1.0 / 60.0)
+    _check(crowd.take_profile()["steps"] == 0,
+            "the profiler is off until asked")
+    crowd.set_profiling(true)
+    for i in 10:
+        crowd.update(1.0 / 60.0)
+    var profile := crowd.take_profile()
+    _check(profile["steps"] == 10 and profile["active"] == 2000,
+            "the profiler counts steps and active units")
+    _check(profile["move"] > 0.0 and profile["pairs"] > 0.0,
+            "the profiler times each part")
+    _check(crowd.take_profile()["steps"] == 0,
+            "taking a profile starts a new one")
 
 
 func _test_detour_around_tank() -> void:

@@ -8,11 +8,15 @@
 ```
 GDScript (scripts/)                     C++ GDExtension (native/src/)
 main.gd ── 입력, 시간 진행 ──────────▶ CrowdSystem (crowd_system)
-  ├ sim/: 물자, 구역, 습격, 지원          ├ CrowdMover: 이동, 길찾기
-  ├ ui/: HUD                             ├ SquadCombat (ai/): 병사·좀비 전투
-  └ view/: 지형, 카메라, 유닛 그리기 ◀── ├ CrowdCuller + LodSelector: 화면 크기와 LOD
-                                         ├ UnitAnimator: 동작과 프레임
-                                         └ CrowdBufferWriter: MultiMesh 버퍼
+  ├ sim/: 물자, 구역, 습격, 지원          ├ CrowdMover: 이동 (길은 FlowFields와 NavWorld)
+  ├ ui/: HUD                             ├ BodyCollider: 겹침 풀기, 벽·차량 충돌
+  └ view/: 지형, 카메라, 유닛 그리기 ◀── ├ SquadCombat (ai/): 병사·좀비 전투
+  │                                      ├ VisionMap: 아군 시야
+  │                                      ├ CrowdCuller + LodSelector: 화면 크기와 LOD
+  │                                      ├ UnitAnimator: 동작과 프레임
+  │                                      └ CrowdBufferWriter: MultiMesh 버퍼
+  ├ map/: 구역과 도시 생성 규칙 ───────▶ MapGenerator (map/): 도로, 건물, 식생 연산
+  └ sim/ruins.gd: 건물 파괴 규칙 ──────▶ RuinSystem (ruin/): 부재와 붕괴 계산
 ```
 
 GDScript는 게임 규칙(물자, 구역, 습격, 지원, 승패)과 화면 구성을 맡는다.
@@ -71,6 +75,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `troop_panel.gd`, `tank_panel.gd`, `heli_panel.gd` | 화면 아래 병력, 차량, 헬기 상태창. 칸 하나는 `unit_card.gd`가 그린다 |
 | `battle_panel.gd`, `support_bar.gd`, `build_panel.gd` | 화면 오른쪽 전황, 지원 명령, 건설·생산 |
 | `build_order.gd` | 지을 시설을 고르고 자리를 찍기 전까지의 상태 |
+| `unit_selection.gd` | 병사 선택(클릭, 드래그 박스, Shift 추가)과 여러 명을 옮길 때의 대형 자리 |
 | `hud_style.gd` | UI 색, 글자, 패널, 단추 모양 |
 | `ops_map.gd` | 전장 위에 겹치는 작전 지도: 구역 이름, 부대표, 관측된 좀비 분포, 습격 화살표, 조준원. 축소할수록 진해진다 |
 | `direct_control.gd` | 전차(Tab)와 공격 헬기(G)를 직접 모는 입력 |
@@ -83,6 +88,8 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `asset_library.gd` | GLB 에셋과 구운 유닛 메시(`assets/models/v2/units/baked/`)를 읽는다. 파일이 없으면 임시 도형을 쓴다 |
 | `world_view.gd` | 구역 테두리를 그리고, `main.tscn`의 `World/Map`(기지), 코드(`_place_from_code`), 맵 생성기의 배치를 모아 건물·소품·나무를 그린다. 모델의 실제 크기로 C++ 충돌·길찾기 장애물에 등록한다 |
 | `tank_view.gd` | 전차 노드를 움직인다: 포탑, 포신 반동, 바퀴, 선택 고리. 사격 사건을 효과로 바꾼다 |
+| `gunfire_view.gd` | 사격 기록을 총구 화염, 날아가는 탄, 피격 효과로 그린다 |
+| `horde_view.gd` | 좀비가 울부짖은 자리에 붉은 파동을 그린다 |
 | `blast_view.gd` | 포구 화염, 포탄·차량·부머 폭발, 충격파, 불과 연기, 먼지 입자 |
 | `ruin_view.gd` | 맞은 건물을 부재로 나눈 메시로 바꿔 그리고(`ruin.gdshader`), 덩어리가 부딪힌 자리에 먼지를 낸다. 터진 차는 불탄 모습으로 바꾼다 |
 | `blood_view.gd` | 사망 사건마다 픽셀 핏방울을 튀기고 땅에 핏자국을 남긴다(`blood_pixels.gdshader`) |
@@ -92,7 +99,8 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `air_view.gd` | 헬기 모델과 로터, 헬기장, 곡사포 화염, 포격 폭발 |
 | `terrain_view.gd` | 맵 생성기가 정한 땅(`ground.gdshader`), 도로와 철도의 메시(`paving.gdshader`), 차선과 침목을 그린다 |
 | `vision_view.gd` | 아군 시야 밖을 어둡게 덮는다(`assets/shaders/vision.gdshader`). 픽셀화는 `pixel_grade.gdshader` |
-| `crowd_view.gd` | CrowdSystem이 만든 버퍼를 유닛 종류·LOD별 MultiMesh로 그린다 |
+| `crowd_view.gd` | CrowdSystem이 만든 버퍼를 유닛 종류·LOD별 MultiMesh로 그린다. 셰이더는 `unit_near.gdshader`, `unit_far.gdshader`이다 |
+| `prop_row.gd` | 철망이나 방벽을 한 줄로 늘어놓는 에디터용 맵 노드(`PropRow`) |
 | `squad_markers.gd` | 선택한 병사 발밑의 고리 |
 | `rts_camera.gd` | WASD·방향키 이동과 마우스 휠 확대를 하는 전략 카메라 |
 
@@ -100,15 +108,16 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 | 파일 | 역할 |
 |------|------|
-| `register_types.cpp/.hpp` | GDExtension 진입점. `CrowdSystem`, `UnitLodSystem`을 Godot에 등록한다 |
-| `crowd_system.cpp/.hpp` | GDScript가 부르는 유일한 창구(`CrowdSystem`). 유닛 추가·삭제, 이동 명령, 전투 단계, 렌더 버퍼를 아래 클래스에 나눠 맡긴다 |
-| `crowd_data.hpp` | 모든 유닛의 데이터(SoA 배열: 위치, 방향, 종류, 무리, 이동 목표, 경로, 동작)와 무리 데이터(목표, 속도, 간격, 사격 실력) |
-| `crowd_mover.cpp/.hpp` | 무리 단위로 유닛을 만들고 지우고, 대열 자리를 정하고, 목표까지 움직인다. 막히면 길찾기를 요청한다. 죽은 유닛을 배열에서 지운다 |
+| `register_types.cpp/.hpp` | GDExtension 진입점. `CrowdSystem`, `MapGenerator`, `RuinSystem`, `UnitLodSystem`을 Godot에 등록한다 |
+| `crowd_system.cpp/.hpp` | GDScript가 유닛을 다루는 유일한 창구(`CrowdSystem`). 유닛 추가·삭제, 이동 명령, 전투 단계, 렌더 버퍼를 아래 클래스에 나눠 맡긴다 |
+| `crowd_data.hpp` | 모든 유닛의 데이터(SoA 배열: 위치, 방향, 종류, 무리, 이동 목표, 경로, 동작, 충돌 검사에 깨어 있을 시간 `unsettled`)와 무리 데이터(목표, 속도, 간격, 사격 실력) |
+| `crowd_mover.cpp/.hpp` | 무리 단위로 유닛을 만들고 지우고, 대열 자리를 정하고, 목표까지 움직인다. 막히면 좀비는 흐름장(`steerByFlow`), 병사와 생존자는 A*(`steer`)로 길을 찾는다. 플라이베트는 지붕 위로 난다(`fly`). 죽은 유닛을 배열에서 지운다 |
+| `profile_data.hpp`, `profiler.cpp/.hpp` | 개발용 시간 측정기. 평소에는 꺼져 있고 `CrowdSystem.set_profiling`으로 켜서 `take_profile`로 읽는다. 구간을 더하려면 `PROFILE_*`와 `PROFILE_NAMES`에 한 줄, `tools/perf_scene.gd`의 `PARTS`와 `tools/perf.py`의 `ROWS`에 한 줄씩 넣는다 |
 | `map_area.hpp` | C++ 격자들이 덮는 작전 지역의 크기 |
 | `nav_data.hpp` | 길찾기 격자, 회전한 직사각형 장애물, 엄폐 지점 자료형 |
-| `flow_data.hpp`, `flow_fields.cpp/.hpp` | 좀비용 흐름장. 가까운 목적지로 가는 좀비들이 길 계산 한 번을 나눠 쓴다. 필요한 칸까지만 퍼뜨리고, 장애물이 바뀌면 버린다. 병사와 전차는 `nav_world`의 A*를 쓴다 |
+| `flow_data.hpp`, `flow_fields.cpp/.hpp` | 좀비용 흐름장. 가까운 목적지로 가는 좀비들이 길 계산 한 번을 나눠 쓴다. 필요한 칸까지만 퍼뜨리고, 장애물이 바뀌면 버린다. 목적지에서 256m보다 멀거나 목적지 바로 앞이면 `nav_world`의 A*를 쓴다 |
 | `nav_world.cpp/.hpp` | 건물·소품 충돌(유닛을 밖으로 밀어냄), 격자 길찾기, 직선 통과 검사, 엄폐 지점 계산 |
-| `body_collider.cpp/.hpp` | 유닛끼리, 유닛과 전차·착륙한 헬기가 겹치지 않게 밀어내고, 큰 물체를 돌아가게 한다. 마지막은 항상 벽이 이긴다 |
+| `body_collider.cpp/.hpp` | 유닛끼리, 유닛과 전차·착륙한 헬기가 겹치지 않게 밀어내고, 큰 물체를 돌아가게 한다. 마지막은 항상 벽이 이긴다. 움직였거나 밀린 지 5초(`WAKE_TIME`)가 안 된 유닛만 검사한다. 자세한 내용은 [PERF_ACTIVE_UNITS.md](PERF_ACTIVE_UNITS.md) |
 | `vision_map.cpp/.hpp` | 8m 격자의 아군 시야와 보이는 좀비 분포. 시야 밖 좀비는 그리지 않는다 |
 | `crowd_culler.cpp/.hpp` | 카메라 기준으로 유닛마다 화면상 키(px)를 계산한다. 화면 밖이면 0 |
 | `unit_lod.cpp/.hpp` | 화면상 크기와 LOD별 최대 수로 유닛마다 LOD 0~3이나 숨김을 정한다(`LodSelector`) |
@@ -118,16 +127,17 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 ### `native/src/ai/`: 전투 AI
 
-0.1초마다 `SquadCombat::update`가 감지 → 좀비 → 병사 순서로 실행하고 사망 수를 센다.
+0.1초마다 `SquadCombat::update`가 감지 → 군집 신호 → 좀비 → 병사 → 폭발 → 총소리 듣기 순서로 실행하고 사망 수를 센다.
 
 | 파일 | 역할 |
 |------|------|
 | `squad_combat.cpp/.hpp` | 전투 한 단계의 순서를 정하고, 무리별 사망 수, 사살 수, 사격 수와 사망 위치를 모은다. 전차처럼 무리 밖의 무기가 준 피해(`addStrike`)도 여기서 적용한다 |
 | `vehicle_senses.cpp/.hpp` | 좀비가 노릴 차량을 고른다. 보통 좀비는 사람이 안 보일 때만, 부머는 차량을 먼저 노린다 |
-| `combat_senses.cpp/.hpp` | 단계 시작 때 살아 있는 병사·좀비를 격자에 담고, 좀비마다 노릴 병사나 생존자를 정한다(시야 22m, 총소리 45m, 경보 시 80m) |
+| `combat_senses.cpp/.hpp` | 단계 시작 때 살아 있는 병사·좀비를 격자에 담고, 좀비마다 노릴 병사나 생존자를 정한다(시야 22m, 이미 경보가 걸린 좀비는 40m) |
+| `horde_signals.cpp/.hpp` | 좀비 군집 신호. 총소리(80m)를 듣고 위치를 짐작하고, 울부짖어 45m 안의 동료에게 세 번까지 건너 전한다 |
 | `soldier_brain.cpp/.hpp` | 병사 판단. 이동 명령을 받으면 도착할 때까지 걸으면서 쏜다. 명령이 없으면 사거리 안 가장 가까운 좀비를 찾아 멈춰서 쏘고(명중 판정, 데미지), 탄창이 비면 재장전한다. 좀비가 없으면 대열로 돌아간다 |
 | `squad_cohesion.cpp/.hpp`, `cohesion_data.hpp` | 병사 협력 이동 판단. 전투 단계가 아니라 이동(`CrowdSystem::update`)마다 돈다. 목표가 가까운 병사를 한 팀으로 보고 대형 자리, 비켜날 방향, 속도 조절을 정하면 `CrowdMover`가 따른다 |
-| `zombie_brain.cpp/.hpp` | 좀비 판단. 노리는 병사를 쫓아 둘레에 나눠 서고 문다. 총에 맞으면 잠깐 느려진다. 부머는 표적에 붙으면 터진다. 종류별 능력치는 `combat_tuning.hpp`의 `KIND_TRAITS` |
+| `zombie_brain.cpp/.hpp` | 좀비 판단. 보이는 병사는 쫓아가 물고, 안 보이면 군집 신호로 받은 위치를 여러 방향에서 둘러싼다. 총에 맞으면 잠깐 느려진다. 부머는 표적에 붙으면 터진다. 종류별 능력치는 `combat_tuning.hpp`의 `KIND_TRAITS` |
 | `spatial_grid.cpp/.hpp` | 격자 칸을 정해진 수의 묶음에 담아 맵이 넓어도 비용이 유닛 수에만 비례한다. 주변 유닛을 빠르게 찾는다 |
 | `agent_data.hpp` | 유닛별 전투 상태(체력, 쿨다운, 재장전, 탄창, 비틀거림, 경보, 병사 상태)와 병사 상태 상수 `SOLDIER_*` |
 | `agent_store.cpp/.hpp` | 유닛이 추가·삭제될 때 `AgentData` 배열을 함께 늘리고 줄인다 |
@@ -160,7 +170,8 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | 파일 | 역할 | 실행 |
 |------|------|------|
 | `tools/bake_units.gd` | 리그가 있는 유닛 GLB를 MultiMesh용 메시와 본 행렬 텍스처로 굽는다. 에셋을 바꾸면 다시 돌린다 | `godot --headless --path . --script res://tools/bake_units.gd` |
-| `tests/test_rules.gd` | 게임 규칙 테스트(생성, 구역 탈환, 사격, 승패, 길찾기, 시야, 습격, 보급, 구역 생성, 지원, 구조, 직접 조종, 건설, 생산, 대피소, 숙련도, 시체, 특수 좀비, 수송, 건물 붕괴, 차량 폭발). 뒤에 `-- 0 4`를 붙이면 넷으로 나눈 첫 조각만 돌린다 | `godot --headless --path . --script res://tests/test_rules.gd` |
+| `tools/perf.py`, `tools/perf_scene.gd` | 성능 측정. C++을 고치기 전과 후의 빌드를 번갈아 돌려 구간별 시간을 표로 비교하고, 좀비 위치가 그대로인지 확인한다 | 고치기 전 `python tools/perf.py save`, 고치고 빌드한 뒤 `python tools/perf.py` |
+| `tests/test_rules.gd` | 게임 규칙 테스트(생성, 구역 탈환, 사격, 승패, 길찾기, 큰 무리의 우회, 충돌, 시야, 습격, 보급, 구역 생성, 지원, 구조, 직접 조종, 건설, 생산, 대피소, 숙련도, 시체, 특수 좀비, 수송, 건물 붕괴, 차량 폭발). 뒤에 `-- 0 4`를 붙이면 넷으로 나눈 첫 조각만 돌린다 | `godot --headless --path . --script res://tests/test_rules.gd` |
 | `tests/scene_shot.gd` | 지정한 카메라 위치의 게임 화면을 PNG로 저장한다 | `godot --path . --script res://tests/scene_shot.gd -- out.png x z distance` |
 | `tests/anim_preview.gd` | 구운 유닛 애니메이션을 PNG로 저장한다 | `godot --path . --script res://tests/anim_preview.gd -- infantry out.png 0 8` |
 
@@ -172,12 +183,27 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 | 파일 | 내용 |
 |------|------|
+| `map_data.hpp` | 자료형과 용도(`USE_*`), 길 등급(`ROAD_*`), 식생 서식지(`HABITAT_*`) 번호 |
 | `street_planner` | 큰길부터 동네길까지 도시를 블록으로 나누고 구역 자리를 떼어 낸다 |
 | `map_warp` | 바둑판 길을 휘어 놓는다. 구역과 시내, 큰길은 곧게 둔다 |
 | `ground_map` | 콘크리트·흙·무성함을 칠한 땅 그림 |
 | `building_planner` | 블록의 변과 안쪽에 건물을 겹치지 않게 채운다 |
 | `vegetation_planner` | 숲 무늬를 따라 나무, 덤불, 풀을 뿌린다 |
 | `map_grid`, `map_placer`, `map_random` | 겹침 검사, 놓기, 플랫폼과 상관없이 같은 난수와 잡음 |
+
+## 좀비 수와 생성 바꾸기
+
+모두 GDScript 수치라 다시 빌드하지 않는다.
+
+| 무리 | 수를 정하는 곳 | 만드는 곳 |
+|------|------|------|
+| 구역 좀비 | `map/zone_rules.gd`의 `TOTAL_ZOMBIES`(총수), `NEAR_DENSITY`·`FAR_DENSITY`(거리), `KINDS`의 `zombies`(종류) | `ZonePlanner.create_zones`가 나누고 `main.gd`의 `spawn_units`가 배치한다 |
+| 거리의 떠돌이 | `map/street_dresser.gd`의 `STRAY_GROUPS`, `STRAY_MIN`, `STRAY_MAX` | `HordeForce.scatter` |
+| 습격 | `sim/horde_force.gd`의 `RAID_*` | `HordeForce.launch` |
+| 되살아난 전사자 | 물려 죽은 병사와 생존자 수 | `HordeForce.infect` |
+| 특수 좀비 | `sim/balance.gd`의 `MUTANT_SHARES`. 보통 좀비 몇 마리마다 하나인지라 작을수록 많다 | `HordeForce.mutate`. 기존 좀비를 바꾸므로 총수는 그대로다 |
+
+떠돌이와 습격은 `TOTAL_ZOMBIES`에 들어가지 않는다. C++에서는 모두 `CrowdMover::addUnits`로 모인다. 구역 크기와 좀비 간격(`CROWD_SPACING`)은 그대로라 총수를 크게 늘리면 구역 밖까지 퍼진다.
 
 ## 맵 배치 바꾸기
 

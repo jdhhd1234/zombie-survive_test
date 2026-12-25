@@ -158,7 +158,7 @@ void CrowdMover::removeDead(CrowdData& crowd)
 }
 
 void CrowdMover::update(CrowdData& crowd, const GroupData& groups, const CohesionData& cohesion,
-    const BodyCollider& bodies, NavWorld& nav, float delta)
+    const BodyCollider& bodies, NavWorld& nav, float delta, Profiler& profiler)
 {
     int plans = PATH_PLANS_PER_STEP;
     int shortPlans = SHORT_PLANS_PER_STEP;
@@ -238,11 +238,11 @@ void CrowdMover::update(CrowdData& crowd, const GroupData& groups, const Cohesio
         }
         if (KIND_IS_ZOMBIE[crowd.kind[i]])
         {
-            steerByFlow(crowd, nav, i, goalX, goalZ, shortPlans, stepX, stepZ);
+            steerByFlow(crowd, nav, i, goalX, goalZ, shortPlans, stepX, stepZ, profiler);
         }
         else
         {
-            steer(crowd, cohesion, nav, i, goalX, goalZ, plans, stepX, stepZ);
+            steer(crowd, cohesion, nav, i, goalX, goalZ, plans, stepX, stepZ, profiler);
         }
         bodies.detour(crowd.x[i], crowd.z[i], stepX, stepZ);
         const float dx = stepX - crowd.x[i];
@@ -334,7 +334,7 @@ int CrowdMover::mutate(CrowdData& crowd, int group, int kind, int count)
 }
 
 void CrowdMover::steer(CrowdData& crowd, const CohesionData& cohesion, NavWorld& nav, std::size_t i, float goalX,
-    float goalZ, int& plans, float& stepX, float& stepZ)
+    float goalZ, int& plans, float& stepX, float& stepZ, Profiler& profiler)
 {
     std::vector<float>& path = crowd.path[i];
     const float driftX = goalX - crowd.pathGoalX[i];
@@ -354,10 +354,13 @@ void CrowdMover::steer(CrowdData& crowd, const CohesionData& cohesion, NavWorld&
             crowd.pathStep[i] = 0;
             crowd.pathGoalX[i] = goalX;
             crowd.pathGoalZ[i] = goalZ;
+            const double pathStart = profiler.start();
             if (!nav.findPath(crowd.x[i], crowd.z[i], goalX, goalZ, path))
             {
                 path.clear();
             }
+            profiler.stop(PROFILE_PATH, pathStart);
+            profiler.tally(TALLY_PATHS, 1);
         }
     }
 
@@ -385,7 +388,7 @@ void CrowdMover::steer(CrowdData& crowd, const CohesionData& cohesion, NavWorld&
 }
 
 void CrowdMover::steerByFlow(CrowdData& crowd, NavWorld& nav, std::size_t i, float goalX, float goalZ, int& plans,
-    float& stepX, float& stepZ)
+    float& stepX, float& stepZ, Profiler& profiler)
 {
     std::vector<float>& path = crowd.path[i];
     int& at = crowd.pathStep[i];
@@ -435,7 +438,10 @@ void CrowdMover::steerByFlow(CrowdData& crowd, NavWorld& nav, std::size_t i, flo
         at = 0;
         float nextX = 0.0f;
         float nextZ = 0.0f;
+        const double aimStart = profiler.start();
         const int answer = flows.aim(nav, crowd.x[i], crowd.z[i], goalX, goalZ, nextX, nextZ);
+        profiler.stop(PROFILE_PATH, aimStart);
+        profiler.tally(TALLY_PATHS, 1);
         if (answer == FLOW_FOUND)
         {
             path.push_back(nextX);
@@ -444,10 +450,13 @@ void CrowdMover::steerByFlow(CrowdData& crowd, NavWorld& nav, std::size_t i, flo
         else if (answer == FLOW_NONE && plans > 0)
         {
             --plans;
+            const double pathStart = profiler.start();
             if (!nav.findPath(crowd.x[i], crowd.z[i], goalX, goalZ, path))
             {
                 path.clear();
             }
+            profiler.stop(PROFILE_PATH, pathStart);
+            profiler.tally(TALLY_PATHS, 1);
         }
     }
     if (!path.empty())

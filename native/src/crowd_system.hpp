@@ -57,6 +57,11 @@ public:
     int getCoverCount() const;
     bool isNavBlocked(const godot::Vector3& point) const;
 
+    // 개발용 측정(tools/perf.py). 켜면 처음부터 다시 잰다.
+    void setProfiling(bool on);
+    // 켠 뒤로 쌓인 구간별 시간(ms)과 센 양을 돌려주고 0으로 되돌린다.
+    godot::Dictionary takeProfile();
+
     void update(float delta);
 
     // 전투 한 단계를 진행하고 죽은 유닛을 지운다. 결과는 get_combat_*로 읽는다.
@@ -123,5 +128,6 @@ private:
     UnitAnimator animator;
     CrowdBufferWriter writer;
     UnitLodData lodData;
+    Profiler profiler;
     std::array<LodRule, LOD_COUNT> rules{};
 };

@@ -24,7 +24,7 @@ public:
     // 전투에서 hp가 0 이하가 된 유닛을 지운다. 남은 동료는 빈자리를 그대로 둔다.
     void removeDead(CrowdData& crowd);
     void update(CrowdData& crowd, const GroupData& groups, const CohesionData& cohesion, const BodyCollider& bodies,
-        NavWorld& nav, float delta);
+        NavWorld& nav, float delta, Profiler& profiler);
 
     int countGroup(const CrowdData& crowd, int group) const;
     bool isMoving(const CrowdData& crowd, const GroupData& groups, const BodyCollider& bodies, const NavWorld& nav,
@@ -40,10 +40,10 @@ private:
         float delta) const;
     // 목표로 가는 다음 지점. 막혀 있으면 경로를 만들고 그 경로의 다음 점을 준다.
     void steer(CrowdData& crowd, const CohesionData& cohesion, NavWorld& nav, std::size_t i, float goalX, float goalZ,
-        int& plans, float& stepX, float& stepZ);
+        int& plans, float& stepX, float& stepZ, Profiler& profiler);
     // 좀비용 steer. 같은 곳으로 가는 좀비끼리 흐름장을 나눠 쓰고, 목적지 앞에서만 저마다 길을 찾는다.
     void steerByFlow(CrowdData& crowd, NavWorld& nav, std::size_t i, float goalX, float goalZ, int& plans,
-        float& stepX, float& stepZ);
+        float& stepX, float& stepZ, Profiler& profiler);
     // 경로의 at번째 점을 팀 대형의 내 자리만큼 옆으로 옮긴다. 그 자리로 갈 수 없으면 원래 점을 쓴다.
     void shiftToLane(const CrowdData& crowd, const CohesionData& cohesion, const NavWorld& nav, std::size_t i, int at,
         float& pointX, float& pointZ) const;
