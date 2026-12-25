@@ -38,14 +38,17 @@ void BodyCollider::resolve(CrowdData& crowd, const NavWorld& nav, float delta)
     {
         left = std::max(0.0f, left - delta);
     }
+    fillGrid(crowd);
+    wakeByObstacles(nav);
     findPairs(crowd);
     for (int step = 0; step < SOLVE_STEPS; ++step)
     {
         separate(crowd);
         for (std::size_t i = 0; i < crowd.x.size(); ++i)
         {
-            // 첫 풀기에서 벽 밖으로 나온 유닛은 다시 밀리지 않는 한 그대로다.
-            if (step > 0 && touched[i] == 0)
+            // 자는 유닛은 밀리지 않는 한 그대로다. 활성 유닛도 첫 풀기에서 벽 밖으로 나오면
+            // 다시 밀릴 때까지 검사하지 않는다.
+            if (touched[i] == 0 && (step > 0 || active[i] == 0))
             {
                 continue;
             }
@@ -101,7 +104,7 @@ void BodyCollider::foundActive(const CrowdData& crowd, std::vector<std::uint8_t>
     }
 }
 
-void BodyCollider::findPairs(const CrowdData& crowd)
+void BodyCollider::fillGrid(const CrowdData& crowd)
 {
     // 나는 좀비는 땅의 유닛과 부딪히지 않는다.
     everyone.assign(crowd.x.size(), 1);
@@ -113,6 +116,30 @@ void BodyCollider::findPairs(const CrowdData& crowd)
         }
     }
     grid.build(crowd, everyone, PAIR_CELL);
+}
+
+void BodyCollider::wakeByObstacles(const NavWorld& nav)
+{
+    if (nav.getObstacleCount() != knownObstacles)
+    {
+        // 어디에 생겼는지 모르므로 이번 한 번만 모두 검사한다.
+        knownObstacles = nav.getObstacleCount();
+        std::fill(active.begin(), active.end(), std::uint8_t{ 1 });
+        return;
+    }
+    // 유닛마다 차량을 보지 않고, 차량마다 둘레의 유닛만 찾는다.
+    for (const NavObstacle& body : bodies)
+    {
+        grid.query(body.x, body.z, std::hypot(body.halfX, body.halfZ) + BODY_GAP, nearby);
+        for (const int unit : nearby)
+        {
+            active[static_cast<std::size_t>(unit)] = 1;
+        }
+    }
+}
+
+void BodyCollider::findPairs(const CrowdData& crowd)
+{
     pairs.clear();
     const float reach = BODY_GAP + PAIR_SKIN;
     for (std::size_t i = 0; i < crowd.x.size(); ++i)

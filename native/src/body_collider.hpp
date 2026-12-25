@@ -28,6 +28,9 @@ public:
     void foundActive(const CrowdData& crowd, std::vector<std::uint8_t>& active) const;
 
 private:
+    void fillGrid(const CrowdData& crowd);
+    // 차량 곁의 유닛과, 벽이 새로 생겼을 때의 모든 유닛을 이번에만 활성으로 만든다.
+    void wakeByObstacles(const NavWorld& nav);
     void findPairs(const CrowdData& crowd);
     void separate(CrowdData& crowd);
     float mobility(const CrowdData& crowd, std::size_t unit) const;
@@ -43,5 +46,6 @@ private:
     std::vector<std::uint8_t> active;  // 이번 이동에서 자리가 바뀐 유닛
     std::vector<std::uint8_t> touched; // 이번 풀기에서 이웃에게 밀린 유닛
     std::vector<int> pairs; // 가까운 두 유닛의 번호가 차례로 들어 있다
+    int knownObstacles = 0; // 지난번에 본 장애물 수
     SpatialGrid grid;
 };
