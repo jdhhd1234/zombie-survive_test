@@ -1,25 +1,26 @@
 class_name BuildPanel
-extends PanelContainer
+extends MarginContainer
 ## 오른쪽 건설과 생산 단추: 비용, 막힌 이유, 남은 시간.
 
 signal build_pressed(kind: int)
 signal produce_pressed(kind: int)
 
 const BUILD_KEYS: Array[String] = ["5", "6", "7", "8", "9"]
-const PRODUCE_KEYS: Array[String] = ["T", "Y", "U", "I", "O"]
+const PRODUCE_KEYS: Array[String] = ["T", "Y", "U", "I", "O", "P"]
 const BUILD_HINTS: Array[String] = [
     "헬기가 멀리 있는 기지 대신 가까운 착륙장으로 돌아와 재정비한다.",
-    "전차와 포크레인을 생산한다.",
+    "전차와 장갑차, 공병 장비를 생산한다.",
     "전사한 자리를 중급 신병으로 채우고, 곁에서 쉬는 병사를 상급까지 훈련한다.",
-    "보급이 늘고, 둘레의 병사가 피로를 풀고, 주변을 멀리 감시한다.",
+    "보급이 늘고, 병사가 쉬고, 차량과 헬기가 탄약을 채운다. 주변을 멀리 감시한다.",
     "160m 안의 생존자가 걸어와 피난한다. 정원 100명을 넘으면 버림받는다.",
 ]
 const PRODUCE_HINTS: Array[String] = [
-    "M1A2와 T-90을 번갈아 만든다.",
+    "M1A2를 만든다. 120mm 포탄 40발을 싣는다.",
     "시설을 빠르게 짓는 건설 장비를 만든다.",
     "전사자의 빈자리를 신병 5명으로 채운다.",
     "병사 12명을 태우는 빠른 장갑차. 무장은 12.7mm 기총뿐이다.",
-    "병사 8명을 태우고 25mm 기관포와 TOW 미사일로 싸운다.",
+    "병사 8명을 태우고 25mm 고폭탄을 열 발씩 이어 쏜다.",
+    "짓고, 곁의 차를 고치고, 도저날로 시체 더미를 민다.",
 ]
 
 var _note: Label

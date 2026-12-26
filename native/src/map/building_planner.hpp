@@ -15,6 +15,10 @@ public:
     std::vector<MapPlacement> lineEdge(MapCanvas& canvas, const MapBlock& block, const MapWarp& warp, int edge,
         const UseRule& rule, float alley, const MapChoices& choices);
     // 블록 안쪽 빈자리를 채운다.
+    // 실제 길의 양쪽을 따라 땅의 용도에 맞는 건물을 세운다. choices는 용도마다 하나다.
+    // share는 용도의 lotChance에 곱하고, depth만큼 길에서 더 물러나 뒷줄을 세운다.
+    std::vector<MapPlacement> lineRoad(MapCanvas& canvas, const MapRoad& road, const MapRules& rules,
+        const std::vector<MapChoices>& choices, float share, float depth);
     void fillInside(MapCanvas& canvas, const MapBlock& block, const MapWarp& warp, const UseRule& rule, float alley,
         const MapChoices& choices);
 

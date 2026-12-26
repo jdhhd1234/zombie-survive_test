@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <vector>
 
 // 절차적 맵 생성에 쓰는 자료형. 좌표는 모두 미터이고 x는 동쪽, z는 남쪽이다.
@@ -144,6 +145,16 @@ struct MapChoices
     std::vector<float> weights;
 };
 
+// 실측 지도의 토지 이용. 칸마다 USE_* 하나
+struct MapUseGrid
+{
+    float x = 0.0f;
+    float z = 0.0f;
+    float cell = 20.0f;
+    int columns = 0;
+    std::vector<std::uint8_t> uses;
+};
+
 // 도로망 계획의 결과
 struct MapPlan
 {
@@ -153,4 +164,6 @@ struct MapPlan
     std::vector<MapBlock> blocks;
     std::vector<MapRoad> roads;
     std::vector<MapPoint> creek;
+    std::vector<std::vector<MapPoint>> water; // 강과 못의 둘레
+    MapUseGrid useGrid;
 };

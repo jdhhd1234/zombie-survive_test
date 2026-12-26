@@ -1,5 +1,5 @@
 class_name HeliPanel
-extends PanelContainer
+extends HudPanel
 ## 아래 헬기 상태: 공격 헬기(누르면 직접 조종)와 수송 헬기(누르면 화면 이동).
 
 signal pilot_pressed
@@ -65,5 +65,7 @@ func _show(
     var note := ""
     if heli.aboard > 0:
         note = "%d명 탑승" % heli.aboard
+    elif card == _gunship:
+        note = "%d · 로켓 %d" % [heli.gun_belt.left, heli.rockets.left]
     card.show_unit(unit_name, note, state, color, ratio)
     card.set_pressed_no_signal(heli.manual)

@@ -31,6 +31,10 @@ const MANUAL_ROCKET_INTERVAL: float = 1.2
 const FIRE_ARC: float = deg_to_rad(100.0)  # 기수에서 이 각도 안만 쏜다
 const AIM_ASSIST: float = 4.0  # 조준점에서 이 안의 좀비를 겨눈다
 
+const GUN_ROUNDS: int = 1200
+const ROCKETS: int = 38
+const ROCKET_PRICE: int = 60
+
 const ROPE_HEIGHT: float = 14.0
 const DROP_INTERVAL: float = 0.6
 const BOARD_INTERVAL: float = 0.2
@@ -56,6 +60,8 @@ var steer: float = 0.0
 var manual_aim := Vector3.ZERO
 var trigger: bool = false
 var rocket_trigger: bool = false
+var gun_belt := Magazine.new(GUN_ROUNDS, 1)
+var rockets := Magazine.new(ROCKETS, ROCKET_PRICE)
 
 var _timer: float = 0.0
 var _work_time: float = 0.0
@@ -72,6 +78,16 @@ func _init(home: Vector3, seed_value: int) -> void:
 
 func is_ready() -> bool:
     return phase == Phase.PARKED
+
+
+func is_dry() -> bool:
+    return gun_belt.is_empty() and rockets.is_empty()
+
+
+## 착륙장에 앉아 탄을 채운다.
+func rearm(supply: Supply, delta: float) -> void:
+    gun_belt.refill(supply, delta)
+    rockets.refill(supply, delta)
 
 
 func dispatch(new_mission: Mission, point: Vector3) -> void:
@@ -184,13 +200,21 @@ func _fire_by_hand(crowd: CrowdSystem, delta: float) -> void:
     if absf(angle_difference(heading, bearing)) > FIRE_ARC:
         return
     if trigger:
-        var shot := _gun.fire(crowd, ground, _assist(crowd), MANUAL_RANGE,
-                _rng)
-        if shot != null:
-            shots.append(shot)
-    if rocket_trigger and _timer <= 0.0:
+        _fire_gun(crowd, ground, _assist(crowd), MANUAL_RANGE)
+    if rocket_trigger and _timer <= 0.0 and not rockets.is_empty():
         _timer = MANUAL_ROCKET_INTERVAL
         _fire_rocket(crowd, ground, manual_aim)
+
+
+func _fire_gun(
+        crowd: CrowdSystem, from: Vector3, at: Vector3, reach: float
+) -> void:
+    if gun_belt.is_empty():
+        return
+    var shot := _gun.fire(crowd, from, at, reach, _rng)
+    if shot != null:
+        gun_belt.use()
+        shots.append(shot)
 
 
 ## 조준점에서 가장 가까운 좀비. 없으면 조준점 그대로다.
@@ -207,8 +231,10 @@ func _assist(crowd: CrowdSystem) -> Vector3:
 
 
 func _fire_rocket(crowd: CrowdSystem, from: Vector3, at: Vector3) -> void:
+    rockets.use()
     crowd.add_strike(from, at, ROCKET_RADIUS, ROCKET_DAMAGE, true)
-    shots.append(TankShot.new(TankShot.Kind.BLAST, at, true))
+    shots.append(TankShot.new(
+            TankShot.Kind.BLAST, at, true, ROCKET_RADIUS))
 
 
 func _hold(delta: float) -> void:
@@ -244,13 +270,11 @@ func _strafe(crowd: CrowdSystem, delta: float) -> void:
     if not zombies.is_empty():
         var pick := zombies[_rng.randi_range(0, zombies.size() - 1)]
         var at := Vector3(pick.x, 0.0, pick.y)
-        var shot := _gun.fire(crowd, ground, at, GUN_RANGE, _rng)
-        if shot != null:
-            shots.append(shot)
-        if _timer <= 0.0:
+        _fire_gun(crowd, ground, at, GUN_RANGE)
+        if _timer <= 0.0 and not rockets.is_empty():
             _timer = ROCKET_INTERVAL
             _fire_rocket(crowd, ground, at)
-    if _work_time >= ORBIT_TIME:
+    if _work_time >= ORBIT_TIME or is_dry():
         phase = Phase.RETURNING
 
 

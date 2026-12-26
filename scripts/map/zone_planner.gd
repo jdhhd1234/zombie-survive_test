@@ -20,11 +20,13 @@ var _plans: Array[ZonePlan] = []
 
 
 ## 구역과 도로망이 정해진 도시. 건물은 아직 없다.
-static func plan_city(map_seed: int, city: Rect2) -> CityMap:
+static func plan_city(
+        map_seed: int, city: Rect2, count: int = ZoneRules.COUNT
+) -> CityMap:
     var map: CityMap = null
     for i in MAX_TRIES:
         var planner := ZonePlanner.new(map_seed + i * TRY_STEP, city)
-        if not planner._place_sites():
+        if not planner._place_sites(count):
             continue
         planner._choose_kinds()
         planner._sort_by_distance()
@@ -50,7 +52,10 @@ static func is_sound(map: CityMap) -> bool:
 
 
 ## 생성한 자리에 좀비, 생존자, 보급을 나눠 담는다. id는 1부터다.
-static func create_zones(map: CityMap) -> Array[Zone]:
+static func create_zones(
+        map: CityMap, zombie_total: int = ZoneRules.TOTAL_ZOMBIES,
+        survivor_total: int = ZoneRules.TOTAL_SURVIVORS
+) -> Array[Zone]:
     var rng := RandomNumberGenerator.new()
     rng.seed = map.map_seed
     var rects := map.core.get_site_rects()
@@ -64,8 +69,8 @@ static func create_zones(map: CityMap) -> Array[Zone]:
         zombies.append(area * plan.rule("zombies") * lerpf(
                 ZoneRules.NEAR_DENSITY, ZoneRules.FAR_DENSITY, depth))
         survivors.append(area * plan.rule("survivors"))
-    var hordes := _share(ZoneRules.TOTAL_ZOMBIES, zombies)
-    var waiting := _share(ZoneRules.TOTAL_SURVIVORS, survivors)
+    var hordes := _share(zombie_total, zombies)
+    var waiting := _share(survivor_total, survivors)
     var zones: Array[Zone] = []
     for i in map.zone_plans.size():
         var plan := map.zone_plans[i]
@@ -104,14 +109,14 @@ static func _share(total: int, weights: PackedFloat32Array) -> Array[int]:
 
 
 ## 철도를 놓고 첫 구역을 도시 입구에, 나머지를 도시에 고르게 퍼뜨린다.
-func _place_sites() -> bool:
+func _place_sites(count: int) -> bool:
     _rail = _rng.randf_range(ZoneRules.RAIL_RANGE.x, ZoneRules.RAIL_RANGE.y)
     if _rng.randf() < 0.5:
         _rail = -_rail
     var room := _city.grow(-ZoneRules.EDGE_ROOM)
     var entrance := Rect2(room.position.x, -ZoneRules.MAIN_ROAD_ROOM * 1.6,
             ZoneRules.GATE_REACH, ZoneRules.MAIN_ROAD_ROOM * 3.2)
-    for i in ZoneRules.COUNT:
+    for i in count:
         var area := room
         var wanted := ZoneRules.CANDIDATES
         if i == 0:
@@ -238,6 +243,7 @@ func _name_all() -> void:
             title = "%s %s" % [_direction(plan.at), title]
         used[title] = used.get(title, 0) + 1
         plan.display_name = title
+        plan.landmark = plan.rule("landmark")
         if used[title] > 1:
             plan.display_name = "%s %d" % [title, used[title]]
 

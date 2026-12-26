@@ -1,5 +1,5 @@
 class_name SupportBar
-extends PanelContainer
+extends MarginContainer
 ## 오른쪽 지원 명령 단추: 비용, 재정비 시간, 고른 지원 강조.
 
 signal support_pressed(kind: int)

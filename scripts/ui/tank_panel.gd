@@ -1,11 +1,12 @@
 class_name TankPanel
-extends PanelContainer
-## 아래 차량 목록: 무장과 이동 상태, 탄 병력, 막대는 내구도.
+extends HudPanel
+## 아래 차량 목록: 무장과 이동 상태, 남은 탄, 탄 병력, 막대는 내구도.
 
 signal tank_pressed(tank_id: int)
 
 const CARD_SIZE := Vector2(122.0, 50.0)
 const ROWS: int = 2
+const SLOWED: float = 0.5  # 시체 더미가 속도를 이보다 낮추면 알린다
 const WEAK: float = 0.35  # 내구도가 이보다 낮으면 붉게 보인다
 
 var _grid: GridContainer
@@ -50,23 +51,34 @@ func _show(card: UnitCard, tank: Tank) -> void:
         drive = "이동"
         color = HudStyle.MOVE_COLOR
     elif tank.working:
-        drive = "건설 중"
+        drive = "작업 중"
         color = HudStyle.ACCENT
+    if tank.mended:
+        drive = "정비 중"
+        color = HudStyle.ACCENT
+    if tank.pace() < SLOWED:
+        color = HudStyle.ALARM_COLOR
     var note := ""
     if tank.spec.seats > 0:
         note = "%d/%d명" % [tank.passengers.size(), tank.spec.seats]
     var health := tank.health / tank.spec.health
     if health < WEAK:
         color = HudStyle.ALARM_COLOR
+    var text := drive + _weapon_text(tank)
+    if tank.pace() < SLOWED:
+        text = "시체에 막힘 %d%%" % int(tank.pace() * 100.0)
+    card.tooltip_text = "%s %d/%d발, 기관총 %d/%d발\n앞에 쌓인 시체 %d" % [
+        tank.spec.cannon_name, tank.cannon.left, tank.cannon.capacity,
+        tank.belt.left, tank.belt.capacity, tank.corpses_ahead]
     card.show_unit(tank.spec.display_name, note,
-            drive + _weapon_text(tank), color, health)
+            text, color, health)
 
 
 func _weapon_text(tank: Tank) -> String:
-    if not tank.spec.has_cannon or not tank.spec.armed:
+    if not tank.spec.armed:
         return ""
-    if tank.reload > 0.0:
-        return " · 장전 %.0f초" % ceilf(tank.reload)
-    if tank.has_fire_order:
-        return " · 조준"
-    return " · %s 준비" % tank.spec.cannon_name
+    if not tank.spec.has_cannon:
+        return " · %d발" % tank.belt.left
+    if tank.cannon.is_empty():
+        return " · 포탄 없음"
+    return " · %s %d발" % [tank.spec.cannon_name, tank.cannon.left]

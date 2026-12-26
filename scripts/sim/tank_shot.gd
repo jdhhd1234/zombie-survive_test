@@ -7,9 +7,13 @@ enum Kind { CANNON, COAX, ROOF, BLAST }
 var kind: Kind
 var at: Vector3
 var hit: bool
+var size: float  # 폭발의 반지름
 
 
-func _init(shot_kind: Kind, point: Vector3, has_hit: bool) -> void:
+func _init(
+        shot_kind: Kind, point: Vector3, has_hit: bool, radius: float = 0.0
+) -> void:
     kind = shot_kind
     at = point
     hit = has_hit
+    size = radius

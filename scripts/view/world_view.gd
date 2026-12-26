@@ -16,6 +16,8 @@ const CONCRETE := Color(0.37, 0.38, 0.38)
 
 # 같은 모델이라도 이만한 칸마다 나눠 그려 화면 밖의 도시는 건너뛴다.
 const CHUNK: float = 220.0
+const FAR_CHUNK: float = 900.0
+const REACH: float = 60.0  # 작전 지역 밖으로 이만큼까지는 부서지고 길을 막는다
 # 이보다 작은 소품은 멀리서 보이지 않으므로 그리지 않는다.
 const SMALL_SIZE: float = 9.0
 const SMALL_RANGE: float = 650.0
@@ -60,6 +62,7 @@ var _overlays: Array[StandardMaterial3D] = []
 var _placements: Dictionary = {}  # 모델 -> 그릴 자리들
 var _covers: Dictionary = {}  # 모델 -> 막고 엄폐도 되는 자리들
 var _barriers: Dictionary = {}  # 모델 -> 막기만 하는 자리들
+var _water: PackedFloat32Array = []  # 유닛이 못 지나가는 물(x, z, 폭, 깊이)
 var _plants: Array[MultiMesh] = []  # 시설을 지을 때 베어 내는 식물
 
 
@@ -73,6 +76,7 @@ func build(
         _place_from_code()
         _add_terrain(map)
         _place_generated(map, library)
+        _water = map.core.get_water_boxes()
     for model in _placements:
         _add_models(library, model, _placements[model])
 
@@ -112,6 +116,11 @@ func register_obstacles(
     crowd.clear_obstacles()
     _register(crowd, library, _covers, true, margin)
     _register(crowd, library, _barriers, false, margin)
+    # 높이가 0이라 나는 좀비는 물을 건넌다.
+    for i in range(0, _water.size(), 4):
+        crowd.add_obstacle(Vector3(_water[i], 0.0, _water[i + 1]),
+                Vector2(_water[i + 2], _water[i + 3])
+                + Vector2.ONE * margin * 2.0, 0.0, false, 0.0)
     # 전차(margin이 있는 지도)는 가는 기둥을 밟고 지나간다.
     if margin == 0.0:
         _register_posts(crowd)
@@ -183,6 +192,15 @@ func clear_plants(plot: Rect2) -> void:
             var at := plants.get_instance_transform(i).origin
             if plot.has_point(Vector2(at.x, at.z)):
                 plants.set_instance_transform(i, gone)
+
+
+## 항공 폭탄이 휩쓴 자리의 나무와 풀을 지운다.
+func flatten_plants(at: Vector3, reach: float) -> void:
+    # 둥근 자리를 가로로 긴 상자 셋으로 어림한다.
+    var middle := Vector2(at.x, at.z)
+    for half: Vector2 in [Vector2(0.95, 0.4), Vector2(0.7, 0.7),
+            Vector2(0.4, 0.95)]:
+        clear_plants(Rect2(middle - half * reach, half * reach * 2.0))
 
 
 ## 코드로 하나를 배치한다. model은 "props/sandbags"처럼 확장자를 뺀 이름이다.
@@ -272,6 +290,9 @@ func _add_placement(
         no_cover: bool,
 ) -> void:
     _append(_placements, model, placement)
+    var at := Vector2(placement.origin.x, placement.origin.z)
+    if not Scenario.AREA.grow(REACH).has_point(at):
+        return  # 유닛도 포탄도 닿지 않는 배경이다
     if Ruins.is_breakable(model):
         var site := PropSite.new()
         site.model = model
@@ -297,6 +318,10 @@ func _append(
 func _add_models(
         library: AssetLibrary, model: String, transforms: Array
 ) -> void:
+    if model.begins_with("buildings/"):
+        transforms = _split_far(library, model, transforms)
+        if transforms.is_empty():
+            return
     var mesh := library.model_mesh(model)
     var sites: Dictionary = {}
     for placement: Transform3D in transforms:
@@ -309,6 +334,24 @@ func _add_models(
     var added := _add_multimesh(mesh, transforms, CHUNK, sight, sites)
     if model.begins_with("nature/") or model == "props/tree_dead":
         _plants.append_array(added)
+
+
+## 먼 배경의 건물은 상자로 그리고, 가까운 것만 돌려준다.
+func _split_far(
+        library: AssetLibrary, model: String, transforms: Array
+) -> Array:
+    var near: Array = []
+    var far: Array = []
+    var detailed := Scenario.AREA.grow(Scenario.BACKDROP_NEAR)
+    for placement: Transform3D in transforms:
+        if detailed.has_point(
+                Vector2(placement.origin.x, placement.origin.z)):
+            near.append(placement)
+        else:
+            far.append(placement)
+    if not far.is_empty():
+        _add_multimesh(library.block_mesh(model), far, FAR_CHUNK, 0.0)
+    return near
 
 
 ## chunk(m)마다 나눠 그린다. sight(m)보다 멀면 그리지 않고, 0이면 늘 그린다.

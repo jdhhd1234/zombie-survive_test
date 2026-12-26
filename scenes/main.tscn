@@ -28,14 +28,14 @@
 [ext_resource type="PackedScene" uid="uid://ckcdvbu0x6vqt" path="res://assets/models/v2/props/sandbag_corner.glb" id="32_152kg"]
 [ext_resource type="PackedScene" uid="uid://vubf351l5qof" path="res://assets/models/v2/props/concrete_barrier.glb" id="33_r4e17"]
 [ext_resource type="Script" uid="uid://co16ro1ptrdg" path="res://scripts/view/air_view.gd" id="air_view"]
+[ext_resource type="Script" uid="uid://cemrxp3mvol1c" path="res://scripts/view/battle_sound.gd" id="battle_sound"]
+[ext_resource type="Script" uid="uid://boggdgxy4dge6" path="res://scripts/view/blood_view.gd" id="blood_view"]
+[ext_resource type="Script" uid="uid://d2bgl1a72c4c3" path="res://scripts/view/corpse_view.gd" id="corpse_view"]
 [ext_resource type="Script" uid="uid://c2lsi3dcxfipq" path="res://scripts/ui/ops_map.gd" id="ops_map"]
 [ext_resource type="Shader" uid="uid://bpln6aptkf0vh" path="res://assets/shaders/pixel_grade.gdshader" id="pixel_grade"]
+[ext_resource type="Script" uid="uid://bahdevyn12hyd" path="res://scripts/view/structure_view.gd" id="structure_view"]
 [ext_resource type="Script" uid="uid://c2gomdlcs6rx3" path="res://scripts/view/tank_view.gd" id="tank_view"]
 [ext_resource type="Script" uid="uid://dyiownjodq0bc" path="res://scripts/view/vision_view.gd" id="vision_view"]
-[ext_resource type="Script" path="res://scripts/view/structure_view.gd" id="structure_view"]
-[ext_resource type="Script" path="res://scripts/view/blood_view.gd" id="blood_view"]
-[ext_resource type="Script" path="res://scripts/view/corpse_view.gd" id="corpse_view"]
-[ext_resource type="Script" path="res://scripts/view/battle_sound.gd" id="battle_sound"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -230,16 +230,16 @@ script = ExtResource("tank_view")
 [node name="Air" type="Node3D" parent="." unique_id=2111131181]
 script = ExtResource("air_view")
 
-[node name="Structures" type="Node3D" parent="."]
+[node name="Structures" type="Node3D" parent="." unique_id=527603472]
 script = ExtResource("structure_view")
 
-[node name="Blood" type="Node3D" parent="."]
+[node name="Blood" type="Node3D" parent="." unique_id=2086072732]
 script = ExtResource("blood_view")
 
-[node name="Corpses" type="Node3D" parent="."]
+[node name="Corpses" type="Node3D" parent="." unique_id=699458810]
 script = ExtResource("corpse_view")
 
-[node name="Sound" type="Node3D" parent="."]
+[node name="Sound" type="Node3D" parent="." unique_id=1354647304]
 script = ExtResource("battle_sound")
 
 [node name="Vision" type="MeshInstance3D" parent="." unique_id=202117464]

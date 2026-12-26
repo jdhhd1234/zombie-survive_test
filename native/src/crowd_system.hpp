@@ -72,6 +72,8 @@ public:
         bool hostile);
     // center에서 radius 안에 살아 있는 좀비의 (x, z)
     godot::PackedVector2Array getZombiesNear(const godot::Vector3& center, float radius) const;
+    // center에서 radius 안에 살아 있는, 종류가 kind인 유닛의 (x, z)
+    godot::PackedVector2Array getKindNear(int kind, const godot::Vector3& center, float radius) const;
     // 거쳐 갈 점. 마지막은 to다. 길이 없으면 비어 있다.
     godot::PackedVector3Array findPath(const godot::Vector3& from, const godot::Vector3& to);
     void setGroupSkill(int group, float skill);

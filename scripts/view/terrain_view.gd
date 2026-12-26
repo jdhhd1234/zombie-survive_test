@@ -26,11 +26,28 @@ const RAIL_BED_WIDTH: float = 5.0
 const RAIL_GAUGE: float = 1.44
 const RAIL_WIDTH: float = 0.14
 
+const WATER_HEIGHT: float = 0.012
+const FENDER_SIZE := Vector3(0.35, 0.95, 4.0)  # 다리 난간 한 칸
+const FENDER_COLOR := Color(0.62, 0.59, 0.53)
+# 현수교. 탑은 다리 길이의 이 비율 자리에 선다
+const TOWER_SHARES: Array[float] = [0.17, 0.83]
+const TOWER_HEIGHT: float = 19.0
+const TOWER_REACH: float = 6.2
+const TOWER_COLOR := Color(0.5, 0.37, 0.26)
+const CABLE_COLOR := Color(0.3, 0.29, 0.27)
+const CABLE_PARTS: int = 28
+
 var _shapes: Array[PackedVector3Array] = []  # 띠마다 삼각형 꼭짓점
 
 
 func build(map: CityMap) -> void:
-    _add_ground(map.core)
+    _add_ground(map)
+    if map.survey != null:
+        for shore in map.survey.shores:
+            _add_water(shore)
+        _add_fenders(map.survey.fenders)
+        if not map.survey.suspension.is_empty():
+            _add_suspension(map.survey.suspension)
     _shapes.resize(Ribbon.size())
     for road in map.core.get_road_count():
         _shape_road(map.core, road)
@@ -99,7 +116,122 @@ func _lift(point: Vector2) -> Vector3:
     return Vector3(point.x, 0.0, point.y)
 
 
-func _add_ground(map: MapGenerator) -> void:
+func _add_water(shore: PackedVector2Array) -> void:
+    var corners: PackedVector3Array = []
+    var normals: PackedVector3Array = []
+    for index in Geometry2D.triangulate_polygon(shore):
+        corners.append(_lift(shore[index]))
+        normals.append(Vector3.UP)
+    if corners.is_empty():
+        push_warning("a shore could not be filled")
+        return
+    # 위에서 보이게 삼각형을 시계 방향으로 맞춘다.
+    for i in range(0, corners.size(), 3):
+        var turn := (corners[i + 1] - corners[i]).cross(
+                corners[i + 2] - corners[i])
+        if turn.y > 0.0:
+            var last := corners[i + 1]
+            corners[i + 1] = corners[i + 2]
+            corners[i + 2] = last
+    var arrays: Array = []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = corners
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var material := ShaderMaterial.new()
+    material.shader = load("res://assets/shaders/water.gdshader")
+    mesh.surface_set_material(0, material)
+    _add_mesh(mesh, Vector3.UP * WATER_HEIGHT)
+
+
+func _add_fenders(spots: Array[Transform3D]) -> void:
+    if spots.is_empty():
+        return
+    var material := StandardMaterial3D.new()
+    material.albedo_color = FENDER_COLOR
+    var box := BoxMesh.new()
+    box.size = FENDER_SIZE
+    box.material = material
+    var fenders := MultiMesh.new()
+    fenders.transform_format = MultiMesh.TRANSFORM_3D
+    fenders.mesh = box
+    fenders.instance_count = spots.size()
+    for i in spots.size():
+        fenders.set_instance_transform(i, spots[i].translated(
+                Vector3.UP * FENDER_SIZE.y * 0.5))
+    var instance := MultiMeshInstance3D.new()
+    instance.multimesh = fenders
+    add_child(instance)
+
+
+## 웨이코 현수교: 벽돌 탑 둘과 그 사이에 늘어진 줄
+func _add_suspension(ends: PackedVector2Array) -> void:
+    var brick := _flat_color(TOWER_COLOR)
+    var steel := _flat_color(CABLE_COLOR)
+    var ahead := (ends[1] - ends[0]).normalized()
+    var side := ahead.orthogonal()
+    var span := ends[0].distance_to(ends[1])
+    var yaw := atan2(ahead.x, ahead.y)
+    for share: float in TOWER_SHARES:
+        var at := ends[0] + ahead * span * share
+        for edge: float in [-1.0, 1.0]:
+            _add_block(at + side * TOWER_REACH * edge, TOWER_HEIGHT * 0.5,
+                    Vector3(3.0, TOWER_HEIGHT, 5.0), yaw, 0.0, brick)
+        _add_block(at, TOWER_HEIGHT - 2.0,
+                Vector3(TOWER_REACH * 2.0, 4.0, 4.2), yaw, 0.0, brick)
+    for edge: float in [-1.0, 1.0]:
+        var last := Vector3.ZERO
+        for i in CABLE_PARTS + 1:
+            var share := float(i) / CABLE_PARTS
+            var at := ends[0] + ahead * span * share
+            at += side * TOWER_REACH * edge
+            var here := Vector3(at.x, _cable_height(share), at.y)
+            if i > 0:
+                var middle := (here + last) * 0.5
+                _add_block(Vector2(middle.x, middle.z), middle.y,
+                        Vector3(0.35, 0.35, here.distance_to(last)), yaw,
+                        asin((last.y - here.y) / here.distance_to(last)),
+                        steel)
+            last = here
+
+
+## 줄은 탑 꼭대기에서 가운데로 늘어지고, 탑 밖에서는 땅까지 곧게 내려온다.
+func _cable_height(share: float) -> float:
+    if share < TOWER_SHARES[0]:
+        return lerpf(1.0, TOWER_HEIGHT, share / TOWER_SHARES[0])
+    if share > TOWER_SHARES[1]:
+        return lerpf(TOWER_HEIGHT, 1.0,
+                (share - TOWER_SHARES[1]) / (1.0 - TOWER_SHARES[1]))
+    var middle := (TOWER_SHARES[0] + TOWER_SHARES[1]) * 0.5
+    var off := (share - middle) / (TOWER_SHARES[1] - middle)
+    return lerpf(2.4, TOWER_HEIGHT, off * off)
+
+
+func _flat_color(color: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 1.0
+    return material
+
+
+func _add_block(
+        at: Vector2, height: float, size: Vector3, yaw: float, pitch: float,
+        material: Material
+) -> void:
+    var box := BoxMesh.new()
+    box.size = size
+    box.material = material
+    var instance := MeshInstance3D.new()
+    instance.mesh = box
+    instance.transform = Transform3D(
+            Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch),
+            Vector3(at.x, height, at.y))
+    add_child(instance)
+
+
+func _add_ground(city: CityMap) -> void:
+    var map := city.core
     var size := map.get_ground_size()
     var mask := Image.create_from_data(
             size.x, size.y, false, Image.FORMAT_RGB8, map.get_ground())
@@ -110,10 +242,13 @@ func _add_ground(map: MapGenerator) -> void:
     for surface: String in ["grass", "dirt", "concrete"]:
         material.set_shader_parameter(
                 surface + "_tex", load(TEXTURES + surface + ".png"))
-    material.set_shader_parameter("origin", Vector2(
-            CrowdSystem.MAP_ORIGIN_X, CrowdSystem.MAP_ORIGIN_Z))
-    material.set_shader_parameter("extent", Vector2(
-            CrowdSystem.MAP_SIZE_X, CrowdSystem.MAP_SIZE_Z))
+    if city.survey != null:
+        var tints: Array = RegionLook.TINTS[city.region.id]
+        material.set_shader_parameter("dry_tint", tints[0])
+        material.set_shader_parameter("lush_tint", tints[1])
+    var covered := map.get_ground_rect()
+    material.set_shader_parameter("origin", covered.position)
+    material.set_shader_parameter("extent", covered.size)
     var plane := PlaneMesh.new()
     plane.size = GROUND_SIZE
     plane.material = material

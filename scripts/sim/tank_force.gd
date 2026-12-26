@@ -12,10 +12,11 @@ const GOAL_SEARCH: float = 24.0
 # 이만큼 제자리걸음을 하면 막힌 것으로 보고, 목적지 근처면 멈추고 멀면 길을 새로 찾는다
 const STUCK_TIME: float = 6.0
 const STUCK_RADIUS: float = 2.0
-# 정비: 기지 안에서 저절로, 밖에서는 곁에 선 공병이 고친다(초당 내구도)
+# 정비: 기지 안에서 저절로, 밖에서는 곁의 공병과 공병차량이 고친다(초당 내구도)
 const BASE_REPAIR: float = 18.0
 const ENGINEER_REPAIR: float = 5.0
 const REPAIR_RANGE: float = 9.0
+const REPAIR_VEHICLE_RANGE: float = 15.0
 
 var tanks: Array[Tank] = []
 # 전차 폭으로 부풀린 장애물만 담은 길찾기 지도. 유닛은 넣지 않는다.
@@ -70,8 +71,10 @@ func take_damage(crowd: CrowdSystem) -> Array[Tank]:
     return lost
 
 
+## Construction.step이 working을 끈 뒤에 부른다.
 func repair(squads: Array[Squad], base: Rect2, delta: float) -> void:
     for tank in tanks:
+        tank.mended = false
         if tank.health >= tank.spec.health:
             continue
         var rate := 0.0
@@ -83,7 +86,49 @@ func repair(squads: Array[Squad], base: Rect2, delta: float) -> void:
                     and squad.position.distance_to(tank.position)
                     < REPAIR_RANGE):
                 rate += ENGINEER_REPAIR
+        rate += _help_from_vehicles(tank)
+        tank.mended = rate > 0.0
         tank.health = minf(tank.spec.health, tank.health + rate * delta)
+
+
+## 멈춰 선 공병차량이 곁의 차를 고친다. 자기 자신은 고치지 못한다.
+func _help_from_vehicles(tank: Tank) -> float:
+    var rate := 0.0
+    for helper in tanks:
+        if (helper == tank or helper.spec.repair_rate <= 0.0
+                or helper.is_moving() or helper.manual):
+            continue
+        var gap := helper.position.distance_to(tank.position)
+        if gap < REPAIR_VEHICLE_RANGE:
+            rate += helper.spec.repair_rate
+            helper.working = true
+            helper.work_point = tank.position
+    return rate
+
+
+## 기지나 완공한 FOB에 있는 차의 탄을 채우고, 탄이 떨어진 차를 알린다.
+func rearm(state: GameState, sites: Construction, delta: float) -> void:
+    for tank in tanks:
+        if sites.is_depot(tank.position):
+            tank.cannon.refill(state.supply, delta)
+            tank.belt.refill(state.supply, delta)
+        var out := (tank.spec.has_cannon and tank.cannon.is_empty()
+                or tank.belt.is_empty())
+        if not tank.spec.armed:
+            continue
+        if out and not tank.dry:
+            state.notify("%s 탄약 소진. 기지나 FOB로 보내라."
+                    % tank.spec.display_name)
+        tank.dry = out
+
+
+## 시체와 부딪히는 차체들. CorpseView.push에 넘긴다.
+func pushers() -> PackedFloat32Array:
+    var boxes: PackedFloat32Array = []
+    for tank in tanks:
+        boxes.append_array(tank.body())
+        boxes.append(tank.speed)
+    return boxes
 
 
 func move(delta: float) -> void:

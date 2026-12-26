@@ -5,13 +5,13 @@ extends Control
 
 const MAP_NEAR: float = 120.0  # 이보다 가까우면 지도 부호를 그리지 않는다
 const MAP_FAR: float = 230.0  # 이보다 멀면 부호가 다 보인다
-const FRIEND := Color(0.45, 0.78, 1.0)
-const CHOSEN := Color(1.0, 0.88, 0.35)
+const FRIEND := Color(0.6, 0.82, 0.95)
+const CHOSEN := Color(0.98, 0.78, 0.34)
 const HOSTILE := Color(1.0, 0.27, 0.2)
 const SAFE := Color(0.5, 0.9, 0.6)
 const CIVIL := Color(1.0, 0.8, 0.4)
 const DIM := Color(0.75, 0.78, 0.8)
-const INK := Color(0.03, 0.05, 0.07, 0.85)
+const INK := Color(0.055, 0.052, 0.046, 0.88)
 const CELL: float = (
         float(CrowdSystem.MAP_SIZE_X) / CrowdSystem.VISION_WIDTH)
 const TAG_SIZE := Vector2(72.0, 20.0)
@@ -19,6 +19,7 @@ const CIRCLE_POINTS: int = 40
 
 var aim_radius: float = 0.0  # 0보다 크면 aim_point에 조준원을 그린다
 var aim_point := Vector3.ZERO
+var aim_length: float = 0.0  # 폭탄이 줄지어 떨어질 띠의 길이(동서 방향)
 
 var _main: Node3D
 var _camera: RtsCamera
@@ -57,13 +58,17 @@ func _draw() -> void:
     _draw_raids()
     _draw_zones()
     _draw_vehicles()
+    _draw_jets()
     for point: Vector3 in _main.support.aim_points:
         _draw_ground_circle(point, 3.0, HOSTILE)
     _draw_structures()
     if _main.building.is_active():
         _draw_site(_main.building)
     if aim_radius > 0.0:
-        _draw_ground_circle(aim_point, aim_radius, CHOSEN)
+        var half := Vector3(aim_length * 0.5, 0.0, 0.0)
+        _draw_ground_circle(aim_point - half, aim_radius, CHOSEN)
+        if aim_length > 0.0:
+            _draw_ground_circle(aim_point + half, aim_radius, CHOSEN)
         _draw_ground_circle(aim_point, 1.0, CHOSEN)
 
 
@@ -131,6 +136,13 @@ func _draw_vehicles() -> void:
             if heli.aboard > 0:
                 text += " %d명" % heli.aboard
         _draw_tag(_screen(heli.position + Vector3.UP * 7.0), text, SAFE, 13)
+
+
+func _draw_jets() -> void:
+    for jet: Jet in _main.air_force.jets:
+        if jet.is_flying() and _visible_on_screen(jet.position):
+            _draw_tag(_screen(jet.position + Vector3.UP * 8.0),
+                    jet.display_name, SAFE, 13)
 
 
 func _draw_zones() -> void:

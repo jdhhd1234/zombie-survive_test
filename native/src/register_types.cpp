@@ -1,6 +1,7 @@
 #include "register_types.hpp"
 #include "crowd_system.hpp"
 #include "map/map_generator.hpp"
+#include "corpse/corpse_system.hpp"
 #include "ruin/ruin_system.hpp"
 #include "unit_lod_system.hpp"
 
@@ -19,6 +20,7 @@ void initializeZunionModule(godot::ModuleInitializationLevel level)
     GDREGISTER_CLASS(CrowdSystem);
     GDREGISTER_CLASS(MapGenerator);
     GDREGISTER_CLASS(RuinSystem);
+    GDREGISTER_CLASS(CorpseSystem);
 }
 
 void uninitializeZunionModule(godot::ModuleInitializationLevel)

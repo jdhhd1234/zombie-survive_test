@@ -13,6 +13,6 @@ if env.get("is_msvc", False):
 library = env.SharedLibrary(
     "../bin/libzunion{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
     # 게임 AI(병사와 좀비의 판단, 주변 파악)는 src/ai에, 맵 생성은 src/map에 둔다.
-    source=Glob("src/*.cpp") + Glob("src/ruin/*.cpp") + Glob("src/ai/*.cpp") + Glob("src/map/*.cpp"),
+    source=Glob("src/*.cpp") + Glob("src/ruin/*.cpp") + Glob("src/corpse/*.cpp") + Glob("src/ai/*.cpp") + Glob("src/map/*.cpp"),
 )
 Default(library)

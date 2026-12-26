@@ -8,7 +8,8 @@ extends SceneTree
 ## 출력: assets/models/v2/units/baked/
 ##   {name}_bones.res      본 행렬 텍스처 (RGBAH, 가로 본 수 × 3, 세로 프레임)
 ##   {name}_lod{n}.res     CUSTOM0에 본 번호와 가중치를 담은 메시.
-##                         메타 "clips"에 CrowdSystem.set_unit_clips 표를 담는다.
+##                         메타 "clips"에 CrowdSystem.set_unit_clips 표를,
+##                         "bones"와 "joints"에 본 이름과 시작점을 담는다.
 
 const SOURCE_DIR: String = "res://assets/models/v2/units/"
 const OUT_DIR: String = "res://assets/models/v2/units/baked/"
@@ -144,6 +145,8 @@ func _bake_unit(unit_name: String) -> void:
             _fail("%s lod%d: mesh bake failed" % [unit_name, lod])
             continue
         mesh.set_meta("clips", table)
+        mesh.set_meta("bones", _bone_names(skeleton))
+        mesh.set_meta("joints", _joints(binds))
         ResourceSaver.save(mesh, "%s%s_lod%d.res" % [OUT_DIR, unit_name, lod])
     scene.free()
 
@@ -201,6 +204,21 @@ func _bind_poses(skin: Skin, skeleton: Skeleton3D) -> Array[Transform3D]:
         if bone >= 0:
             binds[bone] = skin.get_bind_pose(bind)
     return binds
+
+
+## 래그돌이 쓰는 본 이름과, 메시 좌표에서 본이 시작하는 자리
+func _bone_names(skeleton: Skeleton3D) -> PackedStringArray:
+    var names: PackedStringArray = []
+    for bone in skeleton.get_bone_count():
+        names.append(skeleton.get_bone_name(bone))
+    return names
+
+
+func _joints(binds: Array[Transform3D]) -> PackedVector3Array:
+    var joints: PackedVector3Array = []
+    for bind in binds:
+        joints.append(bind.affine_inverse().origin)
+    return joints
 
 
 func _bind_bone(skin: Skin, bind: int, skeleton: Skeleton3D) -> int:

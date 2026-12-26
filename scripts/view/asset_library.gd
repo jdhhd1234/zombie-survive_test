@@ -20,6 +20,7 @@ const UNIT_COLORS: Array[Color] = [
     Color(0.60, 0.50, 0.62),
 ]
 const UNIT_LOD_FILES: int = 4
+const BLOCK_HEIGHT: float = 0.85  # 지붕이 기운 만큼 상자를 낮춘다
 
 # 임시 도형 크기 (가로, 높이, 세로)
 const MODEL_SIZES: Dictionary = {
@@ -91,6 +92,31 @@ func model_mesh(model: String) -> Mesh:
     if mesh == null:
         mesh = _box(MODEL_SIZES.get(model, Vector3.ONE * 4.0))
     return mesh
+
+
+## 아주 멀리서만 보이는 건물. 모델과 크기와 평균 색이 같은 상자다.
+func block_mesh(model: String) -> Mesh:
+    var mesh := model_mesh(model)
+    var bounds := mesh.get_aabb()
+    var color := Color(0.6, 0.57, 0.52)
+    var skin := mesh.surface_get_material(0) as BaseMaterial3D
+    if skin != null and skin.albedo_texture != null:
+        var image := skin.albedo_texture.get_image()
+        if image.is_compressed():
+            image.decompress()
+        image.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+        color = image.get_pixel(0, 0) * skin.albedo_color
+    var box := BoxMesh.new()
+    box.size = bounds.size * Vector3(1.0, BLOCK_HEIGHT, 1.0)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 1.0
+    var tool := SurfaceTool.new()
+    var center := bounds.get_center()
+    tool.append_from(box, 0, Transform3D(Basis.IDENTITY,
+            Vector3(center.x, box.size.y * 0.5, center.z)))
+    tool.set_material(material)
+    return tool.commit()
 
 
 ## glb 경로를 모델 이름으로 바꾼다. assets/models의 glb가 아니면 빈 문자열이다.

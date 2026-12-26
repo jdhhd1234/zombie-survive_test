@@ -16,11 +16,13 @@ const WRECK_STEP: float = 26.0
 const WRECK_CHANCE: float = 0.62
 const CAR_GAP: float = 2.6
 const LITTER_TRIES: int = 9
+const OPEN_LITTER: int = 420
 const STRAY_GROUPS: int = 62
 const STRAY_MIN: int = 4
 const STRAY_MAX: int = 9
 const STRAY_FROM_BASE: float = 230.0  # 기지에서 이만큼은 비워 둔다
 const STRAY_FROM_SITE: float = 14.0
+const STRAY_INSIDE: float = 20.0  # 작전 지역의 끝에서 떨어뜨리는 거리
 const OFF_ROAD: int = (MapGenerator.TAKEN_SOLID | MapGenerator.TAKEN_RESERVED
         | MapGenerator.TAKEN_CLOSED)
 
@@ -39,10 +41,12 @@ func _init(map: CityMap, rng: RandomNumberGenerator) -> void:
 
 func dress() -> void:
     for kind: int in Mark.values():
-        var spots: Array[Transform3D] = []
-        _map.marks[kind] = spots
+        if not _map.marks.has(kind):
+            _map.marks[kind] = [] as Array[Transform3D]
     _add_traffic_lights()
     for road in _core.get_road_count():
+        if _map.survey != null and _map.survey.plain_roads.has(road):
+            continue
         var points := _core.get_road_points(road)
         if _core.get_road_rank(road) == MapGenerator.ROAD_RAIL:
             _mark_road(points, TIE_STEP, MapGenerator.ROAD_RAIL)
@@ -51,7 +55,10 @@ func dress() -> void:
         _mark_road(points, MARK_STEP, _core.get_road_rank(road))
         _add_lamps(points, width)
         _drop_wrecks(points, width)
-    _litter_blocks()
+    if _map.survey == null:
+        _litter_blocks()
+    else:
+        _litter_open_ground()
     _pick_strays()
 
 
@@ -99,6 +106,8 @@ func _add_lamps(points: PackedVector2Array, width: float) -> void:
     var lamp := _map.names.find(TexasRules.STREET_LAMP)
     var reach := width * 0.5 + TexasRules.SIDEWALK_WIDTH * 0.6
     for spot in walk(points, LAMP_STEP * 0.5, LAMP_STEP):
+        if not _is_dressed(Vector2(spot.x, spot.y)):
+            continue
         _core.try_place(lamp, Vector2(spot.x, spot.y) + _side(spot.z) * reach,
                 spot.z, 0.6, MapGenerator.TAKEN_ANY)
         reach = -reach
@@ -107,7 +116,8 @@ func _add_lamps(points: PackedVector2Array, width: float) -> void:
 func _drop_wrecks(points: PackedVector2Array, width: float) -> void:
     var start := _rng.randf_range(6.0, WRECK_STEP)
     for spot in walk(points, start, WRECK_STEP):
-        if _rng.randf() > WRECK_CHANCE:
+        if (_rng.randf() > WRECK_CHANCE
+                or not _is_dressed(Vector2(spot.x, spot.y))):
             continue
         var model := _pick(TexasRules.WRECKS)
         var size := _map.model_size(model)
@@ -138,10 +148,21 @@ func _litter_blocks() -> void:
                     yaw, TexasRules.ALLEY, MapGenerator.TAKEN_ANY)
 
 
+## 실측 지도에는 블록이 없으므로 도시 전체에 고르게 뿌린다.
+func _litter_open_ground() -> void:
+    var city := _map.region.city()
+    for i in OPEN_LITTER:
+        var at := city.position + city.size * Vector2(
+                _rng.randf(), _rng.randf())
+        _core.try_place(_map.names.find(_pick(TexasRules.LITTER)), at,
+                _rng.randf_range(0.0, TAU), TexasRules.ALLEY,
+                MapGenerator.TAKEN_ANY)
+
+
 func _add_traffic_lights() -> void:
     var light := _map.names.find(TexasRules.TRAFFIC_LIGHT)
     for junction in _junctions:
-        if _rng.randf() > LIGHT_CHANCE:
+        if _rng.randf() > LIGHT_CHANCE or not _is_dressed(junction):
             continue
         # 모퉁이 쪽으로 나가며 길 밖의 첫 자리를 찾는다.
         var yaw := PI * 0.5 * _rng.randi_range(0, 3) + PI * 0.25
@@ -162,7 +183,8 @@ func _pick_strays() -> void:
             continue
         for spot in walk(_core.get_road_points(road), 48.0, 104.0):
             var at := Vector2(spot.x, spot.y)
-            var open := at.x > STRAY_FROM_BASE
+            var open := (at.x > STRAY_FROM_BASE
+                    and Scenario.AREA.grow(-STRAY_INSIDE).has_point(at))
             for site: Rect2 in sites:
                 open = open and not site.grow(STRAY_FROM_SITE).has_point(at)
             if open:
@@ -172,6 +194,11 @@ func _pick_strays() -> void:
         _map.strays.append(Vector3(spots[pick].x,
                 _rng.randi_range(STRAY_MIN, STRAY_MAX), spots[pick].y))
         spots.remove_at(pick)
+
+
+## 작전 지역에서 멀어 소품이 보이지 않을 곳은 비워 둔다.
+func _is_dressed(at: Vector2) -> bool:
+    return Scenario.AREA.grow(Scenario.BACKDROP_NEAR).has_point(at)
 
 
 func _is_near_junction(at: Vector2) -> bool:

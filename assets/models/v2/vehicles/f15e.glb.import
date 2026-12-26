@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d4ay20x5unnwh"
-path="res://.godot/imported/t90.glb-a618cacd929042797f28336fc85641ca.scn"
+uid="uid://un2svgc2s50d"
+path="res://.godot/imported/f15e.glb-9a1564582c73df6b2f0009a355bb74a3.scn"
 
 [deps]
 
-source_file="res://assets/models/v2/vehicles/t90.glb"
-dest_files=["res://.godot/imported/t90.glb-a618cacd929042797f28336fc85641ca.scn"]
+source_file="res://assets/models/v2/vehicles/f15e.glb"
+dest_files=["res://.godot/imported/f15e.glb-9a1564582c73df6b2f0009a355bb74a3.scn"]
 
 [params]
 

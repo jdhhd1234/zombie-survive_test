@@ -1,4 +1,5 @@
 #include "map_generator.hpp"
+#include "canvas_area.hpp"
 #include "map_warp.hpp"
 #include "street_planner.hpp"
 #include "vegetation_planner.hpp"
@@ -109,6 +110,109 @@ void MapGenerator::plan(std::int64_t newSeed)
     planner.build(streets);
     findJunctions();
     bendRoads();
+}
+
+void MapGenerator::survey(std::int64_t newSeed)
+{
+    seed = newSeed;
+    buildings = BuildingPlanner(static_cast<std::uint64_t>(seed));
+}
+
+void MapGenerator::addSiteRect(const godot::Rect2& rect, int use)
+{
+    addSite(rect.get_center(), use);
+    streets.sites.back().rect = toRect(rect);
+}
+
+void MapGenerator::setJunctions(const godot::PackedVector2Array& points)
+{
+    junctions.clear();
+    for (const godot::Vector2& point : points)
+    {
+        junctions.push_back(MapPoint{ point.x, point.y });
+    }
+}
+
+void MapGenerator::setUseGrid(const godot::Vector2& origin, float cell, int columns, const godot::PackedByteArray& uses)
+{
+    ERR_FAIL_COND(cell <= 0.0f || columns <= 0 || uses.size() % columns != 0);
+    MapUseGrid& grid = streets.useGrid;
+    grid.x = origin.x;
+    grid.z = origin.y;
+    grid.cell = cell;
+    grid.columns = columns;
+    grid.uses.clear();
+    for (const std::uint8_t use : uses)
+    {
+        ERR_FAIL_COND(use >= USE_COUNT);
+        grid.uses.push_back(use);
+    }
+}
+
+void MapGenerator::addWater(const godot::PackedVector2Array& shore)
+{
+    ERR_FAIL_COND_MSG(shore.size() < 3, "Water needs three points.");
+    std::vector<MapPoint> points;
+    for (const godot::Vector2& point : shore)
+    {
+        points.push_back(MapPoint{ point.x, point.y });
+    }
+    streets.water.push_back(points);
+}
+
+void MapGenerator::setBuildings(int use, const godot::PackedInt32Array& models,
+    const godot::PackedFloat32Array& weights)
+{
+    ERR_FAIL_INDEX(use, USE_COUNT);
+    const MapChoices choices = toChoices(models, weights);
+    ERR_FAIL_COND(!usable(choices));
+    frontage[static_cast<std::size_t>(use)] = choices;
+}
+
+godot::PackedVector4Array MapGenerator::lineRoad(int road, float share, float depth)
+{
+    godot::PackedVector4Array out;
+    ERR_FAIL_COND_V(!hasRoad(road), out);
+    for (const MapPlacement& placed :
+        buildings.lineRoad(canvas, streets.roads[static_cast<std::size_t>(road)], rules, frontage, share, depth))
+    {
+        out.push_back(godot::Vector4(placed.x, placed.z, placed.yaw, static_cast<float>(placed.model)));
+    }
+    return out;
+}
+
+godot::Vector2 MapGenerator::nearestRoad(const godot::Vector2& point) const
+{
+    godot::Vector2 best = point;
+    float gap = 1.0e12f;
+    for (const MapRoad& road : streets.roads)
+    {
+        for (std::size_t i = 0; i + 1 < road.points.size() && road.rank != ROAD_RAIL; ++i)
+        {
+            const godot::Vector2 from(road.points[i].x, road.points[i].z);
+            const godot::Vector2 step = godot::Vector2(road.points[i + 1].x, road.points[i + 1].z) - from;
+            const float size = std::max(static_cast<float>(step.length_squared()), 0.0001f);
+            const float share = std::clamp(static_cast<float>((point - from).dot(step)) / size, 0.0f, 1.0f);
+            const godot::Vector2 at = from + step * share;
+            const float distance = static_cast<float>(at.distance_squared_to(point));
+            if (distance < gap)
+            {
+                gap = distance;
+                best = at;
+            }
+        }
+    }
+    return best;
+}
+
+godot::PackedFloat32Array MapGenerator::getWaterBoxes() const
+{
+    godot::PackedFloat32Array out;
+    for (const float value : waterMap.findBoxes(canvas.grid, streets.water))
+    {
+        out.push_back(value);
+    }
+    return out;
 }
 
 godot::TypedArray<godot::Rect2> MapGenerator::getSiteRects() const
@@ -248,7 +352,13 @@ void MapGenerator::paintGround()
     {
         canvas.ground.paintBlock(block, warp, rules.uses[block.use]);
     }
+    canvas.ground.paintUses(streets.useGrid, rules, makeNoise());
     canvas.ground.paintCreek(streets.creek);
+    for (const std::vector<MapPoint>& shore : streets.water)
+    {
+        canvas.ground.paintWater(shore);
+    }
+    waterMap.paint(canvas.grid, streets.water);
     for (const MapPoint& point : streets.creek)
     {
         canvas.grid.paintDisc(point, CREEK_HALF, TAKEN_CREEK);
@@ -366,6 +476,11 @@ godot::PackedByteArray MapGenerator::getGround() const
 godot::Vector2i MapGenerator::getGroundSize() const
 {
     return godot::Vector2i(GROUND_WIDTH, GROUND_HEIGHT);
+}
+
+godot::Rect2 MapGenerator::getGroundRect() const
+{
+    return godot::Rect2(CANVAS_ORIGIN_X, CANVAS_ORIGIN_Z, CANVAS_SIZE_X, CANVAS_SIZE_Z);
 }
 
 MapRect MapGenerator::toRect(const godot::Rect2& rect) const
@@ -522,6 +637,15 @@ void MapGenerator::_bind_methods()
     ClassDB::bind_method(D_METHOD("set_rail", "z"), &MapGenerator::setRail);
     ClassDB::bind_method(D_METHOD("set_creek", "points"), &MapGenerator::setCreek);
     ClassDB::bind_method(D_METHOD("plan", "seed"), &MapGenerator::plan);
+    ClassDB::bind_method(D_METHOD("survey", "seed"), &MapGenerator::survey);
+    ClassDB::bind_method(D_METHOD("add_site_rect", "rect", "use"), &MapGenerator::addSiteRect);
+    ClassDB::bind_method(D_METHOD("set_junctions", "points"), &MapGenerator::setJunctions);
+    ClassDB::bind_method(D_METHOD("set_use_grid", "origin", "cell", "columns", "uses"), &MapGenerator::setUseGrid);
+    ClassDB::bind_method(D_METHOD("add_water", "shore"), &MapGenerator::addWater);
+    ClassDB::bind_method(D_METHOD("set_buildings", "use", "models", "weights"), &MapGenerator::setBuildings);
+    ClassDB::bind_method(D_METHOD("line_road", "road", "share", "depth"), &MapGenerator::lineRoad);
+    ClassDB::bind_method(D_METHOD("nearest_road", "point"), &MapGenerator::nearestRoad);
+    ClassDB::bind_method(D_METHOD("get_water_boxes"), &MapGenerator::getWaterBoxes);
     ClassDB::bind_method(D_METHOD("get_site_rects"), &MapGenerator::getSiteRects);
     ClassDB::bind_method(D_METHOD("get_block_count"), &MapGenerator::getBlockCount);
     ClassDB::bind_method(D_METHOD("get_block_rect", "block"), &MapGenerator::getBlockRect);
@@ -550,6 +674,7 @@ void MapGenerator::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_placements", "model"), &MapGenerator::getPlacements);
     ClassDB::bind_method(D_METHOD("get_ground"), &MapGenerator::getGround);
     ClassDB::bind_method(D_METHOD("get_ground_size"), &MapGenerator::getGroundSize);
+    ClassDB::bind_method(D_METHOD("get_ground_rect"), &MapGenerator::getGroundRect);
 
     const godot::StringName owner = get_class_static();
     const std::array<std::pair<const char*, int>, 26> constants = { {

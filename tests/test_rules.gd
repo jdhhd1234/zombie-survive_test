@@ -56,6 +56,16 @@ func _process(_delta: float) -> bool:
         _test_transport,
         _test_building_collapse,
         _test_car_chain,
+        _test_corpse_drag,
+        _test_corpse_ragdoll,
+        _test_ammunition,
+        _test_bradley_burst,
+        _test_repair_vehicle,
+        _test_campaign,
+        _test_surveyed_regions,
+        _test_air_strike,
+        _test_bombs_hurt_friends,
+        _test_air_to_air,
     ]
     var part := 0
     var parts := 1
@@ -438,7 +448,7 @@ func _test_tank_drives() -> void:
     var force := TankForce.new()
     force.setup([
         Tank.new(TankSpec.m1a2(), Vector3(0, 0, -6), 0.0),
-        Tank.new(TankSpec.t90(), Vector3(0, 0, 6), 0.0),
+        Tank.new(TankSpec.bradley(), Vector3(0, 0, 6), 0.0),
     ])
     force.nav.add_obstacle(Vector3(30, 0, 0), Vector2(4, 30), 0.0, false)
     force.order_move([0, 1], Vector3(60, 0, 0))
@@ -466,7 +476,7 @@ func _test_tank_drives() -> void:
     var crowd := CrowdSystem.new()
     crowd.set_formation(100, 0.0, Balance.CROWD_SPACING, true)
     crowd.add_units(Balance.KIND_ZOMBIE, 100, Vector3.ZERO, 1)
-    var tank := Tank.new(TankSpec.t90(), Vector3.ZERO, 0.0)
+    var tank := Tank.new(TankSpec.bradley(), Vector3.ZERO, 0.0)
     tank.speed = 8.0
     tank._crush(crowd)
     _step(crowd)
@@ -635,7 +645,7 @@ func _test_tank_hull_stays_out() -> void:
     var force := TankForce.new()
     force.setup([
         Tank.new(TankSpec.m1a2(), Vector3(0, 0, 0), 0.0),
-        Tank.new(TankSpec.t90(), Vector3(2, 0, 1), 0.0),
+        Tank.new(TankSpec.bradley(), Vector3(2, 0, 1), 0.0),
     ])
     var wall := Vector2(20, 4) + Vector2.ONE * TankForce.CLEARANCE * 2.0
     force.nav.add_obstacle(Vector3(0, 0, 20), wall, 0.0, false)
@@ -1488,3 +1498,339 @@ func _test_car_chain() -> void:
         crowd.update_combat(Balance.SIM_STEP, true)
     _check(blown == [0, 1, 2], "parked cars blow up in a chain %s" % [blown])
     _check(crowd.get_group_size(100) == 0, "the chain kills zombies nearby")
+
+
+func _test_corpse_drag() -> void:
+    # 시체가 쌓인 수의 제곱만큼 느려지고, 끝까지 막혀도 조금은 움직인다.
+    var tank := Tank.new(TankSpec.m1a2(), Vector3.ZERO, 0.0)
+    var limit := tank.spec.corpse_limit
+    _check(tank.pace() == 1.0, "a clear road costs no speed")
+    tank.corpses_ahead = limit / 2
+    var half := 1.0 - tank.pace()
+    tank.corpses_ahead = limit
+    _check(is_equal_approx(half, 0.25) and tank.pace() == Tank.MIN_PACE,
+            "the loss grows with the square (%.2f)" % half)
+    tank.speed = -1.0
+    _check(tank.pace() == 1.0, "it can still back out")
+    _check(TankSpec.engineer_vehicle().corpse_limit > limit * 2,
+            "the dozer blade clears bigger piles")
+
+
+func _test_corpse_ragdoll() -> void:
+    var corpses := CorpseView.new()
+    root.add_child(corpses)
+    corpses.setup(AssetLibrary.new())
+    var deaths: PackedFloat32Array = []
+    for i in 20:
+        deaths.append_array([0.0, 6.0 + i * 0.3, i * 1.0, 2.0, 10.0])
+    deaths.append_array([60.0, 0.0, 0.0, 2.0, 10.0])
+    corpses.add_deaths(deaths)
+    var spec := TankSpec.m1a2()
+    var z := 0.0
+    var loads: PackedInt32Array = []
+    for step in 120:
+        z += 4.0 / 60.0
+        loads = corpses.push(1.0 / 60.0, PackedFloat32Array([
+            0.0, z, 0.0, spec.hull_width, spec.hull_length, 4.0]))
+    _check(corpses.core.get_awake_count() > 0,
+            "touched corpses become ragdolls")
+    _check(loads[0] > 5 and loads[1] <= loads[0],
+            "the pile gathers in front (%s)" % loads)
+    var moved := 0
+    for slot in 20:
+        moved += int(corpses.core.get_position(slot).z
+                > 6.0 + slot * 0.3 + 1.5)
+    _check(moved > 5, "the hull pushes them along (%d)" % moved)
+    _check(corpses.core.get_position(20).distance_to(
+            Vector3(60.0, 0.0, 0.0)) < 2.0, "far corpses stay asleep")
+    for step in 600:
+        corpses.push(1.0 / 60.0, PackedFloat32Array())
+    _check(corpses.core.get_awake_count() == 0, "they fall asleep again")
+    corpses.free()
+
+
+func _test_ammunition() -> void:
+    var world := _quiet_city()
+    var sites := Construction.new()
+    var state: GameState = world.state
+    var tank := Tank.new(TankSpec.m1a2(), Vector3(300, 0, 0), 0.0)
+    var force := TankForce.new()
+    force.setup([tank])
+    tank.cannon.left = 0
+    tank.belt.left = 0
+    _check(not tank.order_fire(Vector3(300, 0, 100)), "no shell, no shot")
+    var crowd := _zombie_crowd(Balance.KIND_ZOMBIE, Vector3(300, 0, 30), 8)
+    for step in 50:
+        tank.move(Balance.SIM_STEP)
+        tank.fight(crowd, Balance.SIM_STEP)
+    _check(tank.shots.is_empty(), "an empty tank stays silent")
+    for step in 300:
+        force.rearm(state, sites, Balance.SIM_STEP)
+    _check(tank.cannon.is_empty(), "it does not rearm in the field")
+    var before := state.supply.ammo
+    tank.position = Vector3.ZERO
+    for step in 300:
+        force.rearm(state, sites, Balance.SIM_STEP)
+    var cost := tank.cannon.capacity * tank.cannon.price + tank.belt.capacity
+    _check(tank.cannon.share() == 1.0 and tank.belt.share() == 1.0
+            and state.supply.ammo == before - cost,
+            "the base refills it from the stores")
+    var fob := _finished(Structure.Kind.FOB, Vector3(300, 0, 0))
+    sites.structures.append(fob)
+    tank.position = fob.gate()
+    tank.cannon.left = 0
+    for step in 300:
+        force.rearm(state, sites, Balance.SIM_STEP)
+    _check(tank.cannon.share() == 1.0, "a FOB refills it too")
+
+    var support := FireSupport.new()
+    support.setup(world.squads)
+    support.gunship.gun_belt.left = 0
+    support.gunship.rockets.left = 0
+    _check(not support.blocker(FireSupport.Kind.GUNSHIP, state.supply)
+            .is_empty(), "an empty gunship does not take off")
+    _run_support(world, support, 30.0)
+    _check(support.gunship.rockets.share() == 1.0,
+            "the gunship rearms on the base pad")
+
+
+func _test_bradley_burst() -> void:
+    var spec := TankSpec.bradley()
+    var big := TankSpec.m1a2()
+    _check(spec.blast_damage < big.blast_damage
+            and spec.blast_radius < big.blast_radius,
+            "a Bradley round is weaker than a tank shell")
+    var tank := Tank.new(spec, Vector3.ZERO, 0.0)
+    var crowd := _zombie_crowd(Balance.KIND_ZOMBIE, Vector3(0, 0, 40), 30)
+    var shots := 0
+    for step in 60:
+        tank.move(Balance.SIM_STEP)
+        tank.fight(crowd, Balance.SIM_STEP)
+        _step(crowd)
+        for shot in tank.shots:
+            shots += int(shot.kind == TankShot.Kind.CANNON)
+        tank.shots.clear()
+    _check(shots >= 10 and tank.cannon.left == spec.cannon_rounds - shots,
+            "it fires bursts and counts them (%d)" % shots)
+    _check(crowd.get_group_size(100) < 24, "the bursts kill (%d left)"
+            % crowd.get_group_size(100))
+
+
+func _test_repair_vehicle() -> void:
+    var tank := Tank.new(TankSpec.m1a2(), Vector3(300, 0, 0), 0.0)
+    var helper := Tank.new(
+            TankSpec.engineer_vehicle(), Vector3(400, 0, 0), 0.0)
+    var force := TankForce.new()
+    force.setup([tank, helper])
+    var nobody: Array[Squad] = []
+    tank.health = 500.0
+    force.repair(nobody, Scenario.BASE_RECT, 10.0)
+    _check(tank.health == 500.0, "nobody repairs a lone tank")
+    helper.position = Vector3(308, 0, 0)
+    force.repair(nobody, Scenario.BASE_RECT, 10.0)
+    _check(tank.health > 600.0 and tank.mended and helper.working,
+            "an engineer vehicle repairs its neighbour (%.0f)" % tank.health)
+    var before := tank.health
+    helper.position = Vector3(400, 0, 0)
+    tank.position = Vector3.ZERO
+    force.repair(nobody, Scenario.BASE_RECT, 10.0)
+    _check(tank.health > before + 100.0, "the main base repairs too")
+
+
+func _test_campaign() -> void:
+    Campaign.reset()
+    _check(Campaign.is_open(Region.WACO)
+            and not Campaign.is_open(Region.KILLEEN)
+            and not Campaign.is_open(Region.KELLY),
+            "the campaign starts in Waco")
+    var squads := Scenario.create_squads()
+    squads[5].experience = 80.0
+    squads[6].soldiers = 0
+    squads[6].experience = 90.0
+    Campaign.capture(squads)
+    _check(Campaign.is_held(Region.WACO)
+            and Campaign.is_open(Region.KILLEEN)
+            and not Campaign.has_air_force(), "Waco opens Killeen")
+    Campaign.region = Region.new(Region.KILLEEN)
+    Campaign.capture(squads)
+    Campaign.region = Region.new(Region.KELLY)
+    Campaign.capture(squads)
+    _check(Campaign.has_air_force() and Campaign.is_complete(),
+            "Kelly Field brings the air force")
+    var state := GameState.new()
+    var fresh := Scenario.create_squads()
+    var tanks := Scenario.create_tanks()
+    var count := tanks.size()
+    var materials := state.supply.materials
+    Campaign.reinforce(state, fresh, tanks)
+    _check(fresh[0].experience == 80.0, "veterans carry over, not the dead")
+    _check(tanks.size() == count + 2
+            and state.supply.materials > materials,
+            "held regions send help")
+    Campaign.reset()
+
+
+func _test_surveyed_regions() -> void:
+    # 실측 지도마다 모든 구역이 제 몫을 갖고 걸어서도 전차로도 닿아야 한다.
+    var library := AssetLibrary.new()
+    var counts: Dictionary = {}
+    for id: StringName in Region.ORDER:
+        var region := Region.new(id)
+        var map := Scenario.plan_map(region.map_seed, region)
+        var zones := Scenario.create_zones(map)
+        Scenario.fill_map(map, zones, library)
+        var zombies := 0
+        for zone in zones:
+            zombies += zone.zombies
+        var extra := 1 + int(not region.outpost.is_empty())
+        _check(zombies == ZoneRules.TOTAL_ZOMBIES
+                and zones.size() == region.zone_count + extra,
+                "%s shares out its zombies" % region.display_name)
+        for i in range(1, zones.size()):
+            for j in range(1, i):
+                _check(not zones[i].rect.intersects(zones[j].rect),
+                        "%s and %s keep apart" % [
+                            zones[i].display_name, zones[j].display_name])
+        _check_reach(map, zones, library)
+        counts[map.core.get_road_count()] = true
+        var ranches := map.placements("buildings/ranch_house").size()
+        counts[[id, ranches]] = true
+        var boxes := map.core.get_water_boxes()
+        var water := 0.0
+        for i in range(0, boxes.size(), 4):
+            water += boxes[i + 2] * boxes[i + 3]
+        _check((water > 50000.0) == (id == Region.WACO),
+                "only Waco has the river (%d m2)" % int(water))
+        _check_backdrop(map)
+    _check(counts.size() == 6, "every region has its own streets")
+
+
+## 도시가 작전 지역의 경계에서 끊기지 않고 사방으로 이어져야 한다.
+func _check_backdrop(map: CityMap) -> void:
+    var area := Scenario.AREA
+    var beyond: Array[int] = [0, 0, 0, 0]
+    for model in map.names:
+        if not model.begins_with("buildings/"):
+            continue
+        var spots := map.placements(model)
+        for i in range(0, spots.size(), 4):
+            beyond[0] += int(spots[i] < area.position.x)
+            beyond[1] += int(spots[i] > area.end.x)
+            beyond[2] += int(spots[i + 1] < area.position.y)
+            beyond[3] += int(spots[i + 1] > area.end.y)
+    _check(beyond.min() > 100, "%s goes on past the edges %s" % [
+        map.region.display_name, beyond])
+    for stray in map.strays:
+        _check(area.has_point(Vector2(stray.x, stray.z)),
+                "strays stay inside")
+
+
+func _check_reach(
+        map: CityMap, zones: Array[Zone], library: AssetLibrary
+) -> void:
+    var world := WorldView.new()
+    var scene := Node3D.new()
+    scene.name = "Map"
+    world.add_child(scene)
+    root.add_child(world)
+    world.build(zones, library, map)
+    for margin: float in [0.0, TankForce.CLEARANCE]:
+        var crowd := CrowdSystem.new()
+        world.register_obstacles(crowd, library, margin)
+        for zone: Zone in zones.slice(1):
+            var goal := zone.pickup()
+            if margin > 0.0:
+                goal = zone.center() + Vector3(
+                        Scenario.TANK_LANE + 4.7, 0.0, 0.0)
+            else:
+                _check(not crowd.is_nav_blocked(goal),
+                        "%s has a landing spot" % zone.display_name)
+            var path := crowd.find_path(Vector3(82, 0, 0), goal)
+            _check(not path.is_empty() and path[-1].distance_to(goal) < 3.0,
+                    "%s can be reached (margin %.1f)"
+                    % [zone.display_name, margin])
+            var last := Vector3(82, 0, 0)
+            var blocked := 0
+            for point in path:
+                for step in 20:
+                    if crowd.is_nav_blocked(last.lerp(point, step / 20.0)):
+                        blocked += 1
+                last = point
+            _check(blocked < path.size(),
+                    "the way to %s is open (margin %.1f, %d of %d)"
+                    % [zone.display_name, margin, blocked, path.size() * 20])
+    world.free()
+
+
+func _test_air_strike() -> void:
+    var crowd := _zombie_crowd(Balance.KIND_ZOMBIE, Vector3(500, 0, 0), 60)
+    var supply := Supply.new()
+    supply.shells = 60
+    supply.fuel = 200
+    var force := AirForce.new()
+    _check(not force.request(0, Munition.Kind.MK82, Vector3(500, 0, 0),
+            supply).is_empty(), "no air force before Kelly Field")
+    force.unlocked = true
+    _check(force.request(0, Munition.Kind.MK84, Vector3(500, 0, 0),
+            supply).is_empty(), "an F-16 takes off")
+    _check(supply.shells == 54 and supply.fuel == 182, "a sortie costs")
+    _check(not force.request(0, Munition.Kind.MK82, Vector3(500, 0, 0),
+            supply).is_empty(), "the same jet is busy")
+    var bombs := 0
+    for step in 1200:
+        force.move(crowd, 1.0 / 60.0)
+        if step % 6 == 0:
+            force.step(crowd, Balance.SIM_STEP)
+            _step(crowd)
+            bombs += force.jets[0].blasts.size()
+            force.jets[0].blasts.clear()
+    _check(bombs == 2, "two Mk-84s fall (%d)" % bombs)
+    _check(crowd.get_group_size(100) < 10, "the bombs clear the block (%d)"
+            % crowd.get_group_size(100))
+    _check(force.jets[0].phase == Jet.Phase.REARMING, "it goes to rearm")
+
+
+func _test_bombs_hurt_friends() -> void:
+    var crowd := CrowdSystem.new()
+    for group in 2:
+        crowd.set_formation(group, 0.0, Balance.SQUAD_SPACING, false)
+        crowd.add_units(Balance.KIND_INFANTRY, group,
+                Vector3(500.0 + group * 200.0, 0, 0), 5)
+    var near := Tank.new(TankSpec.stryker(), Vector3(508, 0, 0), 0.0)
+    var far := Tank.new(TankSpec.stryker(), Vector3(700, 0, 20), 0.0)
+    var tanks := TankForce.new()
+    tanks.setup([near, far])
+    var jet := Jet.f16()
+    jet.dispatch(Munition.Kind.MK82, Vector3(500, 0, 0), PI * 0.5)
+    for step in 1200:
+        jet.move(crowd, 1.0 / 60.0)
+        if step % 6 == 0:
+            jet.strike(crowd, Balance.SIM_STEP)
+            crowd.set_vehicles(tanks.bodies())
+            crowd.update_combat(Balance.SIM_STEP, true)
+            tanks.take_damage(crowd)
+    _check(crowd.get_group_size(0) == 0 and near.health <= 0.0,
+            "bombs do not spare friends (%d, %.0f)"
+            % [crowd.get_group_size(0), near.health])
+    _check(crowd.get_group_size(1) == 5
+            and far.health == far.spec.health, "friends far away are safe")
+
+
+func _test_air_to_air() -> void:
+    var crowd := _zombie_crowd(Balance.KIND_FLYBAT, Vector3(500, 0, 200), 6)
+    var supply := Supply.new()
+    supply.shells = 60
+    var force := AirForce.new()
+    force.unlocked = true
+    # AIM-9는 멀어서 못 쏘고 AIM-120은 닿는다.
+    var left: Array[int] = []
+    for kind: int in [Munition.Kind.AIM9, Munition.Kind.AIM120]:
+        force.request(2, kind, Vector3(500, 0, 0), supply)
+        for step in 7000:
+            force.move(crowd, 1.0 / 60.0)
+            if step % 6 == 0:
+                force.step(crowd, Balance.SIM_STEP)
+                _step(crowd)
+        left.append(crowd.get_group_size(100))
+    _check(left[0] == 6 and left[1] < 6,
+            "only the long missile reaches the flybats (%s)" % [left])

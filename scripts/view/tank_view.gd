@@ -4,6 +4,7 @@ extends Node3D
 ## 전차가 남긴 사격 사건(Tank.shots)을 총구 위치에서 나가는 효과로 바꾼다.
 
 const RECOIL_LENGTH: float = 0.45
+const LIGHT_RECOIL: float = 0.35  # 기관포는 주포보다 이만큼만 물러난다
 const RECOIL_RETURN: float = 1.4  # 포신이 제자리로 돌아가는 속도(m/s)
 const ROCK_ANGLE: float = deg_to_rad(1.6)
 const ROCK_TIME: float = 0.5
@@ -78,7 +79,7 @@ func refresh(
     for i in tanks.size():
         _pose(tanks[i], _rigs[i], delta)
         for shot in tanks[i].shots:
-            _show_shot(_rigs[i], shot, tanks[i].spec.missile)
+            _show_shot(_rigs[i], shot, tanks[i].spec.clip > 1)
         tanks[i].shots.clear()
         var chosen := selection.has(i)
         _rigs[i].ring.visible = chosen
@@ -107,20 +108,26 @@ func _pose(tank: Tank, rig: Rig, delta: float) -> void:
         wheel.rotation.x = fmod(tank.right_track / tank.spec.wheel_radius, TAU)
 
 
-func _show_shot(rig: Rig, shot: TankShot, missile: bool) -> void:
+## light면 주포 자리에 구경이 작은 기관포가 있다.
+func _show_shot(rig: Rig, shot: TankShot, light: bool) -> void:
     var chest := shot.at + Vector3.UP * GunfireView.MISS_HEIGHT
     if shot.hit:
         chest = shot.at + Vector3.UP * GunfireView.HIT_HEIGHT
     match shot.kind:
         TankShot.Kind.CANNON:
             var muzzle := rig.muzzle.global_position
-            blasts.muzzle(muzzle, rig.muzzle.global_basis.z.normalized())
-            _gunfire.sound.play(BattleSound.Kind.CANNON, muzzle)
-            _gunfire.add_tracer(
-                    muzzle, shot.at + Vector3.UP * 0.3, false)
-            if not missile:
+            if light:
+                muzzle = rig.coax.global_position
+                _gunfire.sound.play(BattleSound.Kind.AUTOCANNON, muzzle)
+                rig.recoil = RECOIL_LENGTH * LIGHT_RECOIL
+            else:
+                blasts.muzzle(
+                        muzzle, rig.muzzle.global_basis.z.normalized())
+                _gunfire.sound.play(BattleSound.Kind.CANNON, muzzle)
                 rig.recoil = RECOIL_LENGTH
                 rig.rock = 1.0
+            _gunfire.add_tracer(
+                    muzzle, shot.at + Vector3.UP * 0.3, false)
         TankShot.Kind.COAX:
             _gunfire.add_tracer(rig.coax.global_position, chest, shot.hit)
             _gunfire.sound.play(
@@ -131,6 +138,9 @@ func _show_shot(rig: Rig, shot: TankShot, missile: bool) -> void:
             _gunfire.sound.play(BattleSound.Kind.MACHINE_GUN,
                     rig.roof_muzzle.global_position)
         TankShot.Kind.BLAST:
+            if light:
+                blasts.explode_small(shot.at)
+                return
             blasts.explode(shot.at)
             _gunfire.sound.play(BattleSound.Kind.BLAST, shot.at)
 

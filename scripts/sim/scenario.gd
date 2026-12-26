@@ -15,6 +15,10 @@ const VIEW_BOX := AABB(
         Vector3(-300.0, -10.0, -700.0), Vector3(2500.0, 80.0, 1400.0))
 const CITY := Rect2(135.0, -428.0, 1755.0, 856.0)
 const DEFAULT_SEED: int = 1836
+const BASE_RECT := Rect2(-60.0, -60.0, 120.0, 120.0)
+# 작전 지역 밖으로도 도시가 이어진다. 이 폭까지는 소품을 놓고 건물을 제 모양으로
+# 그리며, 더 먼 건물은 상자로 그린다.
+const BACKDROP_NEAR: float = 170.0
 const PICKUP_ROOM: float = 28.0  # 구조 헬기가 내릴 빈터의 한 변
 # 구역마다 남북으로 뚫어 두는 전차 길. 구역 중심에서 잰 x 자리와 폭
 const TANK_LANE: float = 11.3
@@ -38,9 +42,16 @@ const HOWITZERS: Array[Vector3] = [
 ]
 
 
-## 씨앗 번호로 구역 자리와 도로망을 정한다. 건물은 fill_map이 세운다.
-static func plan_map(map_seed: int) -> CityMap:
-    var map := ZonePlanner.plan_city(map_seed, CITY)
+## region을 주면 그 지역의 실측 지도를 쓰고, 없으면 씨앗 번호로 도로망과 구역을
+## 만든다. 건물은 fill_map이 세운다.
+static func plan_map(map_seed: int, region: Region = null) -> CityMap:
+    var map: CityMap = null
+    if region != null:
+        map = CityMap.new(map_seed, region.city())
+        map.region = region
+        map.follow_survey()
+    else:
+        map = ZonePlanner.plan_city(map_seed, CITY)
     map.core.add_road(PackedVector2Array(GATE_ROAD),
             MapGenerator.ROAD_COLLECTOR, GATE_ROAD_WIDTH)
     return map
@@ -66,10 +77,22 @@ static func fill_map(
 
 static func create_zones(map: CityMap) -> Array[Zone]:
     var zones: Array[Zone] = [
-        Zone.new(BASE_ZONE, "포트 브래넌 기지",
-                Rect2(-60.0, -60.0, 120.0, 120.0), 0),
+        Zone.new(BASE_ZONE, map.region.base_name, BASE_RECT, 0),
     ]
-    zones.append_array(ZonePlanner.create_zones(map))
+    var zombies := ZoneRules.TOTAL_ZOMBIES
+    var survivors := ZoneRules.TOTAL_SURVIVORS
+    var outpost := map.region.outpost
+    if outpost.is_empty() or map.survey == null:
+        zones.append_array(ZonePlanner.create_zones(map, zombies, survivors))
+        return zones
+    # 군사 구역이 먼저 제 몫을 떼고 나머지를 도시 구역이 나눈다.
+    var garrison := int(zombies * Outpost.ZOMBIE_SHARE)
+    var hiding := int(survivors * Outpost.SURVIVOR_SHARE)
+    zones.append_array(ZonePlanner.create_zones(
+            map, zombies - garrison, survivors - hiding))
+    zones.append(Zone.new(zones.size(), Outpost.NAMES[outpost],
+            Outpost.RECTS[outpost], garrison, hiding,
+            Outpost.INCOME[outpost]))
     return zones
 
 
@@ -101,8 +124,9 @@ static func create_tanks() -> Array[Tank]:
     var facing := PI * 0.5
     var tanks: Array[Tank] = [
         Tank.new(TankSpec.m1a2(), Vector3(82.0, 0.0, -14.0), facing),
-        Tank.new(TankSpec.t90(), Vector3(82.0, 0.0, 14.0), facing),
         Tank.new(TankSpec.excavator(), Vector3(84.0, 0.0, -22.0), facing),
+        Tank.new(TankSpec.engineer_vehicle(), Vector3(80.0, 0.0, 14.0),
+                facing),
         Tank.new(TankSpec.stryker(), Vector3(94.0, 0.0, -7.0), facing),
         Tank.new(TankSpec.bradley(), Vector3(94.0, 0.0, 7.0), facing),
     ]

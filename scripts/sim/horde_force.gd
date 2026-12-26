@@ -234,7 +234,7 @@ func _lose_zone(state: GameState, zone: Zone, crowd: CrowdSystem) -> void:
     state.alert("%s 함락." % zone.display_name)
     if zone.id == Scenario.BASE_ZONE:
         state.outcome = "lose"
-        state.loss_reason = "포트 브래넌 기지가 무너졌다."
+        state.loss_reason = "%s가 무너졌다." % zone.display_name
 
 
 func _new_group() -> int:

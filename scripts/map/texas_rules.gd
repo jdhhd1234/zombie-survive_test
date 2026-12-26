@@ -158,6 +158,8 @@ static func model_names() -> PackedStringArray:
     for list: Array[String] in [LANDMARKS, WRECKS, LITTER]:
         for model in list:
             names[model] = true
+    for model in Outpost.models() + Survey.models():
+        names[model] = true
     names[STREET_LAMP] = true
     names[TRAFFIC_LIGHT] = true
     return PackedStringArray(names.keys())

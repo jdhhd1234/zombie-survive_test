@@ -13,6 +13,7 @@ const ZOMBIE_CLEARANCE: float = 25.0
 const GAP: float = 3.0  # 시설 사이 간격
 const PICKUP_ROOM: float = 14.0  # 구조 헬기가 내릴 자리의 한 변
 const PROBE_STEP: float = 1.5
+const DEPOT_REACH: float = 14.0  # FOB 둘레에서 탄약을 채우는 거리
 const FOB_REST_RANGE: float = 40.0
 
 var structures: Array[Structure] = []
@@ -93,6 +94,16 @@ func step(
         if structure.is_done():
             state.notify("%s 완공." % Structure.NAMES[structure.kind])
             finished.emit(structure)
+
+
+## 탄약을 채울 수 있는 곳인지: 주 기지와 완공한 FOB
+func is_depot(at: Vector3) -> bool:
+    if Scenario.BASE_RECT.has_point(_flat(at)):
+        return true
+    for fob in done_of(Structure.Kind.FOB):
+        if fob.footprint().grow(DEPOT_REACH).has_point(_flat(at)):
+            return true
+    return false
 
 
 ## 착공할 때 부지 안의 차량을 문 앞으로 뺀다. FOB 지휘소 뒤에서는 스스로 못 나온다.

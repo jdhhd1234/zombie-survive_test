@@ -15,6 +15,8 @@ const RADII: Array[float] = [18.0, 30.0, 6.0, 8.0]
 # 구조한 생존자가 이만큼 모일 때마다 한 명이 전사자의 자리에 자원한다
 const SURVIVORS_PER_RECRUIT: int = 4
 
+const LOW_AMMO: float = 0.3  # 탄이 이보다 적으면 채울 수 있는 착륙장으로 간다
+
 const FLIGHT_TIME: float = 4.0
 const BURN_INTERVAL: float = 2.0  # 직접 조종할 때 연료 1을 쓰는 시간
 const ROUNDS: int = 9
@@ -30,6 +32,8 @@ var fired: int = 0  # 이번에 쏜 포 수. 표현 쪽이 읽고 비운다
 var aim_points: PackedVector3Array = []  # 포격이 진행 중인 곳
 # 헬기가 돌아와 앉을 수 있는 곳. 헬기착륙장을 지으면 늘어난다
 var pads: Array[Vector3] = [Scenario.GUNSHIP_PAD, Scenario.TRANSPORT_PAD]
+
+var sites := Construction.new()  # 탄약을 채울 FOB를 찾는다. main이 바꿔 넣는다
 
 var _squads: Array[Squad] = []
 var _reserves: Array[Squad] = []
@@ -72,6 +76,8 @@ func blocker(kind: Kind, supply: Supply) -> String:
         return "재정비 %d초" % ceili(cooldowns[kind])
     if kind == Kind.GUNSHIP and not gunship.is_ready():
         return "작전 중"
+    if kind == Kind.GUNSHIP and gunship.is_dry():
+        return "탄약 없음"
     if kind == Kind.AIRLIFT or kind == Kind.EVAC:
         if not transport.is_ready():
             return "작전 중"
@@ -128,6 +134,8 @@ func step(state: GameState, crowd: CrowdSystem, delta: float) -> void:
     _recruit(state)
     _fire_battery(crowd, delta)
     _burn_fuel(state, delta)
+    if gunship.is_ready() and sites.is_depot(gunship.pad):
+        gunship.rearm(state.supply, delta)
     gunship.work(state, crowd, delta)
     transport.work(state, crowd, delta)
 
@@ -166,11 +174,16 @@ func _burn_fuel(state: GameState, delta: float) -> void:
 
 
 ## 날아다니는 동안 가장 가까운 착륙장을 돌아갈 곳으로 삼는다. 다른 헬기의 자리는 뺀다.
+## 탄이 모자란 공격 헬기는 기지나 FOB 곁의 착륙장만 고른다.
 func _choose_pad(heli: Helicopter, other: Helicopter) -> void:
     if heli.phase != Helicopter.Phase.WORKING:
         return
+    var low := heli == gunship and minf(
+            heli.gun_belt.share(), heli.rockets.share()) < LOW_AMMO
     var best := INF
     for pad in pads:
+        if low and not sites.is_depot(pad):
+            continue
         var gap := pad.distance_to(heli.target)
         if heli.manual:
             gap = pad.distance_to(heli.position)

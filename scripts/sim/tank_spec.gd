@@ -1,6 +1,6 @@
 class_name TankSpec
 extends RefCounted
-## 전차, 장갑차, 포크레인의 기종별 수치. 데이터만 담는다. 거리는 미터, 시간은 초, 각도는 라디안.
+## 전차, 장갑차, 공병 장비의 기종별 수치. 데이터만 담는다. 거리는 미터, 시간은 초, 각도는 라디안.
 
 var display_name: String
 var model: String  # assets/models/v2 아래 이름
@@ -22,8 +22,19 @@ var health: float = 1600.0
 var bite_share: float = 0.012  # 좀비가 두드린 피해 가운데 장갑을 뚫는 비율
 var seats: int = 0  # 태울 수 있는 병사
 var has_cannon: bool = true  # false면 옥상 기총만 있다
-var missile: bool = false  # 주포 자리에 미사일을 단다
-var autocannon: bool = false  # 동축 기총 자리에 기관포를 단다
+# 실을 수 있는 탄. 다 쓰면 기지나 FOB에서 채운다(Magazine)
+var cannon_rounds: int = 0
+var cannon_price: int = 1  # 한 발에 드는 물자의 탄약
+var belt: int = 0  # 기관총탄
+# 한 번에 이어 쏘는 발 수와 그 사이 간격. clip이 1이면 한 발마다 장전한다
+var clip: int = 1
+var clip_interval: float = 0.0
+var min_range: float = 15.0
+var cluster: int = 4  # 스스로 주포를 쏠 만큼 뭉친 좀비 수
+# 앞에 쌓인 시체가 이만큼이면 거의 움직이지 못한다
+var corpse_limit: int = 24
+var repair_rate: float = 0.0  # 곁의 차를 고치는 초당 내구도
+var rear_arm: bool = false  # 굴착팔이 뒤에 달려 있다
 var wheel_radius: float = 0.36
 
 
@@ -42,25 +53,10 @@ static func m1a2() -> TankSpec:
     spec.reload_time = 6.0
     spec.blast_radius = 8.0
     spec.blast_damage = 400.0
-    return spec
-
-
-## 실제 T-90의 주포는 125mm이고 자동장전이라 장전이 일정하다.
-static func t90() -> TankSpec:
-    var spec := TankSpec.new()
-    spec.display_name = "T-90"
-    spec.model = "vehicles/t90"
-    spec.cannon_name = "125mm"
-    spec.roof_gun_name = "NSVT 12.7mm"
-    spec.hull_width = 3.6
-    spec.hull_length = 6.9
-    spec.hull_shift = -0.3
-    spec.speed = 11.0
-    spec.turn_rate = deg_to_rad(45.0)
-    spec.turret_rate = deg_to_rad(30.0)
-    spec.reload_time = 7.0
-    spec.blast_radius = 9.0
-    spec.blast_damage = 420.0
+    spec.cannon_rounds = 40
+    spec.cannon_price = 40
+    spec.belt = 2400
+    spec.corpse_limit = 26
     return spec
 
 
@@ -79,6 +75,8 @@ static func stryker() -> TankSpec:
     spec.reload_time = 1.0
     spec.blast_radius = 1.0
     spec.has_cannon = false
+    spec.belt = 2000
+    spec.corpse_limit = 12
     spec.health = 650.0
     spec.bite_share = 0.03
     spec.seats = 12
@@ -86,24 +84,31 @@ static func stryker() -> TankSpec:
     return spec
 
 
-## 25mm 기관포와 TOW 미사일을 단 보병전투차. 길이 6.55m, 폭 3.28m
+## 25mm 고폭탄을 이어 쏘는 보병전투차. 길이 6.55m, 폭 3.28m.
+## 한 발은 M1A2의 포탄보다 훨씬 약하지만 열 발씩 쏜다.
 static func bradley() -> TankSpec:
     var spec := TankSpec.new()
     spec.display_name = "브래들리"
     spec.model = "vehicles/bradley"
-    spec.cannon_name = "TOW"
-    spec.roof_gun_name = "M242 25mm"
+    spec.cannon_name = "25mm"
+    spec.roof_gun_name = "M240 7.62mm"
     spec.hull_width = 3.1
     spec.hull_length = 6.4
     spec.hull_shift = -0.1
     spec.speed = 14.0
     spec.turn_rate = deg_to_rad(55.0)
     spec.turret_rate = deg_to_rad(60.0)
-    spec.reload_time = 14.0
-    spec.blast_radius = 6.0
-    spec.blast_damage = 800.0
-    spec.missile = true
-    spec.autocannon = true
+    spec.reload_time = 3.5
+    spec.blast_radius = 3.0
+    spec.blast_damage = 110.0
+    spec.cannon_rounds = 300
+    spec.cannon_price = 6
+    spec.belt = 2200
+    spec.clip = 10
+    spec.clip_interval = 0.25
+    spec.min_range = 7.0
+    spec.cluster = 1
+    spec.corpse_limit = 17
     spec.health = 1000.0
     spec.bite_share = 0.02
     spec.seats = 8
@@ -126,4 +131,25 @@ static func excavator() -> TankSpec:
     spec.health = 700.0
     spec.bite_share = 0.03
     spec.builder = true
+    return spec
+
+
+## 앞에 도저날, 뒤에 굴착팔이 달린 전투공병차량. 짓고, 고치고, 시체 더미를 민다.
+static func engineer_vehicle() -> TankSpec:
+    var spec := TankSpec.new()
+    spec.display_name = "공병차량"
+    spec.model = "vehicles/engineer_vehicle"
+    spec.hull_width = 3.2
+    spec.hull_length = 7.1
+    spec.hull_shift = 1.2
+    spec.speed = 11.0
+    spec.turn_rate = deg_to_rad(50.0)
+    spec.turret_rate = deg_to_rad(40.0)
+    spec.armed = false
+    spec.health = 1200.0
+    spec.bite_share = 0.015
+    spec.builder = true
+    spec.repair_rate = 16.0
+    spec.rear_arm = true
+    spec.corpse_limit = 70
     return spec

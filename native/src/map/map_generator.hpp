@@ -3,6 +3,7 @@
 #include "building_planner.hpp"
 #include "map_data.hpp"
 #include "map_placer.hpp"
+#include "water_map.hpp"
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/aabb.hpp>
@@ -36,10 +37,26 @@ public:
     void addSite(const godot::Vector2& anchor, int use);
     void setDowntown(const godot::Vector2& center);
     void setRail(float z);
-    // z를 따라 고르게 놓인 개울의 점
+    // 6m쯤의 간격으로 놓인 개울의 점
     void setCreek(const godot::PackedVector2Array& points);
     // 도로망과 블록, 구역 자리를 정하고 길을 휜다.
     void plan(std::int64_t seed);
+
+    // 실측 지도: plan 대신 부른다. 길과 자리는 add_road, add_site_rect 등으로 이미 정해져 있다.
+    void survey(std::int64_t seed);
+    void addSiteRect(const godot::Rect2& rect, int use);
+    void setJunctions(const godot::PackedVector2Array& points);
+    // uses는 칸마다 USE_* 하나. 왼쪽 위부터 가로로 놓는다.
+    void setUseGrid(const godot::Vector2& origin, float cell, int columns, const godot::PackedByteArray& uses);
+    void addWater(const godot::PackedVector2Array& shore);
+    // 길가에 세울 건물. 용도마다 한 번 부른다.
+    void setBuildings(int use, const godot::PackedInt32Array& models, const godot::PackedFloat32Array& weights);
+    // 실측한 건물이 없는 길가를 채운다. 세운 건물마다 (x, z, yaw, 모델 번호)
+    godot::PackedVector4Array lineRoad(int road, float share, float depth);
+    // 철도를 뺀 가장 가까운 길 위의 점. 길이 없으면 point 그대로다.
+    godot::Vector2 nearestRoad(const godot::Vector2& point) const;
+    // 다리 밑을 뺀 물을 덮는 상자들. 하나에 가운데 x, z와 폭, 깊이
+    godot::PackedFloat32Array getWaterBoxes() const;
     godot::TypedArray<godot::Rect2> getSiteRects() const;
 
     int getBlockCount() const;
@@ -79,6 +96,8 @@ public:
     // RGB8 그림: 콘크리트, 흙, 무성함
     godot::PackedByteArray getGround() const;
     godot::Vector2i getGroundSize() const;
+    // 그림이 덮는 땅
+    godot::Rect2 getGroundRect() const;
 
 protected:
     static void _bind_methods();
@@ -100,7 +119,9 @@ private:
     MapRect city;
     MapRules rules;
     std::vector<MapChoices> habitats = std::vector<MapChoices>(HABITAT_COUNT);
+    std::vector<MapChoices> frontage = std::vector<MapChoices>(USE_COUNT); // 용도마다 길가의 건물
     MapPlan streets;
+    WaterMap waterMap;
     MapCanvas canvas;
     BuildingPlanner buildings = BuildingPlanner(0);
     std::vector<MapPoint> junctions;

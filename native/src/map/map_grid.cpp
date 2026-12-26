@@ -1,5 +1,5 @@
 #include "map_grid.hpp"
-#include "map_area.hpp"
+#include "canvas_area.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -7,7 +7,7 @@
 constexpr float SAMPLE = 0.7f; // 돌아간 상자도 칸을 빠뜨리지 않는 간격
 
 MapGrid::MapGrid()
-    : cells(static_cast<std::size_t>(MAP_SIZE_X) * MAP_SIZE_Z, 0)
+    : cells(static_cast<std::size_t>(CANVAS_SIZE_X) * CANVAS_SIZE_Z, 0)
 {
 }
 
@@ -24,11 +24,11 @@ void MapGrid::paintBox(const MapBox& box, std::uint8_t flag)
         {
             const float v
                 = -box.halfZ + box.halfZ * 2.0f * static_cast<float>(k) / static_cast<float>(std::max(1, stepsZ));
-            const int column = static_cast<int>(std::floor(box.center.x + u * cosA + v * sinA)) - MAP_ORIGIN_X;
-            const int row = static_cast<int>(std::floor(box.center.z - u * sinA + v * cosA)) - MAP_ORIGIN_Z;
-            if (column >= 0 && row >= 0 && column < MAP_SIZE_X && row < MAP_SIZE_Z)
+            const int column = static_cast<int>(std::floor(box.center.x + u * cosA + v * sinA)) - CANVAS_ORIGIN_X;
+            const int row = static_cast<int>(std::floor(box.center.z - u * sinA + v * cosA)) - CANVAS_ORIGIN_Z;
+            if (column >= 0 && row >= 0 && column < CANVAS_SIZE_X && row < CANVAS_SIZE_Z)
             {
-                cells[static_cast<std::size_t>(row) * MAP_SIZE_X + static_cast<std::size_t>(column)] |= flag;
+                cells[static_cast<std::size_t>(row) * CANVAS_SIZE_X + static_cast<std::size_t>(column)] |= flag;
             }
         }
     }
@@ -53,11 +53,11 @@ void MapGrid::paintDisc(const MapPoint& center, float radius, std::uint8_t flag)
         const float reach = std::sqrt(std::max(0.0f, radius * radius - offset * offset));
         for (int x = static_cast<int>(std::floor(center.x - reach)); x <= static_cast<int>(center.x + reach); ++x)
         {
-            const int column = x - MAP_ORIGIN_X;
-            const int row = z - MAP_ORIGIN_Z;
-            if (column >= 0 && row >= 0 && column < MAP_SIZE_X && row < MAP_SIZE_Z)
+            const int column = x - CANVAS_ORIGIN_X;
+            const int row = z - CANVAS_ORIGIN_Z;
+            if (column >= 0 && row >= 0 && column < CANVAS_SIZE_X && row < CANVAS_SIZE_Z)
             {
-                cells[static_cast<std::size_t>(row) * MAP_SIZE_X + static_cast<std::size_t>(column)] |= flag;
+                cells[static_cast<std::size_t>(row) * CANVAS_SIZE_X + static_cast<std::size_t>(column)] |= flag;
             }
         }
     }
@@ -86,11 +86,11 @@ std::uint8_t MapGrid::flagsUnder(const MapBox& box, float grow) const
 
 std::uint8_t MapGrid::flagsAt(float x, float z) const
 {
-    const int column = static_cast<int>(std::floor(x)) - MAP_ORIGIN_X;
-    const int row = static_cast<int>(std::floor(z)) - MAP_ORIGIN_Z;
-    if (column < 0 || row < 0 || column >= MAP_SIZE_X || row >= MAP_SIZE_Z)
+    const int column = static_cast<int>(std::floor(x)) - CANVAS_ORIGIN_X;
+    const int row = static_cast<int>(std::floor(z)) - CANVAS_ORIGIN_Z;
+    if (column < 0 || row < 0 || column >= CANVAS_SIZE_X || row >= CANVAS_SIZE_Z)
     {
         return TAKEN_CLOSED;
     }
-    return cells[static_cast<std::size_t>(row) * MAP_SIZE_X + static_cast<std::size_t>(column)];
+    return cells[static_cast<std::size_t>(row) * CANVAS_SIZE_X + static_cast<std::size_t>(column)];
 }

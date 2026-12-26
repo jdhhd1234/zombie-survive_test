@@ -11,12 +11,23 @@ signal collapsed(site: int)  # 절반 넘게 무너졌다
 signal car_exploded(site: int)
 
 const HIT_HEIGHT: float = 2.2  # 폭발이 벽을 때리는 높이
+# 큰 폭탄일수록 높은 층까지 때린다. 폭발 반지름에 대한 비율
+const HIT_RISE: float = 0.16
+# 반지름이 이만한 폭발(항공 폭탄)은 압력으로 더 먼 건물까지 부순다
+const HEAVY_RADIUS: float = 15.0
+const HEAVY_REACH: float = 1.6
 # 벽체 하나를 한 번에 부수는 피해. 높은 건물일수록 튼튼하다
 const TOUGHNESS: float = 230.0
 const TOUGHNESS_PER_METER: float = 9.0
 const DEBRIS_DAMAGE: float = 300.0  # 무너지는 건물 둘레의 좀비가 깔린다
 
 const BOX_FIELDS: int = 6  # RuinSystem.get_ground_boxes의 상자 하나
+
+# 시작부터 무너져 있는 건물
+const BATTER_HITS: int = 5
+const BATTER_RADIUS: float = 8.0
+const BATTER_DAMAGE: float = 420.0
+const BATTER_STEPS: int = 60
 
 const CAR_HEALTH: float = 130.0
 const CAR_RADIUS: float = 6.5
@@ -34,6 +45,7 @@ var sites: Array[PropSite] = []
 var _library: AssetLibrary
 var _models: Dictionary = {}  # 모델 이름 -> RuinSystem의 모델 번호
 var _burning: Array[int] = []  # 곧 터질 차
+var _quiet: bool = false
 var _rng := RandomNumberGenerator.new()
 
 
@@ -87,6 +99,8 @@ func step(crowd: CrowdSystem, delta: float) -> void:
 func advance(crowd: CrowdSystem, delta: float) -> void:
     core.step(delta)
     for id in core.take_collapsed():
+        if _quiet:
+            continue
         var site := sites[id]
         var size := _library.model_mesh(site.model).get_aabb().size
         var at := _center(site)
@@ -117,7 +131,33 @@ func _update_obstacles(id: int) -> void:
                     margin])
 
 
+## 게임이 시작되기 전에 이미 무너져 있던 곳: area 안의 건물을 share만큼 부수고
+## 잔해가 멎을 때까지 돌린다. 유닛은 다치지 않고 무너졌다는 신호도 없다.
+func batter(area: Rect2, share: float, crowd: CrowdSystem) -> void:
+    for id in sites.size():
+        var site := sites[id]
+        var at := _center(site)
+        if site.is_car or not area.has_point(Vector2(at.x, at.z)):
+            continue
+        if _rng.randf() > share:
+            continue
+        var reach := site.placement.basis.x * _library.model_mesh(
+                site.model).get_aabb().size.x * 0.4
+        for hit in BATTER_HITS:
+            blast(at + reach * _rng.randf_range(-1.0, 1.0)
+                    + Vector3(0.0, 0.0, _rng.randf_range(-5.0, 5.0)),
+                    BATTER_RADIUS, BATTER_DAMAGE)
+    _quiet = true
+    for step in BATTER_STEPS:
+        advance(crowd, 0.1)
+    _quiet = false
+    core.take_impacts()
+
+
 func blast(at: Vector3, radius: float, damage: float) -> void:
+    var height := maxf(HIT_HEIGHT, radius * HIT_RISE)
+    if radius >= HEAVY_RADIUS:
+        radius *= HEAVY_REACH
     for id in core.find_sites(at, radius):
         var site := sites[id]
         if site.is_car:
@@ -126,7 +166,7 @@ func blast(at: Vector3, radius: float, damage: float) -> void:
         if not core.has_body(id):
             core.attach_body(id, model_id(site.model))
             opened.emit(id)
-        core.hit_site(id, at + Vector3.UP * HIT_HEIGHT, radius, damage)
+        core.hit_site(id, at + Vector3.UP * height, radius, damage)
 
 
 func _hit_car(id: int, damage: float) -> void:

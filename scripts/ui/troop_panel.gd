@@ -1,5 +1,5 @@
 class_name TroopPanel
-extends PanelContainer
+extends HudPanel
 ## 아래 병력 현황: 분대마다 카드 한 장. 누르면 분대원을 모두 고른다.
 
 signal team_pressed(team: int)

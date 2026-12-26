@@ -223,6 +223,21 @@ void CrowdSystem::addStrike(const godot::Vector3& from, const godot::Vector3& at
     combat.addStrike(Strike{ from.x, from.z, at.x, at.z, radius, damage, loud, hostile });
 }
 
+godot::PackedVector2Array CrowdSystem::getKindNear(int kind, const godot::Vector3& center, float radius) const
+{
+    godot::PackedVector2Array found;
+    for (std::size_t i = 0; i < crowd.x.size(); ++i)
+    {
+        const float dx = crowd.x[i] - center.x;
+        const float dz = crowd.z[i] - center.z;
+        if (crowd.kind[i] == kind && crowd.agent.hp[i] > 0.0f && dx * dx + dz * dz <= radius * radius)
+        {
+            found.push_back(godot::Vector2(crowd.x[i], crowd.z[i]));
+        }
+    }
+    return found;
+}
+
 godot::PackedVector2Array CrowdSystem::getZombiesNear(const godot::Vector3& center, float radius) const
 {
     godot::PackedVector2Array found;
@@ -456,6 +471,7 @@ void CrowdSystem::_bind_methods()
     ClassDB::bind_method(D_METHOD("add_strike", "from", "at", "radius", "damage", "loud", "hostile"),
         &CrowdSystem::addStrike, DEFVAL(false));
     ClassDB::bind_method(D_METHOD("get_zombies_near", "center", "radius"), &CrowdSystem::getZombiesNear);
+    ClassDB::bind_method(D_METHOD("get_kind_near", "kind", "center", "radius"), &CrowdSystem::getKindNear);
     ClassDB::bind_method(D_METHOD("find_path", "from", "to"), &CrowdSystem::findPath);
     ClassDB::bind_method(D_METHOD("set_group_skill", "group", "skill"), &CrowdSystem::setGroupSkill);
     ClassDB::bind_method(D_METHOD("set_combat_seed", "seed"), &CrowdSystem::setCombatSeed);

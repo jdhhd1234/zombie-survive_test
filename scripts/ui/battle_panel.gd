@@ -1,5 +1,5 @@
 class_name BattlePanel
-extends PanelContainer
+extends HudPanel
 ## 오른쪽 전황: 구역 상태(누르면 이동), 전과, 좀비 경보, 다음 습격까지 남은 시간.
 
 signal zone_pressed(zone_id: int)
@@ -9,6 +9,7 @@ const HELD := HudStyle.GOOD_COLOR
 const CRISIS := Color(1.0, 0.8, 0.4)
 
 var _held: Label
+var _rows: VBoxContainer
 var _forces: Label
 var _raid: Label
 var _zone_buttons: Array[Button] = []
@@ -25,8 +26,20 @@ func setup(zones: Array[Zone]) -> void:
     column.add_child(_raid)
     _forces = HudStyle.small("")
     column.add_child(_forces)
+    var fold := HudStyle.command_button(Vector2(0.0, 20.0))
+    fold.add_theme_font_size_override("font_size", HudStyle.SMALL)
+    fold.text = "구역 목록 접기"
+    column.add_child(fold)
+    _rows = VBoxContainer.new()
+    _rows.add_theme_constant_override("separation", 2)
+    column.add_child(_rows)
+    fold.pressed.connect(func() -> void:
+        _rows.visible = not _rows.visible
+        fold.text = "구역 목록 펼치기"
+        if _rows.visible:
+            fold.text = "구역 목록 접기")
     for zone in zones:
-        _add_row(column, zone)
+        _add_row(_rows, zone)
 
 
 func refresh(
@@ -103,7 +116,7 @@ func _zone_text(zone: Zone) -> String:
 
 func _income_text(zone: Zone) -> String:
     if zone.income == Vector3i.ZERO:
-        return "포트 브래넌. 무너지면 패배한다."
+        return "주 기지. 무너지면 패배한다."
     return "통제하면 %d초마다 소총탄 %d, 포탄 %d, 연료 %d, 자재 %d" % [
         int(Supply.PERIOD), zone.income.x, zone.income.y, zone.income.z,
         Supply.ZONE_MATERIALS]

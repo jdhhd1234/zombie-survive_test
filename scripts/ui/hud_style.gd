@@ -1,26 +1,25 @@
 class_name HudStyle
 extends RefCounted
-## HUD 공통 모양: 어두운 청색 패널, 제목 글씨, 납작한 단추, 상태 막대.
+## HUD 공통 모양: 숯색 창과 금색 강조, 제목 글씨, 납작한 단추, 상태 막대.
 
-const PANEL_COLOR := Color(0.035, 0.05, 0.07, 0.86)
-const BORDER_COLOR := Color(0.27, 0.38, 0.46, 0.75)
-const BUTTON_COLOR := Color(0.1, 0.14, 0.18, 0.92)
-const TITLE_COLOR := Color(0.62, 0.8, 0.9)
-const TEXT_COLOR := Color(0.86, 0.9, 0.92)
-const DIM_COLOR := Color(0.55, 0.62, 0.67)
-const ACCENT := Color(1.0, 0.82, 0.35)
+const PANEL_COLOR := Color(0.055, 0.052, 0.046, 0.92)
+const BORDER_COLOR := Color(0.38, 0.33, 0.22, 0.75)
+const BUTTON_COLOR := Color(0.115, 0.108, 0.092, 0.95)
+const TITLE_COLOR := Color(0.95, 0.9, 0.78)
+const TEXT_COLOR := Color(0.91, 0.89, 0.84)
+const DIM_COLOR := Color(0.6, 0.57, 0.5)
+const ACCENT := Color(0.93, 0.72, 0.3)
 const ALARM_COLOR := Color(1.0, 0.38, 0.3)
 const GOOD_COLOR := Color(0.5, 0.88, 0.58)
 const MOVE_COLOR := Color(0.5, 0.8, 1.0)
 const FIGHT_COLOR := Color(1.0, 0.6, 0.4)
-const CORNER: int = 4
+const CORNER: int = 2
 const SMALL: int = 12
 
 
 static func make_theme() -> Theme:
     var theme := Theme.new()
-    var panel := _box(PANEL_COLOR, BORDER_COLOR, 8.0)
-    panel.border_width_top = 2
+    var panel := _box(PANEL_COLOR, BORDER_COLOR, 9.0)
     theme.set_stylebox("panel", "PanelContainer", panel)
     theme.set_font_size("font_size", "Label", 14)
     theme.set_font_size("font_size", "Button", 13)
@@ -33,13 +32,51 @@ static func make_theme() -> Theme:
     theme.set_stylebox("disabled", "Button",
             _box(Color(BUTTON_COLOR, 0.45), Color.TRANSPARENT, 4.0))
     theme.set_stylebox("hover", "Button",
-            _box(BUTTON_COLOR.lightened(0.1), TITLE_COLOR, 4.0))
+            _box(BUTTON_COLOR.lightened(0.09), Color(ACCENT, 0.7), 4.0))
     var pressed := _box(Color(0.27, 0.23, 0.1, 0.95), ACCENT, 4.0)
     theme.set_stylebox("pressed", "Button", pressed)
     theme.set_stylebox("hover_pressed", "Button", pressed)
     theme.set_stylebox("panel", "TooltipPanel",
             _box(Color(PANEL_COLOR, 0.97), BORDER_COLOR, 6.0))
     return theme
+
+
+## 위 막대의 감염 현황처럼 색을 띤 알약 모양 바탕
+static func pill(color: Color) -> StyleBoxFlat:
+    var box := _box(Color(color, 0.2), Color(color, 0.75), 4.0)
+    box.set_corner_radius_all(14)
+    box.content_margin_left = 14.0
+    box.content_margin_right = 14.0
+    return box
+
+
+static func icon_box(color: Color) -> StyleBoxFlat:
+    return _box(Color(color, 0.16), Color(color, 0.5), 3.0)
+
+
+## 얇은 가로줄
+static func rule() -> ColorRect:
+    var line := ColorRect.new()
+    line.color = Color(ACCENT, 0.45)
+    line.custom_minimum_size = Vector2(0.0, 1.0)
+    line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    return line
+
+
+## 큰 값 아래에 작은 이름을 단 칸. 값 글자를 돌려준다.
+static func stat(parent: Control, text: String) -> Label:
+    var column := VBoxContainer.new()
+    column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    column.add_theme_constant_override("separation", 0)
+    parent.add_child(column)
+    var value := Label.new()
+    value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    value.add_theme_color_override("font_color", ACCENT)
+    column.add_child(value)
+    var note := small(text)
+    note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(note)
+    return value
 
 
 static func selection_box() -> StyleBoxFlat:

@@ -13,10 +13,26 @@ const DIRT_COLOR := Color(0.24, 0.19, 0.14)
 const BLACK_SMOKE := Color(0.13, 0.12, 0.115, 0.6)
 const GORE_COLOR := Color(0.5, 0.05, 0.03)
 const ACID_COLOR := Color(0.75, 0.9, 0.2)
+const EMBER_COLOR := Color(1.0, 0.5, 0.12)
+const SCORCH_COLOR := Color(0.05, 0.045, 0.04, 0.85)
+const MAX_SCORCHES: int = 48
 const LIGHT_TIME: float = 0.18
+const LIGHT_ENERGY: float = 6.0
+# 항공 폭탄의 섬광과 떨어진 자리에 남는 불
+const BOMB_FLASH_TIME: float = 0.6
+const BOMB_FLASH_ENERGY: float = 14.0
+const BOMB_BURN_TIME: float = 9.0
+const BOMB_SMOKE := Color(0.17, 0.15, 0.135, 0.82)
+const WALL_COLOR := Color(0.44, 0.37, 0.28, 0.85)
+# 버섯구름의 갓이 피어나는 때와, 반지름에 대한 높이
+const CAP_REACH: float = 20.0  # 이보다 큰 폭탄만 갓이 핀다
+const CAP_DELAY: float = 0.4
+const CAP_RISE: float = 1.25
 const RING_TIME: float = 0.45
 
 var _soft_texture: GradientTexture2D
+var _scorches: Array[MeshInstance3D] = []
+var _marked: int = 0
 
 
 func _ready() -> void:
@@ -60,6 +76,102 @@ func explode(at: Vector3) -> void:
     var dirt := _dirt(center)
     _aim(dirt, Vector3.UP, 50.0, 8.0, 18.0)
     _flash(center + Vector3.UP, 26.0)
+
+
+## 기관포탄이나 미사일처럼 작은 폭발
+func explode_small(at: Vector3) -> void:
+    var center := at + Vector3.UP * 0.5
+    var fire := _puff(center, FIRE_COLOR, 10, 0.28, 1.7, 2)
+    _aim(fire, Vector3.UP, 85.0, 2.0, 7.0)
+    var smoke := _puff(center, SMOKE_COLOR, 8, 1.2, 2.0)
+    _aim(smoke, Vector3.UP, 60.0, 1.0, 4.0)
+    _aim(_chunks(center, DIRT_COLOR, 7, 0.16), Vector3.UP, 55.0, 4.0, 11.0)
+
+
+## 항공 폭탄. reach는 피해 반지름이고, 클수록 불기둥, 버섯구름, 흔들림이 크다.
+func explode_bomb(at: Vector3, reach: float) -> void:
+    var size := reach / 8.0
+    var center := at + Vector3.UP * 2.0
+    _fireball(center, size)
+    # 불기둥이 솟고 그 뒤로 검은 연기가 버섯처럼 오른다.
+    var pillar := _puff(center, FIRE_COLOR, 26, 1.1, 3.4 * size, 2)
+    _aim(pillar, Vector3.UP, 13.0, 9.0 * size, 21.0 * size)
+    pillar.damping_min = 8.0 * size
+    pillar.damping_max = 14.0 * size
+    var column := _puff(center, BOMB_SMOKE, 34, 9.0, 6.5 * size)
+    _aim(column, Vector3.UP, 9.0, 4.0 * size, 17.0 * size)
+    column.damping_min = 5.0 * size
+    column.damping_max = 6.0 * size
+    var cloud := _puff(center, BOMB_SMOKE, 24, 7.0, 7.5 * size)
+    _aim(cloud, Vector3.UP, 75.0, 3.0 * size, 9.0 * size)
+    cloud.damping_min = 4.0 * size
+    cloud.damping_max = 6.0 * size
+    if reach > CAP_REACH:
+        var cap := create_tween()
+        cap.tween_interval(CAP_DELAY)
+        cap.tween_callback(_mushroom_cap.bind(
+                at + Vector3.UP * reach * CAP_RISE, size))
+    # 먼지가 땅을 훑으며 고리처럼 밀려난다.
+    var wall := _puff(
+            at + Vector3.UP * 1.5, WALL_COLOR, 60, 4.2, 5.4 * size)
+    _aim(wall, Vector3.RIGHT, 180.0, reach * 1.5, reach * 2.1)
+    wall.flatness = 1.0
+    wall.damping_min = reach * 0.9
+    wall.damping_max = reach * 1.2
+    _aim(_chunks(center, DIRT_COLOR, 46, 0.2 * size), Vector3.UP, 48.0,
+            9.0 * size, 17.0 * size)
+    _aim(_chunks(center, EMBER_COLOR, 26, 0.12 * size, true), Vector3.UP,
+            62.0, 8.0 * size, 16.0 * size)
+    _shockwave(at, reach * 1.5)
+    _shockwave(at + Vector3.UP * reach * 0.12, reach * 0.9)
+    _flash(center + Vector3.UP * reach * 0.3, reach * 6.0,
+            BOMB_FLASH_ENERGY, BOMB_FLASH_TIME)
+    _scorch(at, reach * 0.75)
+    burn(at + Vector3.UP * 0.6, BOMB_BURN_TIME)
+    shook.emit(at, 0.55 * size)
+
+
+## 기둥 꼭대기에서 옆으로 퍼지는 버섯구름의 갓. 속에는 아직 불이 있다.
+func _mushroom_cap(at: Vector3, size: float) -> void:
+    var fire := _puff(at, FIRE_COLOR, 14, 0.9, 5.0 * size, 2)
+    _aim(fire, Vector3.UP, 180.0, 1.0 * size, 4.0 * size)
+    fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+    fire.emission_sphere_radius = 2.6 * size
+    var cap := _puff(at, BOMB_SMOKE, 34, 9.0, 8.5 * size)
+    _aim(cap, Vector3.RIGHT, 180.0, 3.0 * size, 9.0 * size)
+    cap.flatness = 0.75
+    cap.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+    cap.emission_sphere_radius = 2.0 * size
+    cap.damping_min = 3.0 * size
+    cap.damping_max = 5.0 * size
+
+
+## 폭탄이 떨어진 자리의 그을음. 오래된 것부터 지운다.
+func _scorch(at: Vector3, reach: float) -> void:
+    var material := StandardMaterial3D.new()
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.albedo_color = SCORCH_COLOR
+    material.albedo_texture = _soft_texture
+    var plane := PlaneMesh.new()
+    plane.size = Vector2.ONE * reach * 2.0
+    plane.material = material
+    var mark := MeshInstance3D.new()
+    mark.mesh = plane
+    mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    # 겹친 자국끼리 깜빡이지 않게 조금씩 높인다.
+    mark.position = Vector3(at.x, 0.07 + 0.002 * (_marked % MAX_SCORCHES),
+            at.z)
+    add_child(mark)
+    _marked += 1
+    _scorches.append(mark)
+    if _scorches.size() > MAX_SCORCHES:
+        _scorches.pop_front().queue_free()
+
+
+## 미사일 꼬리의 연기 한 점
+func smoke_dot(at: Vector3) -> void:
+    _aim(_puff(at, SMOKE_COLOR, 3, 1.4, 1.6), Vector3.UP, 180.0, 0.0, 0.6)
 
 
 ## 전차가 부서지거나 세워 둔 차가 터질 때
@@ -208,14 +320,18 @@ func _dirt(at: Vector3) -> CPUParticles3D:
 
 ## 튀어 올랐다가 떨어지는 덩어리
 func _chunks(
-        at: Vector3, color: Color, amount: int, size: float
+        at: Vector3, color: Color, amount: int, size: float,
+        glowing: bool = false
 ) -> CPUParticles3D:
     var material := StandardMaterial3D.new()
+    if glowing:
+        material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     material.albedo_color = color
     var box := BoxMesh.new()
     box.size = Vector3.ONE * size
     box.material = material
-    var particles := _burst(at, box, amount, 1.6)
+    # 크게 튀는 덩어리일수록 오래 난다.
+    var particles := _burst(at, box, amount, 1.6 + size * 0.7)
     particles.gravity = Vector3.DOWN * 18.0
     particles.scale_amount_min = 0.5
     particles.scale_amount_max = 1.5
@@ -239,13 +355,16 @@ func _burst(
     return particles
 
 
-func _flash(at: Vector3, reach: float) -> void:
+func _flash(
+        at: Vector3, reach: float, energy: float = LIGHT_ENERGY,
+        time: float = LIGHT_TIME
+) -> void:
     var light := OmniLight3D.new()
     light.light_color = FIRE_COLOR
-    light.light_energy = 6.0
+    light.light_energy = energy
     light.omni_range = reach
     light.position = at
     add_child(light)
     var tween := create_tween()
-    tween.tween_property(light, "light_energy", 0.0, LIGHT_TIME)
+    tween.tween_property(light, "light_energy", 0.0, time)
     tween.tween_callback(light.queue_free)

@@ -6,7 +6,7 @@ extends RefCounted
 # 구역의 수. 무리 번호(Balance.SURVIVOR_GROUP_BASE)가 겹치므로 29개까지다.
 const COUNT: int = 12
 # 도시 전체의 수. 구역의 넓이, 종류, 기지에서의 거리에 따라 나눈다.
-const TOTAL_ZOMBIES: int = 10000
+const TOTAL_ZOMBIES: int = 50000
 const TOTAL_SURVIVORS: int = 600
 # 기지에서 가장 가까운 곳과 먼 곳의 좀비 밀도 배율. 멀수록 어렵다.
 const NEAR_DENSITY: float = 0.6
@@ -62,6 +62,11 @@ const KINDS: Dictionary = {
         "name": "교회 마을", "use": MapGenerator.USE_HOUSES,
         "landmark": "buildings/church", "near": 0.9, "rail": 0.0,
         "zombies": 0.6, "survivors": 0.9, "income": Vector3i(50, 0, 5),
+    },
+    &"park": {
+        "name": "공원", "use": MapGenerator.USE_PARK,
+        "landmark": "", "near": 0.6, "rail": 0.0,
+        "zombies": 0.6, "survivors": 0.4, "income": Vector3i(50, 0, 5),
     },
     &"shops": {
         "name": "상업지구", "use": MapGenerator.USE_COMMERCIAL,

@@ -47,3 +47,11 @@
 
 - 좀비 `boomer`, `fester`: `zombie_rig.glb`의 뼈를 새 몸의 관절로 옮겨 동작을 그대로 쓴다. `flybat`은 스크립트가 날개 뼈대와 동작을 만든다.
 - 차량 `stryker`, `bradley`: 차체, 바퀴, 포탑, 기관포(무기 스테이션)로 나눈다. 크기는 공개된 제원(M1126 길이 6.95m, M2A3 길이 6.55m)을 따랐다.
+
+# 텍사스 점령전 에셋
+
+2026-12-26에 만들었다. `build_campaign.py`가 게임 규격에 맞춘다.
+
+- 받은 모델: `f16`, `f15e`, `engineer_vehicle`. 프로젝트 주인이 준 Meshy 모델(각각 `F_16_Fighting_Falcon`, `Ocean_Sentinel`, `Supply`)이다. 원본은 33~158MB라 저장소에 넣지 않고, `reduce_source.py`로 줄인 것을 `<이름>_source.glb`로 남겼다.
+- 직접 생성: `control_tower`, `hangar`, `fort_hq`. text_to_image(nano-banana-2-lite)와 image_to_3d(meshy-t2.5, meshy-n1)로 에셋마다 18크레딧을 썼다. 지역 풍경 그림 3장(9크레딧)은 배경이 지워져 쓰지 않았다.
+- `t90_source.glb`는 6차에서 T-90을 빼면서 쓰지 않는다. 게임용 모델은 지웠다.

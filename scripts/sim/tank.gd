@@ -6,11 +6,9 @@ extends RefCounted
 ## 좀비가 두드리거나 부머가 터지면 내구도(health)가 준다. 0이면 폭발한다.
 ## 사격은 병사와 같이 건물에 막히지 않는다.
 
-const CANNON_MIN_RANGE: float = 15.0
 const CANNON_MAX_RANGE: float = 250.0
 # 스스로 쏘는 거리. 병사 사거리(70m)와 비슷하게 두어 먼 무리를 깨우지 않는다.
 const AUTO_RANGE: float = 75.0
-const CLUSTER_SIZE: int = 4
 const CLUSTER_SAMPLES: int = 8
 
 const ACCELERATION: float = 5.0
@@ -34,6 +32,8 @@ const DIG_RATE: float = 1.3
 const CRUSH_SPEED: float = 1.0
 const CRUSH_RADIUS: float = 2.4
 const CRUSH_DAMAGE: float = 1000.0
+# 시체 더미에 막혀도 이만큼은 움직여 스스로 빠져나올 수 있다
+const MIN_PACE: float = 0.05
 const AIM_ASSIST: float = 4.0  # 직접 조종: 조준점에서 이 안의 좀비를 겨눈다
 # 부서질 때의 폭발
 const WRECK_RADIUS: float = 7.5
@@ -62,7 +62,14 @@ var manual_aim := Vector3.ZERO
 var trigger: bool = false
 var health: float
 var passengers: Array[Squad] = []  # Transport가 태우고 내린다
-var working: bool = false  # Construction이 켠다
+var working: bool = false  # Construction과 TankForce.repair가 켠다
+var mended: bool = false  # 정비를 받는 중
+var cannon: Magazine
+var belt: Magazine
+var dry: bool = false  # 탄이 떨어졌다고 이미 알렸다
+# 차체 앞과 뒤에 쌓인 시체 수(CorpseSystem.get_loads)
+var corpses_ahead: int = 0
+var corpses_behind: int = 0
 var work_point := Vector3.ZERO
 
 var _coax := MachineGun.new(TankShot.Kind.COAX, 0.1, 20, 50.0, 0.55)
@@ -75,6 +82,7 @@ var _has_roof_aim: bool = false
 var _shell_points: PackedVector3Array = []
 var _shell_times: PackedFloat32Array = []
 var _dig: float = 0.0
+var _clip: int
 
 
 func _init(tank_spec: TankSpec, start: Vector3, facing: float) -> void:
@@ -83,9 +91,9 @@ func _init(tank_spec: TankSpec, start: Vector3, facing: float) -> void:
     heading = facing
     health = spec.health
     _rng.seed = hash(spec.model)
-    if spec.autocannon:
-        _coax = MachineGun.new(TankShot.Kind.COAX, 0.3, 10, 130.0, 0.8)
-        _coax.radius = 1.6
+    cannon = Magazine.new(spec.cannon_rounds, spec.cannon_price)
+    belt = Magazine.new(spec.belt, 1)
+    _clip = spec.clip
 
 
 func forward() -> Vector3:
@@ -108,11 +116,20 @@ func is_moving() -> bool:
     return not path.is_empty()
 
 
+## 시체 더미가 깎는 속도. 쌓인 수의 제곱만큼 느려진다.
+func pace() -> float:
+    var load := corpses_ahead
+    if speed < 0.0 or (manual and throttle < 0.0):
+        load = corpses_behind
+    var share := float(load) / spec.corpse_limit
+    return maxf(MIN_PACE, 1.0 - share * share)
+
+
 func order_fire(point: Vector3) -> bool:
-    if not spec.armed or not spec.has_cannon:
+    if not spec.armed or not spec.has_cannon or cannon.is_empty():
         return false
     var distance := position.distance_to(point)
-    if distance < CANNON_MIN_RANGE or distance > CANNON_MAX_RANGE:
+    if distance < spec.min_range or distance > CANNON_MAX_RANGE:
         return false
     has_fire_order = true
     fire_order = point
@@ -126,8 +143,9 @@ func move(delta: float) -> void:
     var pitch_goal := 0.0
     if working:
         _dig += delta * DIG_RATE
-        turret_goal = (_bearing(work_point) - heading
-                + sin(_dig) * DIG_SWING)
+        turret_goal = sin(_dig) * DIG_SWING
+        if not spec.rear_arm:
+            turret_goal += _bearing(work_point) - heading
         pitch_goal = -absf(cos(_dig * 2.0)) * DIG_PITCH
     elif _has_aim:
         turret_goal = _bearing(_aim_point) - heading
@@ -164,22 +182,30 @@ func fight(crowd: CrowdSystem, delta: float) -> void:
         _has_roof_aim = true
     else:
         _has_roof_aim = false
-    if _has_roof_aim and not spec.autocannon and (trigger or not hand_held):
+    if _has_roof_aim and (trigger or not hand_held):
         if _off_aim(_roof_point, turret_yaw + roof_yaw) < GUN_AIM:
-            _record(_roof.fire(
-                    crowd, position, _roof_point, AUTO_RANGE, _rng))
+            _fire_gun(_roof, crowd, _roof_point)
     if not spec.has_cannon:
         return
 
     _aim_cannon(zombies, nearest)
-    if _has_aim and reload <= 0.0 and _cannon_wanted(zombies):
+    var loaded := reload <= 0.0 and not cannon.is_empty()
+    if _has_aim and loaded and _cannon_wanted(zombies):
         if _off_aim(_aim_point, turret_yaw) < CANNON_AIM:
             _fire_cannon()
     # 동축기관총은 포탑이 보는 쪽에 있는 좀비만 쏜다.
     var ahead := _nearest(zombies, GUN_AIM)
     if ahead >= 0:
-        _record(_coax.fire(
-                crowd, position, _ground(zombies[ahead]), AUTO_RANGE, _rng))
+        _fire_gun(_coax, crowd, _ground(zombies[ahead]))
+
+
+func _fire_gun(gun: MachineGun, crowd: CrowdSystem, at: Vector3) -> void:
+    if belt.is_empty():
+        return
+    var shot := gun.fire(crowd, position, at, AUTO_RANGE, _rng)
+    if shot != null:
+        belt.use()
+        shots.append(shot)
 
 
 func _drive(delta: float) -> void:
@@ -208,6 +234,7 @@ func _drive(delta: float) -> void:
             if _must_stop_ahead():
                 goal_speed = minf(goal_speed,
                         sqrt(2.0 * ACCELERATION * offset.length()))
+    goal_speed *= pace()
     speed = move_toward(speed, goal_speed, ACCELERATION * 2.0 * delta)
     position += forward() * speed * delta
     left_track += speed * delta - turned * TRACK_HALF
@@ -233,8 +260,8 @@ func _aim_cannon(zombies: PackedVector2Array, nearest: int) -> void:
         _aim_point = fire_order
         _has_aim = true
         return
-    if reload <= 0.0:
-        if _has_aim and _count_around(zombies, _aim_point) >= CLUSTER_SIZE:
+    if reload <= 0.0 or _clip < spec.clip:
+        if _has_aim and _count_around(zombies, _aim_point) >= spec.cluster:
             return
         var cluster := _find_cluster(zombies)
         if cluster >= 0:
@@ -251,13 +278,18 @@ func _cannon_wanted(zombies: PackedVector2Array) -> bool:
         return trigger
     if has_fire_order:
         return true
-    return (position.distance_to(_aim_point) >= CANNON_MIN_RANGE
-            and _count_around(zombies, _aim_point) >= CLUSTER_SIZE)
+    return (position.distance_to(_aim_point) >= spec.min_range
+            and _count_around(zombies, _aim_point) >= spec.cluster)
 
 
 func _fire_cannon() -> void:
-    reload = spec.reload_time
-    has_fire_order = false
+    cannon.use()
+    _clip -= 1
+    reload = spec.clip_interval
+    if _clip <= 0 or cannon.is_empty():
+        _clip = spec.clip
+        reload = spec.reload_time
+        has_fire_order = false
     _shell_points.append(_aim_point)
     _shell_times.append(position.distance_to(_aim_point) / SHELL_SPEED)
     shots.append(TankShot.new(TankShot.Kind.CANNON, _aim_point, true))
@@ -271,7 +303,8 @@ func _land_shells(crowd: CrowdSystem, delta: float) -> void:
         var at := _shell_points[i]
         crowd.add_strike(
                 position, at, spec.blast_radius, spec.blast_damage, true)
-        shots.append(TankShot.new(TankShot.Kind.BLAST, at, true))
+        shots.append(TankShot.new(
+                TankShot.Kind.BLAST, at, true, spec.blast_radius))
         _shell_times.remove_at(i)
         _shell_points.remove_at(i)
 
@@ -317,11 +350,11 @@ func _nearest(zombies: PackedVector2Array, cone: float) -> int:
 ## 몇 마리를 뽑아 둘레에 좀비가 가장 많은 것을 고른다. 모자라면 -1
 func _find_cluster(zombies: PackedVector2Array) -> int:
     var best := -1
-    var best_count := CLUSTER_SIZE - 1
+    var best_count := spec.cluster - 1
     for sample in mini(CLUSTER_SAMPLES, zombies.size()):
         var i := _rng.randi_range(0, zombies.size() - 1)
         var point := _ground(zombies[i])
-        if position.distance_to(point) < CANNON_MIN_RANGE:
+        if position.distance_to(point) < spec.min_range:
             continue
         var count := _count_around(zombies, point)
         if count > best_count:
@@ -338,11 +371,6 @@ func _count_around(zombies: PackedVector2Array, point: Vector3) -> int:
         if center.distance_squared_to(zombie) < radius:
             count += 1
     return count
-
-
-func _record(shot: TankShot) -> void:
-    if shot != null:
-        shots.append(shot)
 
 
 func _off_aim(point: Vector3, yaw_from_hull: float) -> float:
