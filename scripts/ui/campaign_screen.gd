@@ -10,7 +10,8 @@ const LIST_WIDTH: float = 290.0
 const MARGIN: float = 14.0
 const MAX_THREAT: int = 5
 const MAP_CREDIT: String = (
-        "지도 자료 © OpenStreetMap contributors (ODbL)")
+        "지도 자료 © OpenStreetMap contributors (ODbL)"
+        + " · 라이선스: THIRD_PARTY_NOTICES.txt")
 
 var _map := TexasMap.new()
 var _library := AssetLibrary.new()

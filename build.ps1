@@ -57,5 +57,9 @@ if ($Platform -eq 'web') {
     Invoke-Native -FailMessage 'Web export failed' {
         & $Godot --headless --path $root "--export-$mode" Web "$root\build\web\index.html"
     }
+    # The licenses require these notices to travel with every copy.
+    Copy-Item "$root\LICENSE" "$root\build\web\LICENSE.txt"
+    Copy-Item "$root\THIRD_PARTY_NOTICES.md" "$root\build\web\THIRD_PARTY_NOTICES.txt"
+    Copy-Item "$root\licenses\GODOT_ENGINE.txt", "$root\assets\fonts\OFL.txt" "$root\build\web"
     if ($Serve) { python -m http.server 8060 --bind 127.0.0.1 --directory "$root\build\web" }
 }

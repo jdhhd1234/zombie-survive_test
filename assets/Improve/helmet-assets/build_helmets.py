@@ -486,12 +486,8 @@ def studio(collections):
     backdrop = emission("Background", (.033,.045,.061))
     panel = emission("Card", (.052,.069,.085))
     hairline = emission("Divider", (.17,.23,.27))
-    fonts = Path("C:/Windows/Fonts")
-    regular = bpy.data.fonts.load(str(fonts/"segoeui.ttf"), check_existing=True) if (fonts/"segoeui.ttf").is_file() else None
-    bold = bpy.data.fonts.load(str(fonts/"segoeuib.ttf"), check_existing=True) if (fonts/"segoeuib.ttf").is_file() else None
-    for font in [regular, bold]:
-        if font:
-            font.pack()
+    # Blender's own font: Windows fonts may not be redistributed in the .blend.
+    regular = bold = None
 
     def rectangle(name, x, y, w, h, z, mat):
         vertices = [(x+dx*w/2,y+dy*h/2,z) for dx,dy in [(-1,-1),(1,-1),(1,1),(-1,1)]]

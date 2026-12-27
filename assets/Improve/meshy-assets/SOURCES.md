@@ -19,6 +19,10 @@
 | watchtower | https://www.meshy.ai/ko/posts/01a16ff6-4060-75cb-8c5a-f20679d057bd |
 | crate_stack | https://www.meshy.ai/ko/posts/019e9594-b9e5-7bac-bfc4-90576c0c46e0 |
 
+# Meshy로 직접 생성한 병사, 좀비, 방벽
+
+2026-12-23에 만들었다. 원본은 `infantry_source.glb`, `engineer_source.glb`, `zombie_source.glb`, `gabion_source.glb`, `sandbags_source.glb`이다.
+
 # Meshy로 직접 생성한 전차
 
 2026-12-23에 text_to_image로 그림을 만들고 image_to_3d(meshy-smart-topology-latest, meshy-n1)로 바꿨다. 원본은 `m1a2_source.glb`, `t90_source.glb`이고 `build_meshy_tanks.py`가 포탑, 포신, 옥상 기총, 바퀴로 나눈다.
@@ -52,6 +56,6 @@
 
 2026-12-26에 만들었다. `build_campaign.py`가 게임 규격에 맞춘다.
 
-- 받은 모델: `f16`, `f15e`, `engineer_vehicle`. 프로젝트 주인이 준 Meshy 모델(각각 `F_16_Fighting_Falcon`, `Ocean_Sentinel`, `Supply`)이다. 원본은 33~158MB라 저장소에 넣지 않고, `reduce_source.py`로 줄인 것을 `<이름>_source.glb`로 남겼다.
+- 받은 모델: `f16`, `f15e`, `engineer_vehicle`. **라이선스 미확인.** 2026-12-27에 대조한 Meshy 계정의 생성 기록에 없다. 프로젝트 주인이 준 Meshy 모델(각각 `F_16_Fighting_Falcon`, `Ocean_Sentinel`, `Supply`)이다. 원본은 33~158MB라 저장소에 넣지 않고, `reduce_source.py`로 줄인 것을 `<이름>_source.glb`로 남겼다.
 - 직접 생성: `control_tower`, `hangar`, `fort_hq`. text_to_image(nano-banana-2-lite)와 image_to_3d(meshy-t2.5, meshy-n1)로 에셋마다 18크레딧을 썼다. 지역 풍경 그림 3장(9크레딧)은 배경이 지워져 쓰지 않았다.
 - `t90_source.glb`는 6차에서 T-90을 빼면서 쓰지 않는다. 게임용 모델은 지웠다.
