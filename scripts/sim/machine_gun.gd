@@ -13,6 +13,7 @@ var burst: int
 var damage: float
 var accuracy: float
 var radius: float = HIT_RADIUS  # 기관포탄은 둘레까지 다치게 한다
+var explosive: bool = false  # 터지는 탄은 빗나가도 떨어진 곳을 다치게 한다
 
 var _cooldown: float = 0.0
 var _fired: int = 0
@@ -61,7 +62,8 @@ func fire(
     if not hit:
         at += Vector3(rng.randf_range(-1.0, 1.0), 0.0,
                 rng.randf_range(-1.0, 1.0)) * MISS_SPREAD
-        dealt = 0.0
-    if hit or loud:
+        if not explosive:
+            dealt = 0.0
+    if dealt > 0.0 or loud:
         crowd.add_strike(from, at, radius, dealt, loud)
     return TankShot.new(kind, at, hit)

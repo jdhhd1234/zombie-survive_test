@@ -253,6 +253,20 @@ godot::PackedVector2Array CrowdSystem::getZombiesNear(const godot::Vector3& cent
     return found;
 }
 
+godot::PackedVector3Array CrowdSystem::findAirTargets(const godot::Vector3& from, float heading, float arc,
+    float range)
+{
+    godot::PackedVector3Array found;
+    ERR_FAIL_COND_V(range <= 0.0f, found);
+    const AirTargets targets = airGunner.pick(crowd, from.x, from.z, heading, arc, range);
+    if (targets.clusterCount > 0)
+    {
+        found.push_back(godot::Vector3(targets.nearestX, targets.nearestGap, targets.nearestZ));
+        found.push_back(godot::Vector3(targets.clusterX, static_cast<float>(targets.clusterCount), targets.clusterZ));
+    }
+    return found;
+}
+
 godot::PackedVector3Array CrowdSystem::findPath(const godot::Vector3& from, const godot::Vector3& to)
 {
     godot::PackedVector3Array points;
@@ -472,6 +486,8 @@ void CrowdSystem::_bind_methods()
         &CrowdSystem::addStrike, DEFVAL(false));
     ClassDB::bind_method(D_METHOD("get_zombies_near", "center", "radius"), &CrowdSystem::getZombiesNear);
     ClassDB::bind_method(D_METHOD("get_kind_near", "kind", "center", "radius"), &CrowdSystem::getKindNear);
+    ClassDB::bind_method(D_METHOD("find_air_targets", "from", "heading", "arc", "range"),
+        &CrowdSystem::findAirTargets);
     ClassDB::bind_method(D_METHOD("find_path", "from", "to"), &CrowdSystem::findPath);
     ClassDB::bind_method(D_METHOD("set_group_skill", "group", "skill"), &CrowdSystem::setGroupSkill);
     ClassDB::bind_method(D_METHOD("set_combat_seed", "seed"), &CrowdSystem::setCombatSeed);

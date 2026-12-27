@@ -127,15 +127,23 @@ func _draw_vehicles() -> void:
         _draw_tag(_screen(tank.position + Vector3.UP * 5.0),
                 tank.spec.display_name, color, 13)
     var support: FireSupport = _main.support
-    for heli: Helicopter in [support.gunship, support.transport]:
-        if heli.phase == Helicopter.Phase.PARKED:
+    for heli in support.helis():
+        var chosen: bool = _main.heli_selection.has(heli)
+        if heli.phase == Helicopter.Phase.PARKED and not chosen:
             continue
+        var color := SAFE
+        if chosen:
+            color = CHOSEN
+            if (heli.mission == Helicopter.Mission.PATROL
+                    and heli.phase == Helicopter.Phase.WORKING):
+                _draw_ground_circle(heli.target, 4.0, CHOSEN)
         var text := "공격 헬기"
-        if heli == support.transport:
+        if not heli.attack:
             text = "수송 헬기"
             if heli.aboard > 0:
                 text += " %d명" % heli.aboard
-        _draw_tag(_screen(heli.position + Vector3.UP * 7.0), text, SAFE, 13)
+        _draw_tag(_screen(heli.position + Vector3.UP * 7.0), text, color,
+                13)
 
 
 func _draw_jets() -> void:

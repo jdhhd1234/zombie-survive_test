@@ -2,9 +2,12 @@ class_name AirView
 extends Node3D
 ## 지원 전력을 그린다: 헬기와 로터, 강습 줄, 곡사포 화염, 포탄 폭발.
 
-const MODELS: Array[String] = [
-    "vehicles/attack_heli", "vehicles/transport_heli",
-]
+const ATTACK_MODEL: String = "vehicles/attack_heli"
+const TRANSPORT_MODEL: String = "vehicles/transport_heli"
+const ROCKET_SIZE := Vector3(0.22, 0.22, 1.8)
+const ROCKET_COLOR := Color(1.0, 0.75, 0.4)
+const TRAIL_STEP: float = 0.035
+const BURST_STEP: int = 3  # 기관포탄 몇 발마다 작은 폭발을 그릴지
 const ROTOR_RATE: float = 26.0
 const SPIN_UP: float = 0.5  # 로터가 다 돌기까지 초당 비율
 const TILT: float = 0.22
@@ -12,7 +15,10 @@ const HOWITZER_MUZZLE := Vector3(4.0, 4.0, 0.0)
 const PAD_COLOR := Color(0.2, 0.21, 0.22)
 const PAD_MARK := Color(0.85, 0.75, 0.35)
 
-var _rigs: Array[Rig] = []
+var _rigs: Dictionary = {}  # Helicopter -> Rig
+var _rockets: Dictionary = {}  # Helicopter.Missile -> 노드
+var _trail: float = 0.0
+var _rounds: int = 0
 var _gunfire: GunfireView
 var _blasts := BlastView.new()
 var _next_gun: int = 0
@@ -34,18 +40,32 @@ func _ready() -> void:
 
 func setup(support: FireSupport, gunfire: GunfireView) -> void:
     _gunfire = gunfire
-    for model in MODELS:
-        _rigs.append(_make_rig(model))
-    for heli: Helicopter in [support.gunship, support.transport]:
-        add_pad(heli.pad)
+    for pad in support.pads:
+        add_pad(pad)
 
 
 func refresh(support: FireSupport, delta: float) -> void:
-    _pose(support.gunship, _rigs[0], delta)
-    _pose(support.transport, _rigs[1], delta)
-    for shot in support.gunship.shots:
-        _show_shot(support.gunship, shot)
-    support.gunship.shots.clear()
+    var flying: Dictionary = {}
+    _trail -= delta
+    for heli in support.helis():
+        if not _rigs.has(heli):
+            var model := TRANSPORT_MODEL
+            if heli.attack:
+                model = ATTACK_MODEL
+            _rigs[heli] = _make_rig(model)
+        _pose(heli, _rigs[heli], delta)
+        for shot in heli.shots:
+            _show_shot(heli, shot)
+        heli.shots.clear()
+        for missile in heli.missiles:
+            flying[missile] = true
+            _show_rocket(missile)
+    if _trail <= 0.0:
+        _trail = TRAIL_STEP
+    for missile: Helicopter.Missile in _rockets.keys():
+        if not flying.has(missile):
+            _rockets[missile].queue_free()
+            _rockets.erase(missile)
     for i in support.fired:
         var gun := Scenario.HOWITZERS[_next_gun % Scenario.HOWITZERS.size()]
         _next_gun += 1
@@ -68,7 +88,8 @@ func _pose(heli: Helicopter, rig: Rig, delta: float) -> void:
     rig.tail.rotate_x(ROTOR_RATE * 1.7 * rig.spin * delta)
     # 빨리 날수록 기수를 숙인다. 옆으로 도는 공격 비행에서는 숙이지 않는다.
     var lean := 0.0
-    if heli.manual or heli.phase != Helicopter.Phase.WORKING:
+    if (heli.manual or heli.phase != Helicopter.Phase.WORKING
+            or heli.mission == Helicopter.Mission.PATROL):
         lean = TILT * heli.speed / Helicopter.SPEED
     rig.tilt = lerpf(rig.tilt, lean, 1.0 - exp(-3.0 * delta))
     rig.root.transform = Transform3D(
@@ -82,11 +103,33 @@ func _show_shot(heli: Helicopter, shot: TankShot) -> void:
     if shot.kind == TankShot.Kind.BLAST:
         _blasts.explode(shot.at)
         _gunfire.sound.play(BattleSound.Kind.BLAST, shot.at)
-    else:
-        _gunfire.sound.play(BattleSound.Kind.MACHINE_GUN, heli.position)
+        return
+    _gunfire.sound.play(BattleSound.Kind.AUTOCANNON, heli.position)
+    _rounds += 1
+    if _rounds % BURST_STEP == 0:
+        _blasts.explode_small(shot.at)
     var ahead := Vector3(sin(heli.heading), 0.0, cos(heli.heading))
     var start := heli.position + ahead * 6.0 + Vector3.UP
     _gunfire.add_tracer(start, shot.at + Vector3.UP * 0.5, shot.hit)
+
+
+## 날아가는 로켓 한 발과 연기 꼬리
+func _show_rocket(missile: Helicopter.Missile) -> void:
+    if not _rockets.has(missile):
+        var box := BoxMesh.new()
+        box.size = ROCKET_SIZE
+        var glow := _flat(ROCKET_COLOR)
+        glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        box.material = glow
+        _rockets[missile] = _add_mesh(box, missile.from)
+        _rockets[missile].look_at_from_position(
+                missile.from, missile.to, Vector3(0.0, 1.0, 0.01))
+        _gunfire.sound.play(BattleSound.Kind.CANNON, missile.from)
+    var share := clampf(missile.time / missile.span, 0.0, 1.0)
+    var at := missile.from.lerp(missile.to, share)
+    _rockets[missile].position = at
+    if _trail <= 0.0:
+        _blasts.smoke_dot(at)
 
 
 func _make_rig(model: String) -> Rig:
@@ -128,11 +171,12 @@ func add_pad(at: Vector3) -> void:
         _add_mesh(bar, at + part[0] + Vector3.UP * 0.13)
 
 
-func _add_mesh(mesh: Mesh, at: Vector3) -> void:
+func _add_mesh(mesh: Mesh, at: Vector3) -> MeshInstance3D:
     var instance := MeshInstance3D.new()
     instance.mesh = mesh
     instance.position = at
     add_child(instance)
+    return instance
 
 
 func _flat(color: Color) -> StandardMaterial3D:

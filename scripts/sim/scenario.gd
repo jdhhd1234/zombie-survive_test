@@ -40,6 +40,26 @@ const HOWITZERS: Array[Vector3] = [
     Vector3(-20.0, 0.0, 47.0), Vector3(0.0, 0.0, 47.0),
     Vector3(20.0, 0.0, 47.0),
 ]
+# 원정대의 야영지. 포트 브래넌 기지 대신 완공된 FOB 하나와 이 소품이 놓인다
+const CAMP_FOB := Vector3(-43.0, 0.0, 0.0)
+# [모델, x, z, 방향]
+const CAMP: Array = [
+    ["props/military_tent", 8.0, -44.0, 90.0],
+    ["props/military_tent", 18.0, -44.0, 90.0],
+    ["props/military_tent", 28.0, -44.0, 90.0],
+    ["props/military_tent", 38.0, -44.0, 90.0],
+    ["vehicles/military_truck", -8.0, -44.0, 90.0],
+    ["vehicles/military_truck", -20.0, -44.0, 84.0],
+    ["vehicles/patrol_vehicle", 50.0, -40.0, 60.0],
+    ["props/crate_stack", -34.0, -26.0, 0.0],
+    ["props/crate_stack", -28.0, -30.0, 30.0],
+    ["props/barrel_cluster", -36.0, -32.0, 0.0],
+    ["props/crate_stack", 32.0, 45.0, 0.0],
+    ["props/sandbags", 58.0, -30.0, 90.0],
+    ["props/sandbags", 58.0, -22.0, 90.0],
+    ["props/sandbags", 58.0, 22.0, 90.0],
+    ["props/sandbags", 58.0, 30.0, 90.0],
+]
 
 
 ## region을 주면 그 지역의 실측 지도를 쓰고, 없으면 씨앗 번호로 도로망과 구역을
@@ -79,7 +99,7 @@ static func create_zones(map: CityMap) -> Array[Zone]:
     var zones: Array[Zone] = [
         Zone.new(BASE_ZONE, map.region.base_name, BASE_RECT, 0),
     ]
-    var zombies := ZoneRules.TOTAL_ZOMBIES
+    var zombies := map.region.zombie_count()
     var survivors := ZoneRules.TOTAL_SURVIVORS
     var outpost := map.region.outpost
     if outpost.is_empty() or map.survey == null:

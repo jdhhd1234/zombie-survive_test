@@ -5,8 +5,12 @@ extends RefCounted
 
 # 구역의 수. 무리 번호(Balance.SURVIVOR_GROUP_BASE)가 겹치므로 29개까지다.
 const COUNT: int = 12
+# 도시 전체의 좀비 수는 인구(Region)의 제곱근에 비례한다. 작전 지역은 도심 한 조각이라
+# 인구에 그대로 비례시키면 큰 도시가 모두 상한에 걸린다.
+const ZOMBIES_PER_ROOT: float = 42.0
+const MAX_ZOMBIES: int = 50000  # 컴퓨터가 감당하는 상한
+const ZOMBIE_ROUNDING: int = 100
 # 도시 전체의 수. 구역의 넓이, 종류, 기지에서의 거리에 따라 나눈다.
-const TOTAL_ZOMBIES: int = 50000
 const TOTAL_SURVIVORS: int = 600
 # 기지에서 가장 가까운 곳과 먼 곳의 좀비 밀도 배율. 멀수록 어렵다.
 const NEAR_DENSITY: float = 0.6

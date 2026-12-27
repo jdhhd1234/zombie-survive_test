@@ -9,6 +9,7 @@ uniform vec2 origin;
 uniform vec2 extent;
 uniform vec3 dry_tint : source_color = vec3(1.0, 0.95, 0.88);
 uniform vec3 lush_tint : source_color = vec3(0.8, 0.88, 0.76);
+uniform float bare_share = 0.0;
 varying vec2 place;
 
 void vertex() {
@@ -27,7 +28,7 @@ void fragment() {
 	grass *= mix(dry_tint, lush_tint, mask.b);
 	vec3 dirt = mix(texture(dirt_tex, place / 11.0).rgb, texture(dirt_tex, turned / 37.0).rgb, 0.5);
 	// 밝은 곳부터 흙이 드러나게 해 경계를 얼룩지게 한다.
-	float bare = smoothstep(0.35, 0.65, mask.g + (dirt.r - 0.5) * 0.7);
+	float bare = smoothstep(0.35, 0.65, mask.g + bare_share + (dirt.r - 0.5) * 0.7);
 	vec3 color = mix(grass, dirt, bare);
 	color = mix(color, texture(concrete_tex, place / 12.0).rgb, smoothstep(0.3, 0.9, mask.r + (grass.g - 0.35) * 0.5));
 	ALBEDO = color;

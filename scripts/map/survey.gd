@@ -134,9 +134,12 @@ func _fit(
         map: CityMap, at: Vector2, yaw: float, size: Vector2,
         choices: Array, rng: RandomNumberGenerator
 ) -> bool:
+    var tallest: float = RegionLook.TALLEST.get(map.region.id, INF)
     var fits: Array = []  # [어긋난 정도, 모델, 90도 돌리는지]
     for model: String in choices:
         var foot := map.model_size(model)
+        if foot.y > tallest:
+            continue
         for turned: bool in [false, true]:
             var wide := foot.x
             var deep := foot.z

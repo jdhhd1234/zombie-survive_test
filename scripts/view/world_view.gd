@@ -12,6 +12,7 @@ const INFESTED := Color(0.75, 0.16, 0.1)
 const CONTROLLED := Color(0.25, 0.65, 0.4)
 const CRISIS := Color(1.0, 0.65, 0.15)
 const BORDER_WIDTH: float = 0.7
+const BASE_NODE: NodePath = ^"Map/포트 브래넌 기지"
 const CONCRETE := Color(0.37, 0.38, 0.38)
 
 # 같은 모델이라도 이만한 칸마다 나눠 그려 화면 밖의 도시는 건너뛴다.
@@ -69,11 +70,14 @@ var _plants: Array[MultiMesh] = []  # 시설을 지을 때 베어 내는 식물
 func build(
         zones: Array[Zone], library: AssetLibrary, map: CityMap = null
 ) -> void:
+    var is_home := map == null or map.region.is_home
+    if not is_home and has_node(BASE_NODE):
+        get_node(BASE_NODE).free()
     for zone in zones:
-        _add_zone_ground(zone)
+        _add_zone_ground(zone, is_home)
     _collect_from_scene($Map, false, false)
     if map != null:
-        _place_from_code()
+        _place_from_code(is_home)
         _add_terrain(map)
         _place_generated(map, library)
         _water = map.core.get_water_boxes()
@@ -222,7 +226,7 @@ func refresh(zones: Array[Zone]) -> void:
 
 
 ## 구역 바닥판과 상태를 알리는 테두리
-func _add_zone_ground(zone: Zone) -> void:
+func _add_zone_ground(zone: Zone, is_home: bool) -> void:
     var border := _flat(INFESTED)
     border.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     _overlays.append(border)
@@ -232,7 +236,7 @@ func _add_zone_ground(zone: Zone) -> void:
                 Vector2(size.x, BORDER_WIDTH), border)
         _add_plate(zone.center() + Vector3(size.x * side, 0.06, 0.0),
                 Vector2(BORDER_WIDTH, size.y), border)
-    if zone.id == Scenario.BASE_ZONE:
+    if zone.id == Scenario.BASE_ZONE and is_home:
         # 땅보다 높고 TerrainView의 길보다 낮아야 겹쳐 깨지지 않는다.
         _add_plate(zone.center() + Vector3.UP * 0.01, size, _flat(CONCRETE))
 
@@ -258,9 +262,13 @@ func _flat(color: Color) -> StandardMaterial3D:
 ## 반복문이나 규칙으로 놓을 것은 여기에 적는다. 에디터 배치에 더해진다.
 ## 예: for i in 5:
 ##         place("props/sandbags", Vector3(70, 0, i * 3.0), 90.0)
-func _place_from_code() -> void:
+func _place_from_code(is_home: bool) -> void:
     for at in Scenario.HOWITZERS:
         place("vehicles/howitzer", at, 90.0)
+    if is_home:
+        return
+    for part: Array in Scenario.CAMP:
+        place(part[0], Vector3(part[1], 0.0, part[2]), part[3])
 
 
 ## 맵 장면의 glb 노드를 배치 목록으로 옮기고 지운다. 같은 모델은 MultiMesh로

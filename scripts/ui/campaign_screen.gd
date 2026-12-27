@@ -37,7 +37,7 @@ func _ready() -> void:
     _build_list()
     _build_card()
     _build_credit()
-    var first := Region.WACO
+    var first := Region.ALPINE
     for id in Region.ORDER:
         if Campaign.is_open(id) and not Campaign.is_held(id):
             first = id
@@ -57,12 +57,13 @@ func _choose(id: StringName) -> void:
         _rows[row].set_pressed_no_signal(row == id)
     _picture.texture = load(PICTURES + id + ".jpg")
     _title.text = _chosen.display_name
-    _place.text = "텍사스 · %s" % _chosen.place
+    _place.text = "텍사스 · %s · 인구 %d명" % [
+        _chosen.place, _chosen.population]
     var zones := _chosen.zone_count
     if not _chosen.outpost.is_empty():
         zones += 1
     _values[0].text = "%d" % zones
-    _values[1].text = "%d" % ZoneRules.TOTAL_ZOMBIES
+    _values[1].text = "%d" % _chosen.zombie_count()
     _values[2].text = "%d" % ZoneRules.TOTAL_SURVIVORS
     _values[3].text = ("◆".repeat(_chosen.threat)
             + "◇".repeat(MAX_THREAT - _chosen.threat))
@@ -118,7 +119,7 @@ func _build_top() -> void:
     _status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     _status.text = "점령 %d/%d" % [Campaign.held.size(), Region.ORDER.size()]
     if Campaign.is_complete():
-        _status.text = "세 지역을 모두 되찾았다"
+        _status.text = "모든 지역을 되찾았다"
     row.add_child(_status)
     row.add_child(HudIcon.new(HudIcon.Kind.JET, 20.0, HudStyle.ACCENT))
     var air := Label.new()

@@ -10,12 +10,11 @@ signal tank_pressed(tank_id: int)
 signal support_pressed(kind: int)
 signal build_pressed(kind: int)
 signal produce_pressed(kind: int)
-signal pilot_pressed
 signal sortie_pressed(jet_id: int, munition: int)
 signal move_to_zone_pressed(zone_id: int)
 signal shell_zone_pressed(zone_id: int)
 signal rescue_pressed(zone_id: int)
-signal transport_pressed
+signal heli_pressed(index: int)
 
 const MAX_MESSAGES: int = 6
 const SIDE_WIDTH: float = 272.0
@@ -39,14 +38,18 @@ const SUPPLY_COLORS: Array[Color] = [
 ]
 const LOW_SUPPLY: Array[int] = [1500, 6, 15, 0]  # 이보다 적으면 붉게 보인다
 const HELP_TEXT: String = (
-        "좌클릭/드래그: 선택 (Shift 추가)      우클릭: 이동\n"
+        "승리: 구역의 좀비를 모두 잡거나, 살아 있는 생존자를 모두 구한다.\n"
+        + "(생존자 구조로 이기려면 잃은 사람보다 구한 사람이 많아야 한다)\n\n"
+        + "좌클릭/드래그: 선택 (Shift 추가)      우클릭: 이동\n"
         + "WASD, 휠 버튼 드래그: 화면 이동      Q/E: 회전      휠: 확대·축소\n"
         + "Space: 정지      1~3: 속도      M: 소리 끄기      H: 도움말\n\n"
         + "Z 포격   X 공격 헬기   C 공중 강습   V 생존자 구조 (누른 뒤 좌클릭)\n"
         + "5~9: 시설 건설 (누른 뒤 좌클릭)      T/Y/I/O/P: 차량 생산   U: 병력 훈련\n"
+        + "N 공격 헬기, 0 수송 헬기 배치: 헬기착륙장 하나에 한 대씩 늘어난다\n"
+        + "공격 헬기를 고르고 우클릭: 날아가며 스스로 싸운다 (헬기장 우클릭: 복귀)\n"
         + "J: 고른 전투기 출격 (누른 뒤 좌클릭)   K: 무장 바꾸기   L: 전투기 바꾸기\n"
         + "Tab: 고른 전차 직접 조종 (WASD 주행, 마우스 조준, 좌클릭 발사)\n"
-        + "G: 공격 헬기 직접 조종 (WASD 비행, 좌클릭 기관포, 우클릭 로켓)\n"
+        + "G: 고른 공격 헬기 직접 조종 (WASD 비행, 좌클릭 기관포, 우클릭 로켓)\n"
         + "항공 폭탄은 아군 병사, 차량, 생존자도 다치게 한다. 원 안을 비워라.\n"
         + "F: 전차 주포 지점 사격 (건물도 무너뜨린다)\n"
         + "병사를 고르고 장갑차 우클릭: 탑승      B: 고른 장갑차에서 하차\n\n"
@@ -163,10 +166,12 @@ func refresh(
     var hour := int(state.day_time / Balance.DAY_LENGTH * 24.0)
     _clock.text = "%d일차\n%02d:00" % [state.day, hour]
     var left := 0
+    var waiting := 0
     for zone in zones:
         left += zone.zombies
-    _infection.text = "남은 감염 %d    사살 %d    추격 %d" % [
-        left, state.zombies_killed, crowd.get_alerted_zombie_count()]
+        waiting += zone.survivors
+    _infection.text = "남은 감염 %d    남은 생존자 %d    구조 %d" % [
+        left, waiting, state.survivors_saved]
     _refresh_supply(state.supply, zones)
     for i in SPEEDS.size():
         _speed_buttons[i].set_pressed_no_signal(SPEEDS[i] == speed)
@@ -179,7 +184,8 @@ func refresh(
         state.zombies_killed, state.survivors_saved, state.survivors_lost,
         state.survivors_abandoned]
     if state.outcome == "win":
-        _outcome.text = "%s 점령\n%s" % [_region.text, result]
+        _outcome.text = "%s 점령\n%s\n%s" % [
+            _region.text, state.win_reason, result]
     elif state.outcome == "lose":
         _outcome.text = "작전 실패\n%s\n%s" % [state.loss_reason, result]
 
@@ -190,11 +196,11 @@ func refresh_tanks(tanks: Array[Tank], selection: TankSelection) -> void:
 
 func refresh_support(
         support: FireSupport, supply: Supply, pending: int,
-        zones: Array[Zone]
+        zones: Array[Zone], selection: HeliSelection
 ) -> void:
     _command.support.refresh(support, supply, pending)
     _card.refresh(zones, support, supply)
-    _helis.refresh(support)
+    _helis.refresh(support, selection)
 
 
 func refresh_air(force: AirForce, supply: Supply, aiming: bool) -> void:
@@ -303,8 +309,7 @@ func _build_dock(squads: Array[Squad]) -> void:
     _helis = HeliPanel.new()
     dock.add_child(_helis)
     _helis.setup()
-    _helis.pilot_pressed.connect(pilot_pressed.emit)
-    _helis.transport_pressed.connect(transport_pressed.emit)
+    _helis.heli_pressed.connect(heli_pressed.emit)
     dock.set_anchors_and_offsets_preset(
             Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE,
             int(MARGIN))

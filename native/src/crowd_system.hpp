@@ -6,6 +6,7 @@
 #include "crowd_mover.hpp"
 #include "nav_world.hpp"
 #include "unit_animator.hpp"
+#include "ai/air_gunner.hpp"
 #include "ai/cohesion_data.hpp"
 #include "ai/squad_cohesion.hpp"
 #include "ai/squad_combat.hpp"
@@ -74,6 +75,8 @@ public:
     godot::PackedVector2Array getZombiesNear(const godot::Vector3& center, float radius) const;
     // center에서 radius 안에 살아 있는, 종류가 kind인 유닛의 (x, z)
     godot::PackedVector2Array getKindNear(int kind, const godot::Vector3& center, float radius) const;
+    // 공격 헬기가 겨눌 곳 둘: 가장 가까운 좀비(x, 거리, z), 가장 빽빽한 곳(x, 좀비 수, z). 없으면 비어 있다.
+    godot::PackedVector3Array findAirTargets(const godot::Vector3& from, float heading, float arc, float range);
     // 거쳐 갈 점. 마지막은 to다. 길이 없으면 비어 있다.
     godot::PackedVector3Array findPath(const godot::Vector3& from, const godot::Vector3& to);
     void setGroupSkill(int group, float skill);
@@ -124,6 +127,7 @@ private:
     CohesionData cohesionData;
     BodyCollider bodies;
     SquadCombat combat;
+    AirGunner airGunner;
     VisionMap vision;
     CrowdCuller culler;
     LodSelector selector;

@@ -49,6 +49,9 @@ func _process(_delta: float) -> bool:
         _test_forward_helipad,
         _test_veterancy,
         _test_pilot_gunship,
+        _test_gunship_patrol,
+        _test_more_helicopters,
+        _test_expedition_camp,
         _test_mutants,
         _test_boomer,
         _test_fester_and_flybat,
@@ -213,14 +216,23 @@ func _test_horde_hears_and_relays() -> void:
 func _test_outcomes() -> void:
     var battle := BattleRules.new()
     var world := _world()
+    battle.check_outcome(world.state, world.zones, world.squads)
+    _check(world.state.outcome == "", "the battle starts undecided")
     for zone in world.zones:
         zone.zombies = 0
     battle.check_outcome(world.state, world.zones, world.squads)
-    _check(world.state.outcome == "", "survivors must be flown out first")
+    _check(world.state.outcome == "win", "killing every zombie wins")
+
+    world = _world()
     for zone in world.zones:
         zone.survivors = 0
+    world.state.survivors_lost = 400
+    world.state.survivors_saved = 200
     battle.check_outcome(world.state, world.zones, world.squads)
-    _check(world.state.outcome == "win", "a cleared, emptied city wins")
+    _check(world.state.outcome == "", "letting most of them die does not win")
+    world.state.survivors_lost = 100
+    battle.check_outcome(world.state, world.zones, world.squads)
+    _check(world.state.outcome == "win", "rescuing the survivors wins")
 
     world = _world()
     for squad in world.squads:
@@ -744,7 +756,7 @@ func _test_supply() -> void:
             "a held zone adds supply")
     supply.use_ammo(999999)
     _check(supply.ammo == 0, "ammunition never goes below zero")
-    _check(not supply.can_pay(999, 0), "shells are finite")
+    _check(not supply.can_pay(supply.shells + 1, 0), "shells are finite")
 
 
 func _run_support(world: Dictionary, support: FireSupport,
@@ -775,11 +787,13 @@ func _test_fire_support() -> void:
     _run_support(world, support, 12.0)
     var shelled: int = before - world.crowd.get_group_size(101)
     _check(shelled > 20, "artillery kills a crowd (%d)" % shelled)
+    world.crowd.add_units(Balance.KIND_ZOMBIE, 101, target, 80)
+    var gathered: int = world.crowd.get_group_size(101)
     _run_support(world, support, 60.0)
-    _check(world.crowd.get_group_size(101) < before - shelled - 20,
+    _check(world.crowd.get_group_size(101) < gathered - 20,
             "the gunship kills too (%d left)"
             % world.crowd.get_group_size(101))
-    _check(support.gunship.is_ready(), "the gunship returns home")
+    _check(support.gunships[0].is_ready(), "the gunship returns home")
 
     var drop := Vector3(100, 0, 60)
     _check(support.request(FireSupport.Kind.AIRLIFT, drop, supply,
@@ -792,7 +806,7 @@ func _test_fire_support() -> void:
             _check(world.crowd.get_group_center(squad.id).distance_to(drop)
                     < 8.0, "reserve %d lands at the drop point" % squad.id)
     _check(landed == Scenario.RESERVE_TEAM_SIZE, "eight reserves land")
-    _check(support.transport.is_ready() and support.reserve_count() == 8,
+    _check(support.transports[0].is_ready() and support.reserve_count() == 8,
             "one reserve team is left")
 
 
@@ -807,8 +821,8 @@ func _test_evacuation() -> void:
     var supply: Supply = world.state.supply
     var waiting := zone.survivors
     _check(not support.request(FireSupport.Kind.EVAC,
-            world.zones[2].center(), supply, world.zones,
-            world.crowd).is_empty(), "no pickup in a lost zone")
+            Vector3(-300, 0, 0), supply, world.zones,
+            world.crowd).is_empty(), "no pickup outside the zones")
     _check(support.request(FireSupport.Kind.EVAC, zone.center(), supply,
             world.zones, world.crowd).is_empty(), "the evacuation accepts")
     _run_support(world, support, 60.0)
@@ -820,15 +834,28 @@ func _test_evacuation() -> void:
             "the rest keep waiting")
     # 착륙지에 좀비가 있으면 태우지 못하고 돌아온다.
     supply.fuel = 100
-    support.cooldowns.fill(0.0)
+    support.transports[0].rest = 0.0
     world.crowd.set_formation(400, 0.0, Balance.CROWD_SPACING, true)
     world.crowd.add_units(Balance.KIND_ZOMBIE, 400, zone.pickup(), 3)
     support.request(FireSupport.Kind.EVAC, zone.center(), supply,
             world.zones, world.crowd)
     _run_support(world, support, 80.0)
     _check(world.state.survivors_saved == Helicopter.SEATS
-            and support.transport.is_ready(),
+            and support.transports[0].is_ready(),
             "a hot landing zone turns the helicopter back")
+    # 통제하지 못한 구역도 착륙지만 비어 있으면 숨은 생존자를 태운다.
+    var lost: Zone = world.zones[2]
+    var hiding := lost.survivors
+    support.transports[0].rest = 0.0
+    supply.fuel = 100
+    _check(not lost.controlled and support.request(FireSupport.Kind.EVAC,
+            lost.center(), supply, world.zones, world.crowd).is_empty(),
+            "a lost zone can be evacuated")
+    _run_support(world, support, 80.0)
+    _check(lost.survivors == maxi(0, hiding - Helicopter.SEATS)
+            and support.transports[0].is_ready(),
+            "hidden survivors board too (%d of %d left)"
+            % [lost.survivors, hiding])
 
 
 func _test_walks_past_post() -> void:
@@ -920,7 +947,7 @@ func _test_zone_planner() -> void:
         _check(zones.size() == ZoneRules.COUNT + 1
                 and names.size() == zones.size(),
                 label + " names every zone differently")
-        _check(zombies == ZoneRules.TOTAL_ZOMBIES
+        _check(zombies == map.region.zombie_count()
                 and survivors == ZoneRules.TOTAL_SURVIVORS,
                 label + " hands out all zombies and survivors")
         _check(kinds.has(&"downtown") and kinds.has_all(ZoneRules.ESSENTIAL)
@@ -1189,10 +1216,10 @@ func _test_forward_helipad() -> void:
     support.request(FireSupport.Kind.GUNSHIP, target, world.state.supply,
             world.zones, world.crowd)
     _run_support(world, support, 70.0)
-    _check(support.gunship.is_ready() and support.gunship.position
+    _check(support.gunships[0].is_ready() and support.gunships[0].position
             .distance_to(support.pads[2]) < Helicopter.ARRIVE_RADIUS + 1.0,
             "the gunship lands on the forward pad (%s)"
-            % support.gunship.position)
+            % support.gunships[0].position)
 
 
 func _test_veterancy() -> void:
@@ -1225,8 +1252,9 @@ func _test_pilot_gunship() -> void:
     support.setup(world.squads)
     var supply: Supply = world.state.supply
     var fuel := supply.fuel
-    _check(support.take_gunship(supply).is_empty(), "the pilot takes off")
-    var heli := support.gunship
+    _check(support.take_gunship(
+            support.gunships[0], supply).is_empty(), "the pilot takes off")
+    var heli := support.gunships[0]
     var start := heli.position
     heli.throttle = 1.0
     _run_support(world, support, 12.0)
@@ -1250,6 +1278,102 @@ func _test_pilot_gunship() -> void:
     _run_support(world, support, 40.0)
     _check(not heli.manual and heli.is_ready(),
             "an empty tank sends it home")
+
+
+func _test_gunship_patrol() -> void:
+    # 명령한 곳으로 날아가며 스스로 쏘고, 탄이 떨어지면 돌아와 채운다.
+    var world := _quiet_city()
+    var support := FireSupport.new()
+    support.setup(world.squads)
+    var supply: Supply = world.state.supply
+    var heli := support.gunships[0]
+    var goal := Vector3(600, 0, 0)
+    world.crowd.set_formation(400, 0.0, Balance.CROWD_SPACING, true)
+    world.crowd.add_units(Balance.KIND_ZOMBIE, 400, Vector3(300, 0, 0), 60)
+    var fuel := supply.fuel
+    _check(support.order_move(heli, goal, supply).is_empty(), "it takes off")
+    _check(supply.fuel == fuel - 20, "taking off costs fuel")
+    var fired_on_the_way := false
+    for i in 25:
+        _run_support(world, support, 1.0)
+        if heli.speed > 20.0 and heli.gun_belt.share() < 1.0:
+            fired_on_the_way = true
+    _check(fired_on_the_way, "it fires while it flies")
+    _check(heli.rockets.share() < 1.0, "it fires rockets at a pack")
+    _check(world.crowd.get_group_size(400) < 45, "it kills on the way (%d)"
+            % world.crowd.get_group_size(400))
+    _check(Vector2(heli.position.x - goal.x, heli.position.z).length() < 12.0,
+            "it holds over the ordered point (%s)" % heli.position)
+    var spent := supply.fuel
+    _check(support.order_move(heli, Vector3(500, 0, 60), supply).is_empty()
+            and supply.fuel == spent, "a new order in the air is free")
+    heli.gun_belt.left = 0
+    heli.rockets.left = 0
+    _run_support(world, support, 60.0)
+    _check(heli.is_ready() and heli.gun_belt.share() > 0.5,
+            "an empty gunship comes home and rearms")
+
+
+func _test_more_helicopters() -> void:
+    var world := _quiet_city()
+    var support := FireSupport.new()
+    support.setup(world.squads)
+    var sites := Construction.new()
+    var production := Production.new()
+    var supply: Supply = world.state.supply
+    supply.materials = 1000
+    var kind := Production.Kind.TRANSPORT
+    _check(not production.blocker(kind, supply, sites, world.squads, 0,
+            support.open_pads()).is_empty(), "a helicopter needs a helipad")
+    var pad := _finished(Structure.Kind.HELIPAD, Vector3(95, 0, 60))
+    sites.structures.append(pad)
+    support.pads.append(pad.position)
+    _check(production.blocker(kind, supply, sites, world.squads, 0,
+            support.open_pads()).is_empty(), "the pad takes an order")
+    production.heli_built.connect(func(attack: bool) -> void:
+        support.add_heli(attack))
+    production.order(kind, supply)
+    _check(not production.blocker(Production.Kind.GUNSHIP, supply, sites,
+            world.squads, 0, support.open_pads()).is_empty(),
+            "one pad holds one helicopter")
+    for step in 300:
+        production.step(world.state, sites, world.squads, world.crowd,
+                Balance.SIM_STEP)
+    _check(support.transports.size() == 2 and support.open_pads() == 0
+            and support.transports[1].position == pad.position,
+            "the second transport waits on the new pad")
+    for zone_id: int in [2, 3]:
+        _check(support.request(FireSupport.Kind.EVAC,
+                world.zones[zone_id].center(), supply, world.zones,
+                world.crowd).is_empty(), "both transports fly at once")
+    _check(not support.request(FireSupport.Kind.EVAC,
+            world.zones[4].center(), supply, world.zones,
+            world.crowd).is_empty(), "there is no third one")
+
+
+func _test_expedition_camp() -> void:
+    # 원정지에는 포트 브래넌 기지가 없고, FOB의 자리와 병력의 자리가 비어 있다.
+    var library := AssetLibrary.new()
+    var plot := Structure.footprint_at(
+            Structure.Kind.FOB, Scenario.CAMP_FOB)
+    for id: StringName in Region.ORDER:
+        var region := Region.new(id)
+        _check(region.is_home == (id == Region.ALPINE),
+                "Fort Brennan stands in Alpine only")
+    _check(Scenario.BASE_RECT.encloses(plot), "the FOB fits the camp")
+    for part: Array in Scenario.CAMP:
+        var size := library.model_mesh(part[0]).get_aabb().size
+        var reach := maxf(size.x, size.z) * 0.5
+        var at := Vector2(part[1], part[2])
+        _check(not plot.grow(reach).has_point(at),
+                "%s is clear of the FOB" % part[0])
+        for i in Scenario.INFANTRY_COUNT + Scenario.ENGINEER_COUNT:
+            var spot := Scenario.squad_start(i)
+            _check(at.distance_to(Vector2(spot.x, spot.z)) > reach,
+                    "%s is clear of soldier %d" % [part[0], i])
+        for pad: Vector3 in [Scenario.GUNSHIP_PAD, Scenario.TRANSPORT_PAD]:
+            _check(at.distance_to(Vector2(pad.x, pad.z)) > reach + 9.5,
+                    "%s is clear of the pads" % part[0])
 
 
 func _zombie_crowd(kind: int, at: Vector3, count: int) -> CrowdSystem:
@@ -1585,12 +1709,12 @@ func _test_ammunition() -> void:
 
     var support := FireSupport.new()
     support.setup(world.squads)
-    support.gunship.gun_belt.left = 0
-    support.gunship.rockets.left = 0
+    support.gunships[0].gun_belt.left = 0
+    support.gunships[0].rockets.left = 0
     _check(not support.blocker(FireSupport.Kind.GUNSHIP, state.supply)
             .is_empty(), "an empty gunship does not take off")
     _run_support(world, support, 30.0)
-    _check(support.gunship.rockets.share() == 1.0,
+    _check(support.gunships[0].rockets.share() == 1.0,
             "the gunship rearms on the base pad")
 
 
@@ -1639,18 +1763,21 @@ func _test_repair_vehicle() -> void:
 
 func _test_campaign() -> void:
     Campaign.reset()
-    _check(Campaign.is_open(Region.WACO)
+    _check(Campaign.is_open(Region.ALPINE)
+            and not Campaign.is_open(Region.WACO)
             and not Campaign.is_open(Region.KILLEEN)
             and not Campaign.is_open(Region.KELLY),
-            "the campaign starts in Waco")
+            "the campaign starts in Alpine")
     var squads := Scenario.create_squads()
     squads[5].experience = 80.0
     squads[6].soldiers = 0
     squads[6].experience = 90.0
     Campaign.capture(squads)
-    _check(Campaign.is_held(Region.WACO)
-            and Campaign.is_open(Region.KILLEEN)
-            and not Campaign.has_air_force(), "Waco opens Killeen")
+    _check(Campaign.is_held(Region.ALPINE)
+            and Campaign.is_open(Region.WACO), "Alpine opens Waco")
+    Campaign.region = Region.new(Region.WACO)
+    Campaign.capture(squads)
+    _check(Campaign.is_open(Region.KILLEEN), "Waco opens Killeen")
     Campaign.region = Region.new(Region.KILLEEN)
     Campaign.capture(squads)
     Campaign.region = Region.new(Region.KELLY)
@@ -1662,10 +1789,12 @@ func _test_campaign() -> void:
     var tanks := Scenario.create_tanks()
     var count := tanks.size()
     var materials := state.supply.materials
+    var fuel := state.supply.fuel
     Campaign.reinforce(state, fresh, tanks)
     _check(fresh[0].experience == 80.0, "veterans carry over, not the dead")
     _check(tanks.size() == count + 2
-            and state.supply.materials > materials,
+            and state.supply.materials > materials
+            and state.supply.fuel > fuel,
             "held regions send help")
     Campaign.reset()
 
@@ -1674,8 +1803,14 @@ func _test_surveyed_regions() -> void:
     # 실측 지도마다 모든 구역이 제 몫을 갖고 걸어서도 전차로도 닿아야 한다.
     var library := AssetLibrary.new()
     var counts: Dictionary = {}
+    var fewer := 0
     for id: StringName in Region.ORDER:
         var region := Region.new(id)
+        _check(region.zombie_count() > fewer
+                and region.zombie_count() <= ZoneRules.MAX_ZOMBIES,
+                "%s has zombies to match its people (%d)"
+                % [region.display_name, region.zombie_count()])
+        fewer = region.zombie_count()
         var map := Scenario.plan_map(region.map_seed, region)
         var zones := Scenario.create_zones(map)
         Scenario.fill_map(map, zones, library)
@@ -1683,7 +1818,7 @@ func _test_surveyed_regions() -> void:
         for zone in zones:
             zombies += zone.zombies
         var extra := 1 + int(not region.outpost.is_empty())
-        _check(zombies == ZoneRules.TOTAL_ZOMBIES
+        _check(zombies == region.zombie_count()
                 and zones.size() == region.zone_count + extra,
                 "%s shares out its zombies" % region.display_name)
         for i in range(1, zones.size()):
@@ -1702,7 +1837,8 @@ func _test_surveyed_regions() -> void:
         _check((water > 50000.0) == (id == Region.WACO),
                 "only Waco has the river (%d m2)" % int(water))
         _check_backdrop(map)
-    _check(counts.size() == 6, "every region has its own streets")
+    _check(counts.size() == Region.ORDER.size() * 2,
+            "every region has its own streets")
 
 
 ## 도시가 작전 지역의 경계에서 끊기지 않고 사방으로 이어져야 한다.
@@ -1718,7 +1854,11 @@ func _check_backdrop(map: CityMap) -> void:
             beyond[1] += int(spots[i] > area.end.x)
             beyond[2] += int(spots[i + 1] < area.position.y)
             beyond[3] += int(spots[i + 1] > area.end.y)
-    _check(beyond.min() > 100, "%s goes on past the edges %s" % [
+    # 산이 둘러싼 마을은 산기슭까지만 이어진다.
+    var fewest := 100
+    if map.region.has_hills:
+        fewest = 10
+    _check(beyond.min() > fewest, "%s goes on past the edges %s" % [
         map.region.display_name, beyond])
     for stray in map.strays:
         _check(area.has_point(Vector2(stray.x, stray.z)),

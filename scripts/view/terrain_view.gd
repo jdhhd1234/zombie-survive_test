@@ -26,6 +26,10 @@ const RAIL_BED_WIDTH: float = 5.0
 const RAIL_GAUGE: float = 1.44
 const RAIL_WIDTH: float = 0.14
 
+const HILL_SIZE := Vector2(9000.0, 7500.0)
+const HILL_STEP: float = 30.0
+const HILL_GAP: float = 125.0  # 작전 지역 끝에서 산기슭까지
+
 const WATER_HEIGHT: float = 0.012
 const FENDER_SIZE := Vector3(0.35, 0.95, 4.0)  # 다리 난간 한 칸
 const FENDER_COLOR := Color(0.62, 0.59, 0.53)
@@ -46,6 +50,8 @@ func build(map: CityMap) -> void:
         for shore in map.survey.shores:
             _add_water(shore)
         _add_fenders(map.survey.fenders)
+        if map.region.has_hills:
+            _add_hills()
         if not map.survey.suspension.is_empty():
             _add_suspension(map.survey.suspension)
     _shapes.resize(Ribbon.size())
@@ -246,12 +252,35 @@ func _add_ground(city: CityMap) -> void:
         var tints: Array = RegionLook.TINTS[city.region.id]
         material.set_shader_parameter("dry_tint", tints[0])
         material.set_shader_parameter("lush_tint", tints[1])
+        material.set_shader_parameter("bare_share",
+                RegionLook.BARE.get(city.region.id, 0.0))
     var covered := map.get_ground_rect()
     material.set_shader_parameter("origin", covered.position)
     material.set_shader_parameter("extent", covered.size)
     var plane := PlaneMesh.new()
     plane.size = GROUND_SIZE
     plane.material = material
+    var center := Scenario.AREA.get_center()
+    _add_mesh(plane, Vector3(center.x, 0.0, center.y))
+
+
+## 도시를 둘러싼 산. 모양은 셰이더가 만들고 유닛은 닿지 못한다.
+func _add_hills() -> void:
+    var material := ShaderMaterial.new()
+    material.shader = load("res://assets/shaders/hills.gdshader")
+    material.set_shader_parameter(
+            "dirt_tex", load(TEXTURES + "dirt.png"))
+    var valley := Scenario.AREA.grow(HILL_GAP)
+    material.set_shader_parameter("valley_center", valley.get_center())
+    material.set_shader_parameter("valley_half", valley.size * 0.5)
+    var plane := PlaneMesh.new()
+    plane.size = HILL_SIZE
+    plane.subdivide_width = int(HILL_SIZE.x / HILL_STEP)
+    plane.subdivide_depth = int(HILL_SIZE.y / HILL_STEP)
+    plane.material = material
+    # 셰이더가 꼭짓점을 들어 올리므로 상자를 미리 키워 잘리지 않게 한다.
+    plane.custom_aabb = AABB(Vector3(-HILL_SIZE.x, -10.0, -HILL_SIZE.y) * 0.5,
+            Vector3(HILL_SIZE.x, 700.0, HILL_SIZE.y))
     var center := Scenario.AREA.get_center()
     _add_mesh(plane, Vector3(center.x, 0.0, center.y))
 

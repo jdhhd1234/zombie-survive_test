@@ -52,8 +52,8 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `shelter_rules.gd` | 생존자가 대피소로 걸어가 들어가는 규칙. 정원 100명을 넘으면 버림받는다 |
 | `veterancy.gd` | 숙련도 다섯 단계의 이름, 필요한 경험, 명중과 피로 보정 |
 | `horde_force.gd`, `raid.gd` | 습격 예고와 출발, 구역 함락, 전사자가 좀비로 일어나는 규칙 |
-| `fire_support.gd` | 포격, 공격 헬기, 공중 강습, 생존자 구조의 비용·재정비·실행 |
-| `helicopter.gd` | 헬기 한 대의 비행과 임무(사격, 병력 하강, 생존자 탑승), 직접 조종 비행과 사격 |
+| `fire_support.gd` | 포격, 공격 헬기, 공중 강습, 생존자 구조의 비용·재정비·실행. 헬기 목록과 착륙장 배정 |
+| `helicopter.gd` | 헬기 한 대의 비행과 임무(선회 사격, 이동하며 스스로 싸우기, 병력 하강, 생존자 탑승), 날아가는 로켓, 직접 조종 |
 | `zone.gd` | 도시 구역 하나. 좀비 수와 마지막으로 관측한 수, 생존자, 보급량, 함락 진행, 착륙지 |
 | `squad.gd` | 병사 한 명. id가 CrowdSystem의 무리 번호와 같다. 병과, 소속 분대, 투입 여부, 피로 |
 | `battle_rules.gd` | 0.1초마다 도는 규칙. 전투 실행과 결과 반영(탄약, 사상자), 구역 탈환, 승패 판정 |
@@ -64,7 +64,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 | 파일 | 내용 |
 |------|------|
-| `region.gd` | 점령할 지역 세 곳의 이름, 여는 조건, 보상 |
+| `region.gd` | 점령할 지역 네 곳의 이름, 인구와 좀비 수, 여는 조건, 보상 |
 | `survey.gd` | 실측 지도(`assets/maps/*.json`)를 읽어 실제 도로, 철도, 강, 토지 이용을 생성기에 넣고, 실제 건물 자리에 크기가 비슷한 모델을 세운다 |
 | `region_look.gd` | 지역마다 다른 모습: 구역의 실제 지명과 자리, 길가의 건물, 식생, 땅 색 |
 | `outpost.gd` | 도시 동쪽 끝의 군사 구역(포트 카바조스, 켈리 필드 비행장)의 대표 건물, 버려진 장비, 울타리 |
@@ -87,6 +87,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `unit_selection.gd` | 병사 선택(클릭, 드래그 박스, Shift 추가)과 여러 명을 옮길 때의 대형 자리 |
 | `hud_style.gd`, `hud_panel.gd`, `hud_icon.gd`, `resource_chip.gd` | UI 색과 글자, 꺾쇠를 두른 창, 코드로 그린 그림 문자, 물자 칸 |
 | `ops_map.gd` | 전장 위에 겹치는 작전 지도: 구역 이름, 부대표, 관측된 좀비 분포, 습격 화살표, 조준원. 축소할수록 진해진다 |
+| `heli_selection.gd` | 고른 공격 헬기. 화면에서 누른 자리로 찾는다 |
 | `direct_control.gd` | 전차(Tab)와 공격 헬기(G)를 직접 모는 입력 |
 | `tank_selection.gd` | 전차 선택 |
 
@@ -148,6 +149,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 | `soldier_brain.cpp/.hpp` | 병사 판단. 이동 명령을 받으면 도착할 때까지 걸으면서 쏜다. 명령이 없으면 사거리 안 가장 가까운 좀비를 찾아 멈춰서 쏘고(명중 판정, 데미지), 탄창이 비면 재장전한다. 좀비가 없으면 대열로 돌아간다 |
 | `squad_cohesion.cpp/.hpp`, `cohesion_data.hpp` | 병사 협력 이동 판단. 전투 단계가 아니라 이동(`CrowdSystem::update`)마다 돈다. 목표가 가까운 병사를 한 팀으로 보고 대형 자리, 비켜날 방향, 속도 조절을 정하면 `CrowdMover`가 따른다 |
 | `zombie_brain.cpp/.hpp` | 좀비 판단. 보이는 병사는 쫓아가 물고, 안 보이면 군집 신호로 받은 위치를 여러 방향에서 둘러싼다. 총에 맞으면 잠깐 느려진다. 부머는 표적에 붙으면 터진다. 종류별 능력치는 `combat_tuning.hpp`의 `KIND_TRAITS` |
+| `air_gunner.cpp/.hpp` | 스스로 싸우는 공격 헬기의 표적: 가장 가까운 좀비와 가장 빽빽한 곳 |
 | `spatial_grid.cpp/.hpp` | 격자 칸을 정해진 수의 묶음에 담아 맵이 넓어도 비용이 유닛 수에만 비례한다. 주변 유닛을 빠르게 찾는다 |
 | `agent_data.hpp` | 유닛별 전투 상태(체력, 쿨다운, 재장전, 탄창, 비틀거림, 경보, 병사 상태)와 병사 상태 상수 `SOLDIER_*` |
 | `agent_store.cpp/.hpp` | 유닛이 추가·삭제될 때 `AgentData` 배열을 함께 늘리고 줄인다 |
@@ -218,20 +220,21 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 | 무리 | 수를 정하는 곳 | 만드는 곳 |
 |------|------|------|
-| 구역 좀비 | `map/zone_rules.gd`의 `TOTAL_ZOMBIES`(총수), `NEAR_DENSITY`·`FAR_DENSITY`(거리), `KINDS`의 `zombies`(종류) | `ZonePlanner.create_zones`가 나누고 `main.gd`의 `spawn_units`가 배치한다 |
+| 구역 좀비 | `map/region.gd`의 `people`(인구), `map/zone_rules.gd`의 `ZOMBIES_PER_ROOT`·`MAX_ZOMBIES`(총수), `NEAR_DENSITY`·`FAR_DENSITY`(거리), `KINDS`의 `zombies`(종류) | `ZonePlanner.create_zones`가 나누고 `main.gd`의 `spawn_units`가 배치한다 |
 | 거리의 떠돌이 | `map/street_dresser.gd`의 `STRAY_GROUPS`, `STRAY_MIN`, `STRAY_MAX` | `HordeForce.scatter` |
 | 습격 | `sim/horde_force.gd`의 `RAID_*` | `HordeForce.launch` |
 | 되살아난 전사자 | 물려 죽은 병사와 생존자 수 | `HordeForce.infect` |
 | 특수 좀비 | `sim/balance.gd`의 `MUTANT_SHARES`. 보통 좀비 몇 마리마다 하나인지라 작을수록 많다 | `HordeForce.mutate`. 기존 좀비를 바꾸므로 총수는 그대로다 |
 
-떠돌이와 습격은 `TOTAL_ZOMBIES`에 들어가지 않는다. C++에서는 모두 `CrowdMover::addUnits`로 모인다. 구역 크기와 좀비 간격(`CROWD_SPACING`)은 그대로라 총수를 크게 늘리면 구역 밖까지 퍼진다.
+지역의 총수는 `Region.zombie_count()`가 인구의 제곱근 x 42로 정하고 50,000에서 막는다. 앨파인 3,300, 웨이코 15,600, 킬린-템플 20,400, 켈리 필드(샌안토니오) 50,000마리다. 인구는 2020년 미국 인구조사 값이다. 떠돌이와 습격은 이 수에 들어가지 않는다. C++에서는 모두 `CrowdMover::addUnits`로 모인다. 구역 크기와 좀비 간격(`CROWD_SPACING`)은 그대로라 총수를 크게 늘리면 구역 밖까지 퍼진다.
 
 ## 실측 지도
 
-세 지역은 실제 장소를 1:1로 옮긴 지도를 쓴다(비행장만 0.235배). `tools/survey_city.py`가 OpenStreetMap 자료를 `assets/maps/<지역>.json`으로 바꾼다.
+네 지역은 실제 장소를 1:1로 옮긴 지도를 쓴다(비행장만 0.235배). `tools/survey_city.py`가 OpenStreetMap 자료를 `assets/maps/<지역>.json`으로 바꾼다.
 
 | 지역 | 가운데(위도, 경도) | 특징 |
 |------|--------------------|------|
+| 앨파인 | 30.3599, -103.6577 (17도 돌림) | 철도가 지나는 작은 산악 마을. 둘레의 산은 `hills.gdshader`가 만든다 |
 | 웨이코 | 31.5588, -97.1270 | 45도로 기운 옛 시내, 브래저스강과 다리, 35번 고속도로 |
 | 킬린 | 31.1185, -97.7295 (180도 돌림) | 기운 격자, 동서로 지나는 철도, 놀런 개천. 군사 구역은 31.1400, -97.7843 |
 | 켈리 | 29.3931, -98.5571 (180도 돌림) | 작은 집이 늘어선 주택가와 큰 공원. 비행장은 29.3853, -98.5803 |
@@ -246,6 +249,8 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 
 ## 맵 배치 바꾸기
 
+포트 브래넌 기지는 앨파인(`region.gd`의 `home`)에만 놓인다. 다른 지역의 원정 야영지는 `scenario.gd`의 `CAMP_FOB`, `CAMP`에 있다.
+
 기지와 정문 앞의 건물과 소품은 `scenes/main.tscn`의 `World/Map` 아래에 있다. 나머지 도시와 자연은 절차적으로 만든다.
 
 - **에디터**: `Map` 안의 노드를 옮기거나 돌리거나 지운다. 새로 놓을 때는 `Map`이나 구역 폴더를 고른 채 `assets/models/` 아래 glb를 끌어다 놓는다. 저장하면 그림, 충돌, 길찾기, 엄폐에 모두 반영된다. 숨긴 노드는 놓지 않는다.
@@ -255,7 +260,7 @@ C++는 유닛이 수천 개일 때 무거운 일(이동, 전투, LOD, 애니메�
 - glb가 아닌 노드(지면, 도로 등)는 보이기만 하고 유닛을 막지 않는다.
 - 가로등, 신호등, 나무, 기지 문은 길찾기를 막지 않지만 기둥에는 부딪힌다. 기둥 크기는 `world_view.gd`의 `POSTS`에 있다.
 - 그룹을 달지 않아도 통과되거나 엄폐가 안 되는 모델 목록은 `world_view.gd`의 `PASSABLE`, `NO_COVER`이다.
-- **작전 구역**: 손으로 적지 않고 `ZonePlanner`가 씨앗 번호로 만든다. 구역 수(`COUNT`), 도시 전체의 좀비 수(`TOTAL_ZOMBIES`)와 종류표는 `scripts/map/zone_rules.gd`에 있다. 새 종류는 `KINDS`에 한 칸 넣고 `ESSENTIAL`(꼭 하나)이나 `FILLERS`(섞어서)에 이름을 적는다.
+- **작전 구역**: 손으로 적지 않고 `ZonePlanner`가 씨앗 번호로 만든다. 구역 수(`COUNT`), 인구당 좀비 수(`ZOMBIES_PER_ROOT`)와 종류표는 `scripts/map/zone_rules.gd`에 있다. 새 종류는 `KINDS`에 한 칸 넣고 `ESSENTIAL`(꼭 하나)이나 `FILLERS`(섞어서)에 이름을 적는다.
 - **도시와 자연**: 손으로 놓지 않고 `scripts/map/`과 `native/src/map/`이 만든다. `main.tscn`의 `Main` 노드에서 `map_seed`를 바꾸면 다른 도시가 나온다. 같은 번호면 늘 같은 맵이고, 0이면 게임마다 새로 고른다.
 - **생성 수치**: 블록 크기, 길 폭, 건물 종류와 빽빽한 정도, 나무가 자라는 정도는 `scripts/map/texas_rules.gd`에 모여 있다. 다시 빌드하지 않아도 된다.
 - **맵 크기**: `scenario.gd`의 `AREA`, `CITY`를 늘리고 `native/src/map_area.hpp`가 `AREA`를 덮게 한 뒤 다시 빌드한다.

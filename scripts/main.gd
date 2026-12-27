@@ -18,9 +18,11 @@ const PRODUCE_KEYS: Dictionary = {
     KEY_U: Production.Kind.RECRUITS, KEY_I: Production.Kind.STRYKER,
     KEY_O: Production.Kind.BRADLEY,
     KEY_P: Production.Kind.ENGINEER_VEHICLE,
+    KEY_N: Production.Kind.GUNSHIP, KEY_0: Production.Kind.TRANSPORT,
 }
 const NO_SUPPORT: int = -1
 const NO_JET: int = -1
+const PAD_CLICK: float = 11.0  # 헬기장을 누른 것으로 보는 거리
 const CAMPAIGN_SCENE: String = "res://scenes/campaign.tscn"
 # 무너진 기지에서 시작부터 부서져 있는 건물의 비율
 const RUINED_SHARE: float = 0.6
@@ -47,6 +49,7 @@ var speed: float = 1.0
 var selection := UnitSelection.new()
 var tanks := TankForce.new()
 var tank_selection := TankSelection.new()
+var heli_selection := HeliSelection.new()
 var support := FireSupport.new()
 var hordes := HordeForce.new()
 var direct := DirectControl.new()
@@ -117,6 +120,9 @@ func _ready() -> void:
     Campaign.reinforce(state, squads, vehicles)
     tanks.setup(vehicles)
     world.register_obstacles(tanks.nav, library, TankForce.CLEARANCE)
+    structure_view.setup(library)
+    if not map.region.is_home:
+        _pitch_camp()
     crowd_view.setup(crowd, library)
     corpses.setup(library)
     for kind: int in [Balance.KIND_FLYBAT, Balance.KIND_FESTER]:
@@ -127,7 +133,6 @@ func _ready() -> void:
         add_child(pile)
         pile.setup(library)
         _mutant_corpses.append(pile)
-    structure_view.setup(library)
     gunfire.sound = sound
     markers.setup(squads)
     tank_view.setup(tanks.tanks, gunfire)
@@ -157,17 +162,27 @@ func _ready() -> void:
     hud.support_pressed.connect(_aim_support)
     hud.build_pressed.connect(_aim_build)
     hud.produce_pressed.connect(_produce)
-    hud.pilot_pressed.connect(_toggle_pilot)
-    hud.transport_pressed.connect(func() -> void:
-        camera.focus_on(support.transport.position))
+    hud.heli_pressed.connect(_select_heli)
     sites.started.connect(_open_site)
     sites.finished.connect(_open_structure)
     production.vehicle_built.connect(_add_vehicle)
+    production.heli_built.connect(_add_heli)
     state.message.connect(hud.add_message)
     state.alarm.connect(hud.show_alarm)
     state.notify("%s. %s (H: 도움말)" % [
         zones[Scenario.BASE_ZONE].display_name, Campaign.region.brief])
     _look()
+
+
+## 원정대는 완공된 FOB 하나를 차리고 시작한다. 기지의 보급은 그대로다.
+func _pitch_camp() -> void:
+    var fob := Structure.new(Structure.Kind.FOB, Scenario.CAMP_FOB)
+    fob.progress = 1.0
+    sites.structures.append(fob)
+    world.register_structure(fob, crowd, _library)
+    world.register_structure(
+            fob, tanks.nav, _library, TankForce.CLEARANCE)
+    structure_view.add(fob)
 
 
 static func spawn_units(
@@ -220,7 +235,8 @@ func _process(delta: float) -> void:
         ops_map.aim_point = camera.ground_point(mouse)
     if building.is_active():
         building.aim(camera.ground_point(mouse), sites, zones, crowd)
-    hud.refresh_support(support, state.supply, _pending, zones)
+    hud.refresh_support(support, state.supply, _pending, zones,
+            heli_selection)
     hud.refresh_air(air_force, state.supply, _sortie != NO_JET)
     _hud_wait -= delta
     if _hud_wait <= 0.0:
@@ -237,7 +253,7 @@ func _advance(sim_delta: float) -> void:
     var bodies: PackedFloat32Array = []
     for tank in tanks.tanks:
         bodies.append_array(tank.body())
-    for heli: Helicopter in [support.gunship, support.transport]:
+    for heli in support.helis():
         if heli.position.y < Helicopter.GROUND_HEIGHT:
             bodies.append_array(heli.body())
     crowd.set_bodies(bodies)
@@ -331,7 +347,7 @@ func _look() -> void:
     var spotters: PackedVector3Array = []
     for tank in tanks.tanks:
         spotters.append(Vector3(tank.position.x, TANK_SIGHT, tank.position.z))
-    for heli: Helicopter in [support.gunship, support.transport]:
+    for heli in support.helis():
         if heli.phase != Helicopter.Phase.PARKED:
             spotters.append(
                     Vector3(heli.position.x, AIR_SIGHT, heli.position.z))
@@ -461,6 +477,7 @@ func _unhandled_input(event: InputEvent) -> void:
             else:
                 selection.clear()
                 tank_selection.clear()
+                heli_selection.clear()
         KEY_F:
             _order_fire(camera.ground_point(
                     get_viewport().get_mouse_position()))
@@ -475,6 +492,12 @@ func _finish_drag(release: Vector2) -> void:
     var additive := Input.is_key_pressed(KEY_SHIFT)
     if _drag_start.distance_to(release) <= DRAG_THRESHOLD:
         var point := camera.ground_point(release)
+        if heli_selection.pick_nearest(
+                release, camera, support.gunships, additive):
+            if not additive:
+                selection.clear()
+                tank_selection.clear()
+            return
         if not tank_selection.pick_nearest(point, tanks.tanks, additive):
             selection.pick_nearest(point, squads, crowd, additive)
         elif not additive:
@@ -482,6 +505,8 @@ func _finish_drag(release: Vector2) -> void:
         return
     tank_selection.pick_in_rect(
             _drag_rect(release), camera, tanks.tanks, additive)
+    heli_selection.pick_in_rect(
+            _drag_rect(release), camera, support.gunships, additive)
     selection.pick_in_rect(
             _drag_rect(release), camera, squads, crowd, additive)
 
@@ -557,7 +582,8 @@ func _call_sortie(point: Vector3) -> void:
 
 
 func _move_to_zone(zone_id: int) -> void:
-    if selection.is_empty() and tank_selection.is_empty():
+    if (selection.is_empty() and tank_selection.is_empty()
+            and heli_selection.is_empty()):
         state.notify("보낼 병력이나 차량을 먼저 고른다.")
         return
     _order_move(zones[zone_id].center())
@@ -594,17 +620,20 @@ func _toggle_direct() -> void:
     _refresh_hint()
 
 
-## 공격 헬기의 조종간을 잡거나 놓는다.
+## 고른(없으면 첫 번째) 공격 헬기의 조종간을 잡거나 놓는다.
 func _toggle_pilot() -> void:
     if direct.heli != null:
         direct.stop(camera)
     elif state.outcome.is_empty():
-        var reason := support.take_gunship(state.supply)
+        var heli := support.gunships[0]
+        if not heli_selection.is_empty():
+            heli = heli_selection.helis[0]
+        var reason := support.take_gunship(heli, state.supply)
         if not reason.is_empty():
             state.notify("공격 헬기: %s." % reason)
             return
         _cancel_aim()
-        direct.start_heli(support.gunship, camera)
+        direct.start_heli(heli, camera)
     _refresh_hint()
 
 
@@ -655,7 +684,8 @@ func _produce(kind: int) -> void:
     if not state.outcome.is_empty():
         return
     var reason := production.blocker(
-            kind, state.supply, sites, squads, tanks.tanks.size())
+            kind, state.supply, sites, squads, tanks.tanks.size(),
+            support.open_pads())
     if not reason.is_empty():
         state.notify("%s: %s." % [Production.NAMES[kind], reason])
         return
@@ -668,11 +698,17 @@ func _add_vehicle(vehicle: Tank) -> void:
     tank_view.add(vehicle)
 
 
+func _add_heli(attack: bool) -> void:
+    if support.add_heli(attack) != null:
+        state.notify("헬기 한 대가 새 착륙장에 도착했다.")
+
+
 func _refresh_build() -> void:
     var blockers: PackedStringArray = []
     for kind in Production.NAMES.size():
         blockers.append(production.blocker(
-                kind, state.supply, sites, squads, tanks.tanks.size()))
+                kind, state.supply, sites, squads, tanks.tanks.size(),
+                support.open_pads()))
     hud.refresh_build(state.supply, building.kind, blockers)
 
 
@@ -703,6 +739,20 @@ func _select_tank(tank_id: int) -> void:
         camera.focus_on(tanks.tanks[tank_id].position, 60.0)
 
 
+## 공격 헬기는 고르고, 수송 헬기는 화면만 옮긴다.
+func _select_heli(index: int) -> void:
+    var heli := support.helis()[index]
+    if heli.attack:
+        var additive := Input.is_key_pressed(KEY_SHIFT)
+        heli_selection.toggle(heli, additive)
+        if not additive:
+            selection.clear()
+            tank_selection.clear()
+        if not heli_selection.has(heli):
+            return
+    camera.focus_on(heli.position)
+
+
 func _drop_dead_from_selection() -> void:
     for squad in squads:
         var gone := squad.soldiers == 0 or squad.carrier != null
@@ -722,11 +772,31 @@ func _order_move(point: Vector3) -> void:
     var inside := Scenario.AREA.grow(-15.0)
     point.x = clampf(point.x, inside.position.x, inside.end.x)
     point.z = clampf(point.z, inside.position.y, inside.end.y)
+    _order_helis(point)
     transport.cancel(selection.ids)
     tanks.order_move(tank_selection.ids, point)
     var targets := selection.formation_targets(point, crowd)
     for squad_id in targets:
         crowd.set_group_target(squad_id, targets[squad_id])
+
+
+## 고른 공격 헬기를 보낸다. 헬기장을 누르면 돌아와 앉는다.
+func _order_helis(point: Vector3) -> void:
+    var homeward := false
+    for pad in support.pads:
+        homeward = homeward or pad.distance_to(point) < PAD_CLICK
+    var spots := heli_selection.spots(point)
+    for i in spots.size():
+        var heli := heli_selection.helis[i]
+        if heli.manual:
+            continue
+        if homeward:
+            if not heli.is_ready():
+                heli.go_home()
+            continue
+        var reason := support.order_move(heli, spots[i], state.supply)
+        if not reason.is_empty():
+            state.notify("공격 헬기: %s." % reason)
 
 
 ## 고른 병사가 있고 누른 곳에 장갑차가 있으면 태운다.

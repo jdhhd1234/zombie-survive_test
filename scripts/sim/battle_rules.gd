@@ -4,6 +4,8 @@ extends RefCounted
 ## 병사와 좀비 개개의 판단과 좀비 군집 신호는 C++ 전투(CrowdSystem)에서 계산한다.
 
 const CRY_INTERVAL: float = 20.0  # 같은 구역의 생존자 피습 경보 간격
+# 생존자 구조로 이기려면 잃은 사람보다 구한 사람이 많아야 한다
+const RESCUE_SHARE: float = 0.5
 
 
 func step(
@@ -34,7 +36,8 @@ func step(
     check_outcome(state, zones, squads)
 
 
-## 모든 구역의 좀비를 잡고 생존자를 다 태우면 승리, 병사를 모두 잃으면 패배.
+## 모든 구역의 좀비를 잡거나, 살아 있는 생존자를 다 구하면 승리.
+## 병사를 모두 잃으면 패배.
 func check_outcome(
         state: GameState, zones: Array[Zone], squads: Array[Squad]
 ) -> void:
@@ -48,11 +51,21 @@ func check_outcome(
         state.loss_reason = "병력이 전멸했다."
         state.notify(state.loss_reason)
         return
+    var zombies := 0
+    var survivors := 0
     for zone in zones:
-        if zone.zombies > 0 or zone.survivors > 0:
-            return
+        zombies += zone.zombies
+        survivors += zone.survivors
+    var saved := state.survivors_saved
+    var known := saved + state.survivors_lost + state.survivors_abandoned
+    if zombies == 0:
+        state.win_reason = "구역의 좀비를 모두 소탕했다."
+    elif survivors == 0 and saved > known * RESCUE_SHARE:
+        state.win_reason = "살아 있는 생존자를 모두 구했다."
+    else:
+        return
     state.outcome = "win"
-    state.notify("도시를 되찾고 생존자를 모두 구했다.")
+    state.notify(state.win_reason)
 
 
 ## 숨어 있던 생존자가 구역의 빈터로 나와 구조 헬기를 기다린다.

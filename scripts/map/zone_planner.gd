@@ -53,8 +53,7 @@ static func is_sound(map: CityMap) -> bool:
 
 ## 생성한 자리에 좀비, 생존자, 보급을 나눠 담는다. id는 1부터다.
 static func create_zones(
-        map: CityMap, zombie_total: int = ZoneRules.TOTAL_ZOMBIES,
-        survivor_total: int = ZoneRules.TOTAL_SURVIVORS
+        map: CityMap, zombie_total: int, survivor_total: int
 ) -> Array[Zone]:
     var rng := RandomNumberGenerator.new()
     rng.seed = map.map_seed

@@ -91,7 +91,7 @@ func refresh(zones: Array[Zone], support: FireSupport, supply: Supply) -> void:
     _values[3].text = "◆".repeat(level) + "◇".repeat(MAX_THREAT - level)
     _shell.disabled = not support.blocker(
             FireSupport.Kind.ARTILLERY, supply).is_empty()
-    _rescue.disabled = (not zone.controlled or zone.survivors == 0
+    _rescue.disabled = (zone.survivors == 0
             or not support.blocker(FireSupport.Kind.EVAC, supply).is_empty())
 
 

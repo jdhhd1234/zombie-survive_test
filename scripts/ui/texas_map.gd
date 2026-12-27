@@ -5,7 +5,7 @@ extends Control
 
 signal region_pressed(id: StringName)
 
-const VIEW_CENTER := Vector2(-98.75, 30.62)  # 화면 가운데의 경도, 위도
+const VIEW_CENTER := Vector2(-100.7, 30.62)  # 화면 가운데의 경도, 위도
 const VIEW_HEIGHT: float = 7.0  # 화면 세로에 담는 위도
 const LONGITUDE_SCALE: float = 0.857  # 위도 31도에서 경도 1도의 길이
 const NODE_SIDE: float = 42.0
@@ -61,11 +61,20 @@ const ROADS: Array = [
     [
         Vector2(-96.9, 32.8), Vector2(-96.2, 31.5), Vector2(-95.37, 29.76),
     ],
+    [
+        Vector2(-106.4, 31.7), Vector2(-104.8, 31.05), Vector2(-102.9, 30.9),
+        Vector2(-100.5, 30.5), Vector2(-98.5, 29.42),
+    ],
+    [
+        Vector2(-104.0, 30.3), Vector2(-103.66, 30.36),
+        Vector2(-102.4, 30.15), Vector2(-100.9, 29.36),
+    ],
 ]
 const CITIES: Dictionary = {
     "댈러스": Vector2(-96.8, 32.78), "오스틴": Vector2(-97.74, 30.27),
     "휴스턴": Vector2(-95.37, 29.76), "샌앤젤로": Vector2(-100.44, 31.46),
     "코퍼스크리스티": Vector2(-97.4, 27.8), "러레이도": Vector2(-99.5, 27.53),
+    "엘패소": Vector2(-106.3, 31.76), "미들랜드": Vector2(-102.08, 32.0),
 }
 const OUTSIDE: float = 0.4  # 텍사스 밖의 땅을 이만큼만 밝힌다
 const LAND := Color(0.62, 0.62, 0.6)
@@ -73,7 +82,7 @@ const BORDER := Color(0.78, 0.68, 0.44, 0.9)
 const RIVER := Color(0.3, 0.45, 0.52, 0.9)
 const ROAD := Color(0.75, 0.68, 0.52, 0.4)
 
-var chosen: StringName = Region.WACO
+var chosen: StringName = Region.ALPINE
 
 var _time: float = 0.0
 var _font: Font
@@ -225,7 +234,7 @@ func _draw_region(region: Region) -> void:
             color, 2.0)
     # 웨이코와 킬린-템플은 가까워서 이름을 바깥쪽으로 벌린다.
     var side := 1.0
-    if region.id == Region.KILLEEN:
+    if region.id == Region.KILLEEN or region.id == Region.WACO:
         side = -1.0
     var gap := Vector2((NODE_SIDE * 0.5 + 58.0) * side, 0.0)
     _text(at + gap, region.display_name, HudStyle.TITLE_COLOR, 17)

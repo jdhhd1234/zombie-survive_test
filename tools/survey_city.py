@@ -52,8 +52,17 @@ SPECIAL = {
 
 # window: file names, centre (lat, lon), turn in degrees, scale, target
 # rectangle (x, z, width, depth). A road is added from each gate to the
-# nearest street. downtown: centre and radius on the map.
+# nearest street. downtown: centre and radius on the map. canvas: where the
+# town stops if hills stand around it (assets/shaders/hills.gdshader).
 REGIONS = {
+    "alpine": {
+        "windows": [{
+            "files": ["alpine", "alpine_b"],
+            "at": (30.3599, -103.6577), "turn": 17, "scale": 1.0,
+            "rect": (135, -428, 1755, 856)}],
+        "gates": [(135, 0)], "downtown": (640, 60, 230),
+        "canvas": (-265, -640, 2365, 1280),
+    },
     "waco": {
         "windows": [{
             "files": ["waco", "waco_b", "river"],
@@ -96,9 +105,9 @@ class Window:
         self.middle = (self.x + self.w / 2, self.z + self.d / 2)
         self.holes = []
 
-    def widen(self, holes):
+    def widen(self, canvas, holes):
         """Take in the whole canvas but for the given rectangles."""
-        x, z, w, d = CANVAS
+        x, z, w, d = canvas
         self.x, self.z = x + CANVAS_EDGE, z + CANVAS_EDGE
         self.w, self.d = w - 2 * CANVAS_EDGE, d - 2 * CANVAS_EDGE
         self.holes = holes
@@ -199,7 +208,8 @@ def gap_to(rect, p):
 def open_windows(spec):
     """The city window spreads over the canvas around the other ones."""
     windows = [Window(part) for part in spec["windows"]]
-    windows[0].widen([BASE] + [p["rect"] for p in spec["windows"][1:]])
+    holes = [BASE] + [part["rect"] for part in spec["windows"][1:]]
+    windows[0].widen(spec.get("canvas", CANVAS), holes)
     return windows
 
 

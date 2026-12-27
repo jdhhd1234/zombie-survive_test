@@ -10,8 +10,8 @@ const BASE_MATERIALS: int = 10
 const ZONE_MATERIALS: int = 10  # 통제 구역 하나마다
 
 var ammo: int = 15000
-var shells: int = 30
-var fuel: int = 140
+var shells: int = 1000
+var fuel: int = 1000
 var materials: int = 160
 var forward_bases: int = 0  # 완공한 FOB 수
 

@@ -5,6 +5,7 @@ extends RefCounted
 
 const SAVE_PATH: String = "user://campaign.cfg"
 const SECTION: String = "campaign"
+const HELD_FUEL: int = 60  # 앨파인을 점령하면 더 받는 연료
 const HELD_MATERIALS: int = 80  # 웨이코를 점령하면 더 받는 자재
 
 static var region := Region.new()
@@ -50,6 +51,8 @@ static func capture(squads: Array[Squad]) -> void:
 static func reinforce(
         state: GameState, squads: Array[Squad], tanks: Array[Tank]
 ) -> void:
+    if is_held(Region.ALPINE):
+        state.supply.fuel += HELD_FUEL
     if is_held(Region.WACO):
         state.supply.materials += HELD_MATERIALS
     if is_held(Region.KILLEEN):
