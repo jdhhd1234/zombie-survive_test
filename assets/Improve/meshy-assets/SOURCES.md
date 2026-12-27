@@ -56,6 +56,6 @@
 
 2026-12-26에 만들었다. `build_campaign.py`가 게임 규격에 맞춘다.
 
-- 받은 모델: `f16`, `f15e`, `engineer_vehicle`. **라이선스 미확인.** 2026-12-27에 대조한 Meshy 계정의 생성 기록에 없다. 프로젝트 주인이 준 Meshy 모델(각각 `F_16_Fighting_Falcon`, `Ocean_Sentinel`, `Supply`)이다. 원본은 33~158MB라 저장소에 넣지 않고, `reduce_source.py`로 줄인 것을 `<이름>_source.glb`로 남겼다.
+- 받은 모델: `f16`, `f15e`, `engineer_vehicle`. Meshy 커뮤니티에서 받았다. 다운로드 기록의 글 주소는 `f16`이 https://www.meshy.ai/ko/posts/01a1d10d-8434-76c4-9118-94110efd1ada , `engineer_vehicle`이 https://www.meshy.ai/ko/posts/military-supply-excavator-01a25bb9-e26d-759e-a8d0-0e37565cc70d 이다. `f15e`는 프로젝트 주인이 확인한 https://www.meshy.ai/ko/posts/f-15-01a23332-7e3a-7394-92b3-92208b4ad739 이다. 프로젝트 주인이 준 Meshy 모델(각각 `F_16_Fighting_Falcon`, `Ocean_Sentinel`, `Supply`)이다. 원본은 33~158MB라 저장소에 넣지 않고, `reduce_source.py`로 줄인 것을 `<이름>_source.glb`로 남겼다.
 - 직접 생성: `control_tower`, `hangar`, `fort_hq`. text_to_image(nano-banana-2-lite)와 image_to_3d(meshy-t2.5, meshy-n1)로 에셋마다 18크레딧을 썼다. 지역 풍경 그림 3장(9크레딧)은 배경이 지워져 쓰지 않았다.
 - `t90_source.glb`는 6차에서 T-90을 빼면서 쓰지 않는다. 게임용 모델은 지웠다.

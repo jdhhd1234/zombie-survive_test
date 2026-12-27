@@ -35,11 +35,16 @@ Links are in `assets/Improve/meshy-assets/SOURCES.md`. The CC0 label was read on
 
 37 models generated from the project owner's Meshy account between 2026-12-23 and 2026-12-26 (Pro plan when checked). Under Meshy's published terms, the user owns models generated on a paid plan. The list is in `assets/Improve/meshy-assets/SOURCES.md`.
 
-## Origin not confirmed / 출처 미확인
+## Meshy community models, license label not yet read / Meshy 커뮤니티 모델, 표시 확인 전
 
-- `f16`, `f15e`, `engineer_vehicle` in `assets/models/v2/vehicles/`, and their `_source.glb` files in `assets/Improve/meshy-assets/`
-- These came from Meshy files named `F_16_Fighting_Falcon`, `Ocean_Sentinel` and `Supply`. They are not in the generation record of the account above, and their license was not recorded. **Do not reuse them until this is settled.**
-- Meshy 파일로 받았으나 위 계정의 생성 기록에 없고 라이선스 기록도 없다. **확인되기 전에는 재사용하지 않는다.**
+| Model | Source page |
+|-------|-------------|
+| `f16` | https://www.meshy.ai/ko/posts/01a1d10d-8434-76c4-9118-94110efd1ada |
+| `f15e` | https://www.meshy.ai/ko/posts/f-15-01a23332-7e3a-7394-92b3-92208b4ad739 |
+| `engineer_vehicle` | https://www.meshy.ai/ko/posts/military-supply-excavator-01a25bb9-e26d-759e-a8d0-0e37565cc70d |
+
+The `f16` and `engineer_vehicle` pages come from the download records of the original files. The `f15e` page was identified by the project owner. Meshy's Terms of Use place community models under CC0 1.0, but the label on these three pages has not been read yet.
+`f16`과 `engineer_vehicle`은 원본 파일의 다운로드 기록에서 찾은 주소이고, `f15e`는 프로젝트 주인이 확인한 주소다. Meshy 약관은 커뮤니티 모델을 CC0 1.0으로 정하지만, 세 글의 라이선스 표시는 아직 직접 읽지 못했다.
 
 ## Engine / 엔진
 

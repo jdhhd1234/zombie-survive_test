@@ -55,7 +55,7 @@ The [MIT License](LICENSE) covers the source code, the documents and the assets 
 | Nanum Gothic font | SIL OFL 1.1 |
 | Sound effects, muzzle flash, 14 Meshy community models | CC0 1.0 |
 | Godot Engine, godot-cpp | MIT, with bundled third-party licenses |
-| F-16, F-15E and engineer vehicle models | **Origin not confirmed. Not licensed for reuse** |
+| F-16, F-15E and engineer vehicle models (Meshy community) | CC0 1.0 under Meshy's terms, page label not yet read |
 
 ### AI-assisted content
 
@@ -121,7 +121,7 @@ M1A2, F-16, F-15E, 브래들리, 스트라이커, 포트 카바조스, 그리고
 | 나눔고딕 글꼴 | SIL OFL 1.1 |
 | 효과음, 총구 섬광, Meshy 커뮤니티 모델 14개 | CC0 1.0 |
 | Godot Engine, godot-cpp | MIT와 포함된 제3자 라이선스 |
-| F-16, F-15E, 공병차량 모델 | **출처 미확인. 재사용을 허락하지 않는다** |
+| F-16, F-15E, 공병차량 모델 (Meshy 커뮤니티) | Meshy 약관상 CC0 1.0, 글의 표시는 확인 전 |
 
 ### AI를 쓴 내용물
 
